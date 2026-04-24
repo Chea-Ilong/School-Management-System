@@ -1,0 +1,81 @@
+<div class="flex h-[calc(100vh-4rem)] bg-white overflow-hidden rounded-lg shadow-md border border-gray-200">
+  <div class="w-1/3 border-r border-gray-200 bg-gray-50 flex flex-col">
+    <!-- Header with New Message action -->
+    <div class="p-3 border-b border-gray-200 bg-white flex justify-between items-center z-10">
+      <h2 class="text-sm font-semibold text-gray-800 uppercase tracking-wider pl-1">Inbox</h2>
+      @if (!isNewMessageMode) {
+<button (click)="startNewMessage()" class="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-1.5 px-3 rounded shadow transition-colors flex items-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        New Message
+      </button>
+}
+    </div>
+
+    <!-- Active Contacts Map -->
+    @if (!isNewMessageMode) {
+<app-conversation-list
+
+      [messages]="messages"
+      [currentUser]="currentUser"
+      [activeUserId]="activeConversationUser?.id"
+      (selectUser)="onSelectConversation($event)"
+      class="flex-1 overflow-y-auto"
+    ></app-conversation-list>
+}
+
+    <!-- New Message User Selection -->
+    @if (isNewMessageMode) {
+<div class="flex-1 flex flex-col overflow-hidden bg-white">
+       <div class="p-3 border-b border-gray-100 flex items-center bg-gray-50">
+         <button (click)="cancelNewMessage()" class="text-gray-400 hover:text-gray-700 mr-2 p-1 rounded-full hover:bg-gray-200 transition-colors">
+           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+             <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+           </svg>
+         </button>
+         <input type="text" [(ngModel)]="searchTerm" placeholder="Search contacts..." class="w-full text-sm border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500 py-1.5">
+       </div>
+       <ul class="flex-1 overflow-y-auto divide-y divide-gray-100">
+         @for (user of filteredUsers; track user) {
+<li (click)="selectNewUser(user)" (keydown.enter)="selectNewUser(user)" (keydown.space)="selectNewUser(user); $event.preventDefault()" tabindex="0" role="button" class="p-3 hover:bg-indigo-50 cursor-pointer flex items-center">
+            <div class="flex-shrink-0 mr-3">
+              <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-200">
+                <span class="text-xs font-medium leading-none text-gray-600">{{ user.first_name?.charAt(0) }}{{ user.last_name?.charAt(0) }}</span>
+              </span>
+            </div>
+            <div class="flex-1 min-w-0">
+               <p class="text-sm font-medium text-gray-900 truncate">{{ user.first_name }} {{ user.last_name }}</p>
+               <p class="text-xs text-gray-500 capitalize">{{ user.role }}</p>
+            </div>
+         </li>
+}
+         @if (filteredUsers.length === 0) {
+<li class="p-6 text-center text-sm text-gray-500 flex flex-col items-center">
+           <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+           No contacts found
+         </li>
+}
+       </ul>
+    </div>
+}
+
+    <!-- Pagination -->
+    @if (hasMore && !isNewMessageMode) {
+<div class="p-3 border-t border-gray-200 bg-gray-50 text-center">
+      <button (click)="loadMore()" class="px-4 py-1.5 bg-white border border-gray-300 text-gray-600 shadow-sm rounded text-xs font-medium hover:bg-gray-50 transition-colors w-full">
+        Load Older
+      </button>
+    </div>
+}
+  </div>
+
+  <!-- Content Panel -->
+  <div class="w-2/3 flex flex-col bg-white">
+    <app-message-thread
+      [messages]="messages"
+      [currentUser]="currentUser"
+      [activeUser]="activeConversationUser"
+      (sendMessage)="onMessageSent($event)"
+      class="flex-1 overflow-hidden"
+    ></app-message-thread>
+  </div>
+</div>

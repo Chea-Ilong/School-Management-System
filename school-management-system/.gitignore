@@ -1,0 +1,48 @@
+# dependencies
+**/node_modules
+
+# build outputs
+frontend/dist
+backend/dist
+
+# env files
+.env
+backend/.env
+backend/.env.example
+
+frontend/src/environments/environment*.local.ts
+# Corrected env files
+frontend/.env
+frontend/src/assets/app-config.js
+
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE / OS
+.vscode
+.idea
+.DS_Store
+
+
+# Build & IDE Caches
+.angular/
+.codex/
+.DS_Store
+Thumbs.db
+
+# Test Outputs
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/coverage/
+
+# Generated Runtime Config
+frontend/src/assets/app-config.js
+
+# Allow template env files
+!**/backend/.env.example
+

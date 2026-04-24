@@ -1,0 +1,45 @@
+<div class="h-full flex flex-col pt-4">
+  <div class="px-4 mb-4">
+    <h2 class="text-lg font-semibold text-gray-800">Messages</h2>
+  </div>
+  <div class="flex-1 overflow-y-auto">
+    <ul class="divide-y divide-gray-200">
+      @for (convo of conversations; track convo) {
+<li
+          (click)="onSelectUser(convo.user)"
+          (keydown.enter)="onSelectUser(convo.user)"
+          (keydown.space)="onSelectUser(convo.user); $event.preventDefault()"
+          tabindex="0"
+          role="button"
+          [class.bg-blue-50]="convo.user.id === activeUserId"
+          class="px-4 py-3 hover:bg-gray-100 cursor-pointer transition-colors duration-150">
+        <div class="flex items-center space-x-3">
+          <div class="flex-shrink-0">
+            <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500">
+              <span class="text-sm font-medium leading-none text-white">
+                {{ convo.user.first_name?.charAt(0) }}{{ convo.user.last_name?.charAt(0) }}
+              </span>
+            </span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-900 truncate">
+              {{ convo.user.first_name }} {{ convo.user.last_name }}
+            </p>
+            <p class="text-sm text-gray-500 truncate" [class.font-semibold]="!convo.lastMessage.is_read && convo.lastMessage.receiver_id === currentUser?.id">
+              {{ convo.lastMessage.message_body }}
+            </p>
+          </div>
+          <div class="flex-shrink-0 whitespace-nowrap text-xs text-gray-400">
+            {{ convo.lastMessage.created_at | date:'shortTime' }}
+          </div>
+        </div>
+      </li>
+}
+      @if (conversations.length === 0) {
+<li class="p-4 text-center text-sm text-gray-500">
+        No conversations found
+      </li>
+}
+    </ul>
+  </div>
+</div>

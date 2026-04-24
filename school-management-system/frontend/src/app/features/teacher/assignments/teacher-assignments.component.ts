@@ -1,0 +1,214 @@
+
+import { Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AssignmentRow, ClassRow, ClassSubjectRow, StudentRow, SubjectRow, SubmissionRow, TeacherApiService } from '../services/teacher-api.service';
+
+@Component({
+  selector: 'app-teacher-assignments',
+  standalone: true,
+  imports: [ReactiveFormsModule],
+  template: `
+    <h2 class="page-title">Assignments</h2>
+    <p class="page-subtitle">Create assignments and review student submissions from your classes.</p>
+    @if (error) {
+<p class="page-error">{{ error }}</p>
+}
+    @if (success) {
+<p class="page-success">{{ success }}</p>
+}
+    @if (loading && !assignments.length) {
+<section class="app-card page-state">
+      <p class="page-state-title">Loading assignments workspace</p>
+      <p class="page-state-text">Checking your class subjects, assignments, and submission activity.</p>
+    </section>
+}
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
+      <select formControlName="class_subject_id" class="app-input">
+        <option value="">Class Subject</option>
+        @for (cs of classSubjects; track cs) {
+<option [value]="cs.id">{{ className(cs.class_id) }} - {{ subjectName(cs.subject_id) }}</option>
+}
+      </select>
+      <input formControlName="title" placeholder="Title" class="app-input" />
+      <input formControlName="description" placeholder="Description" class="app-input" />
+      <input type="datetime-local" formControlName="due_date" class="app-input" />
+      <button class="btn-primary" [disabled]="form.invalid || loading">Create</button>
+    </form>
+
+    @if (assignments.length) {
+<section class="app-card app-table-wrap mt-4">
+      <table class="app-table">
+        <thead><tr class="text-left text-gray-500"><th>Title</th><th>Class</th><th>Subject</th><th>Due</th></tr></thead>
+        <tbody>
+          @for (assignment of assignments; track assignment) {
+<tr class="border-t">
+            <td class="py-2">{{ assignment.title }}</td>
+            <td>{{ assignmentClass(assignment.class_subject_id) }}</td>
+            <td>{{ assignmentSubject(assignment.class_subject_id) }}</td>
+            <td>{{ assignment.due_date || '-' }}</td>
+          </tr>
+}
+        </tbody>
+      </table>
+    </section>
+}
+
+    @if (submissions.length) {
+<section class="app-card app-table-wrap mt-4">
+      <h3 class="font-semibold mb-4">Recent Submissions</h3>
+      <table class="app-table">
+        <thead><tr class="text-left text-gray-500"><th>Assignment</th><th>Student</th><th>Status</th><th>Submitted</th><th>Response</th><th>Files</th></tr></thead>
+        <tbody>
+          @for (submission of submissions; track submission) {
+<tr class="border-t">
+            <td class="py-2">{{ assignmentTitle(submission.assignment_id) }}</td>
+            <td>{{ studentCode(submission.student_id) }}</td>
+            <td class="capitalize">{{ submission.status }}</td>
+            <td>{{ submission.submitted_at }}</td>
+            <td>
+              @if (submission.submission_url) {
+<a [href]="submission.submission_url" target="_blank" rel="noreferrer" class="btn-link">Open</a>
+}
+              @if (!submission.submission_url) {
+<span>{{ submission.submission_text || '-' }}</span>
+}
+            </td>
+            <td>
+              @if (submission.files?.length) {
+<div>
+                @for (file of submission.files; track file) {
+<a [href]="file.signed_url || '#'" target="_blank" rel="noreferrer" class="btn-link mr-3">{{ file.original_name }}</a>
+}
+              </div>
+}
+@else {
+-
+}
+              
+            </td>
+          </tr>
+}
+        </tbody>
+      </table>
+    </section>
+}
+
+    @if (!loading && !error && !assignments.length) {
+<section class="app-card page-state">
+      <p class="page-state-title">No assignments yet</p>
+      <p class="page-state-text">Use the form above to publish the first assignment for one of your classes.</p>
+    </section>
+}
+  `
+})
+export class TeacherAssignmentsComponent implements OnInit {
+  private readonly api = inject(TeacherApiService);
+  private readonly fb = inject(FormBuilder);
+
+  teacherId = '';
+  classSubjects: ClassSubjectRow[] = [];
+  classes: ClassRow[] = [];
+  subjects: SubjectRow[] = [];
+  students: StudentRow[] = [];
+  assignments: AssignmentRow[] = [];
+  submissions: SubmissionRow[] = [];
+  error = '';
+  success = '';
+  loading = false;
+
+  readonly form = this.fb.group({
+    class_subject_id: ['', [Validators.required]],
+    title: ['', [Validators.required]],
+    description: [''],
+    due_date: ['']
+  });
+
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  async load(): Promise<void> {
+    try {
+      this.loading = true;
+      this.error = '';
+      const me = await this.api.me();
+      this.teacherId = me.profile?.id || '';
+      if (!this.teacherId) {
+        this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
+        return;
+      }
+
+      const [classSubjects, classes, subjects, students, assignments, submissions] = await Promise.all([
+        this.api.listClassSubjects(this.teacherId),
+        this.api.listClasses(),
+        this.api.listSubjects(),
+        this.api.listStudents(),
+        this.api.listAssignments(this.teacherId),
+        this.api.listSubmissions()
+      ]);
+
+      this.classSubjects = classSubjects;
+      this.classes = classes;
+      this.subjects = subjects;
+      this.students = students;
+      this.assignments = assignments;
+      this.submissions = submissions;
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'Failed to load assignments';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  async submit(): Promise<void> {
+    if (this.form.invalid || !this.teacherId) return;
+
+    try {
+      this.loading = true;
+      this.error = '';
+      this.success = '';
+      const payload = this.form.getRawValue();
+      await this.api.createAssignment({
+        class_subject_id: payload.class_subject_id as string,
+        title: payload.title as string,
+        description: (payload.description || null) as string | null,
+        due_date: (payload.due_date || null) as string | null,
+        created_by: this.teacherId
+      });
+      this.form.reset({ class_subject_id: '', title: '', description: '', due_date: '' });
+      await this.load();
+      this.success = 'Assignment published.';
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'Failed to create assignment';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  className(id: string): string {
+    return this.classes.find((row) => row.id === id)?.class_name || id;
+  }
+
+  subjectName(id: string): string {
+    return this.subjects.find((row) => row.id === id)?.subject_name || id;
+  }
+
+  assignmentClass(classSubjectId: string): string {
+    const row = this.classSubjects.find((item) => item.id === classSubjectId);
+    return row ? this.className(row.class_id) : '-';
+  }
+
+  assignmentSubject(classSubjectId: string): string {
+    const row = this.classSubjects.find((item) => item.id === classSubjectId);
+    return row ? this.subjectName(row.subject_id) : '-';
+  }
+
+  assignmentTitle(assignmentId: string): string {
+    return this.assignments.find((item) => item.id === assignmentId)?.title || assignmentId;
+  }
+
+  studentCode(studentId: string): string {
+    return this.students.find((item) => item.id === studentId)?.student_code || studentId;
+  }
+}

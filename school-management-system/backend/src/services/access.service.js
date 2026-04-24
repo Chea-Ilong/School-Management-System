@@ -1,0 +1,151 @@
+import { assignmentModel } from '../models/assignment.model.js';
+import { classSubjectModel } from '../models/classSubject.model.js';
+import { enrollmentModel } from '../models/enrollment.model.js';
+import { studentModel } from '../models/student.model.js';
+import { teacherModel } from '../models/teacher.model.js';
+import { parentModel } from '../models/parent.model.js';
+import { studentParentModel } from '../models/studentParent.model.js';
+import { createHttpError } from '../utils/httpError.js';
+
+const unique = (values) => [...new Set(values.filter(Boolean))];
+
+export const accessService = {
+  async getStudentProfile(appUser) {
+    const profile = await studentModel.getByUserId(appUser.id);
+    if (!profile) {
+      throw createHttpError(404, 'Student profile not found');
+    }
+    return profile;
+  },
+
+  async getTeacherProfile(appUser) {
+    const profile = await teacherModel.getByUserId(appUser.id);
+    if (!profile) {
+      throw createHttpError(404, 'Teacher profile not found');
+    }
+    return profile;
+  },
+
+  async getParentProfile(appUser) {
+    const profile = await parentModel.getByUserId(appUser.id);
+    if (!profile) {
+      throw createHttpError(404, 'Parent profile not found');
+    }
+    return profile;
+  },
+
+  async getTeacherClassSubjects(teacherId) {
+    return classSubjectModel.getByTeacherId(teacherId);
+  },
+
+  async getTeacherClassIds(teacherId) {
+    const rows = await this.getTeacherClassSubjects(teacherId);
+    return unique(rows.map((row) => row.class_id));
+  },
+
+  async getStudentClassIds(studentId) {
+    const rows = await enrollmentModel.getByStudentId(studentId);
+    return unique(rows.map((row) => row.class_id));
+  },
+
+  async ensureStudentOwnsRecord(appUser, studentId) {
+    const student = await this.getStudentProfile(appUser);
+    if (student.id !== studentId) {
+      throw createHttpError(403, 'Students can only access their own records');
+    }
+    return student;
+  },
+
+  async ensureTeacherHasClassAccess(teacherId, classId) {
+    const classIds = await this.getTeacherClassIds(teacherId);
+    if (!classIds.includes(classId)) {
+      throw createHttpError(403, 'Teachers can only access their assigned classes');
+    }
+  },
+
+  async ensureTeacherHasClassSubjectAccess(teacherId, classSubjectId) {
+    const classSubjects = await this.getTeacherClassSubjects(teacherId);
+    const match = classSubjects.find((row) => row.id === classSubjectId);
+
+    if (!match) {
+      throw createHttpError(403, 'Teachers can only access their assigned class subjects');
+    }
+
+    return match;
+  },
+
+  async ensureStudentHasClassSubjectAccess(studentId, classSubjectId) {
+    const classSubject = await classSubjectModel.getById(classSubjectId);
+    await this.ensureStudentBelongsToClass(studentId, classSubject.class_id);
+    return classSubject;
+  },
+
+  async ensureAppUserCanAccessClassSubject(appUser, classSubjectId) {
+    if (appUser.role === 'admin') {
+      return classSubjectModel.getById(classSubjectId);
+    }
+
+    if (appUser.role === 'teacher') {
+      const teacher = await this.getTeacherProfile(appUser);
+      return this.ensureTeacherHasClassSubjectAccess(teacher.id, classSubjectId);
+    }
+
+    const student = await this.getStudentProfile(appUser);
+    return this.ensureStudentHasClassSubjectAccess(student.id, classSubjectId);
+  },
+
+  async ensureTeacherHasStudentAccess(teacherId, studentId) {
+    const classIds = await this.getTeacherClassIds(teacherId);
+    if (!classIds.length) {
+      throw createHttpError(403, 'Teachers do not have any assigned classes');
+    }
+
+    const enrollments = await enrollmentModel.getByClassIds(classIds);
+    const canAccess = enrollments.some((row) => row.student_id === studentId);
+
+    if (!canAccess) {
+      throw createHttpError(403, 'Teachers can only access students in their assigned classes');
+    }
+  },
+
+  async ensureAppUserCanAccessStudent(appUser, studentId) {
+    if (appUser.role === 'admin') {
+      return studentModel.getById(studentId);
+    }
+
+    if (appUser.role === 'teacher') {
+      const teacher = await this.getTeacherProfile(appUser);
+      await this.ensureTeacherHasStudentAccess(teacher.id, studentId);
+      return studentModel.getById(studentId);
+    }
+
+    if (appUser.role === 'parent') {
+      const parent = await this.getParentProfile(appUser);
+      await this.ensureParentHasStudentAccess(parent.id, studentId);
+      return studentModel.getById(studentId);
+    }
+
+    return this.ensureStudentOwnsRecord(appUser, studentId);
+  },
+
+  async ensureParentHasStudentAccess(parentId, studentId) {
+    const students = await studentParentModel.getStudentsByParentId(parentId);
+    const hasAccess = students.some(s => s.id === studentId);
+    if (!hasAccess) {
+      throw createHttpError(403, 'Parents can only access records of their linked children');
+    }
+  },
+
+  async ensureStudentBelongsToClass(studentId, classId) {
+    const enrolled = await enrollmentModel.isStudentEnrolledInClass(studentId, classId);
+    if (!enrolled) {
+      throw createHttpError(400, 'Student is not enrolled in the selected class');
+    }
+  },
+
+  async ensureTeacherHasAssignmentAccess(teacherId, assignmentId) {
+    const assignment = await assignmentModel.getById(assignmentId);
+    await this.ensureTeacherHasClassSubjectAccess(teacherId, assignment.class_subject_id);
+    return assignment;
+  }
+};

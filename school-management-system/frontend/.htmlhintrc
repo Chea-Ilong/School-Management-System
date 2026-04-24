@@ -1,0 +1,8 @@
+{
+  "doctype-first": false,
+  "spec-char-escape": false,
+  "attr-value-double-quotes": false,
+  "src-not-empty": false,
+  "alt-require": false,
+  "id-unique": false
+}

@@ -1,0 +1,9 @@
+--- sidebar.component.ts
++++ sidebar.component.ts
+@@ -15,5 +15,6 @@
+     {
+       title: 'Admin',
+       links: [
+         { label: 'Dashboard', path: '/admin', exact: true },
++        { label: 'Analytics', path: '/admin/analytics' },
+         { label: 'Users', path: '/admin/users' },

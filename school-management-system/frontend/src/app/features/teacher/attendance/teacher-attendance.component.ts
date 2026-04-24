@@ -1,0 +1,137 @@
+import { Component, OnInit, inject } from '@angular/core';
+
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ClassRow, StudentRow, TeacherApiService, AttendanceRow } from '../services/teacher-api.service';
+
+@Component({
+  selector: 'app-teacher-attendance',
+  standalone: true,
+  imports: [ReactiveFormsModule],
+  template: `
+    <h2 class="page-title">Attendance</h2>
+    <p class="page-subtitle">Record attendance and keep a clean daily register.</p>
+    @if (error) {
+<p class="page-error">{{ error }}</p>
+}
+    @if (loading && !attendance.length) {
+<section class="app-card page-state">
+      <p class="page-state-title">Loading attendance workspace</p>
+      <p class="page-state-text">Checking your assigned classes, students, and attendance history.</p>
+    </section>
+}
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
+      <select formControlName="student_id" class="app-input"><option value="">Student</option>@for (s of students; track s) {
+<option [value]="s.id">{{ s.student_code }}</option>
+}</select>
+      <select formControlName="class_id" class="app-input"><option value="">Class</option>@for (c of classes; track c) {
+<option [value]="c.id">{{ c.class_name }}</option>
+}</select>
+      <input type="date" formControlName="date" class="app-input" />
+      <select formControlName="status" class="app-input"><option value="present">present</option><option value="absent">absent</option><option value="late">late</option></select>
+      <button class="btn-primary" [disabled]="form.invalid || loading">Mark</button>
+    </form>
+
+    @if (attendance.length) {
+<section class="app-card app-table-wrap mt-4">
+      <table class="app-table">
+        <thead><tr class="text-left text-gray-500"><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
+        <tbody>
+          @for (a of attendance; track a) {
+<tr class="border-t"><td class="py-2">{{ a.date }}</td><td>{{ studentCode(a.student_id) }}</td><td>{{ className(a.class_id) }}</td><td><span class="status-pill">{{ a.status }}</span></td></tr>
+}
+        </tbody>
+      </table>
+    </section>
+}
+
+    @if (!loading && !error && !attendance.length) {
+<section class="app-card page-state">
+      <p class="page-state-title">No attendance entries yet</p>
+      <p class="page-state-text">Use the form above to record the first attendance entry for one of your classes.</p>
+    </section>
+}
+  `
+})
+export class TeacherAttendanceComponent implements OnInit {
+  private readonly api = inject(TeacherApiService);
+  private readonly fb = inject(FormBuilder);
+
+  teacherId = '';
+  classes: ClassRow[] = [];
+  students: StudentRow[] = [];
+  attendance: AttendanceRow[] = [];
+  error = '';
+  loading = false;
+
+  readonly form = this.fb.group({
+    student_id: ['', [Validators.required]],
+    class_id: ['', [Validators.required]],
+    date: ['', [Validators.required]],
+    status: ['present', [Validators.required]]
+  });
+
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  async load(): Promise<void> {
+    try {
+      this.error = '';
+      const me = await this.api.me();
+      this.teacherId = me.profile?.id || '';
+      if (!this.teacherId) {
+        this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
+        return;
+      }
+
+      const [classes, students, attendance] = await Promise.all([
+        this.api.listClasses(),
+        this.api.listStudents(),
+        this.api.listAttendance(this.teacherId)
+      ]);
+
+      this.classes = classes;
+      this.students = students;
+      this.attendance = attendance;
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'Failed to load attendance';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  async submit(): Promise<void> {
+    if (this.form.invalid || !this.teacherId) return;
+
+    try {
+      this.loading = true;
+      this.error = '';
+      const payload = this.form.getRawValue();
+      await this.api.createAttendance({
+        student_id: payload.student_id as string,
+        class_id: payload.class_id as string,
+        date: payload.date as string,
+        status: payload.status as 'present' | 'absent' | 'late',
+        marked_by: this.teacherId
+      });
+      this.form.patchValue({ status: 'present' });
+      this.form.get('student_id')?.reset('');
+      this.form.get('class_id')?.reset('');
+      this.form.get('date')?.reset('');
+      await this.load();
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'Failed to mark attendance';
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  studentCode(id: string): string {
+    return this.students.find((x) => x.id === id)?.student_code || id;
+  }
+
+  className(id: string): string {
+    return this.classes.find((x) => x.id === id)?.class_name || id;
+  }
+}
