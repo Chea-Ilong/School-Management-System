@@ -1,6 +1,6 @@
 import { success } from '../utils/apiResponse.js';
 import { supabaseAdmin } from '../config/supabaseClient.js';
-import { userModel } from '../models/user.model.js';
+import { userModel } from '../models/crudModels.js';
 
 const APP_FIELDS = ['full_name', 'email', 'role'];
 

@@ -1,5 +1,5 @@
 import { createCrudController } from './_crud.controller.js';
-import { invoiceModel } from '../models/invoice.model.js';
+import { invoiceModel } from '../models/crudModels.js';
 import { supabaseAdmin } from '../config/supabaseClient.js';
 import { HttpError } from '../utils/httpError.js';
 import { getPagination } from '../utils/pagination.js';
@@ -116,4 +116,3 @@ export const invoiceController = {
     }
   }
 };
-

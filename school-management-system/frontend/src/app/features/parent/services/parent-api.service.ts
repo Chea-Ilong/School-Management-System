@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
+import { unwrapApiResponse } from '../../../core/services/api-response';
 
 export interface ParentStudentRow {
   id: string; // the student_id
@@ -92,21 +92,10 @@ export interface ParentStudentCalendarEvent {
   ends_at: string;
 }
 
-interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-  message?: string;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ParentApiService {
   private readonly api = inject(ApiService);
-
-  private async unwrap<T>(request: import('rxjs').Observable<ApiResponse<T>>): Promise<T> {
-    const res = await firstValueFrom(request);
-    if (!res.success) throw new Error(res.message || 'API Error');
-    return res.data;
-  }
+  private readonly unwrap = unwrapApiResponse;
 
   async getMyStudents(): Promise<ParentStudentRow[]> {
     return this.unwrap<ParentStudentRow[]>(this.api.get('/parents/students'));

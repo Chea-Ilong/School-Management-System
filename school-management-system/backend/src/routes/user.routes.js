@@ -9,9 +9,9 @@ const router = Router();
 router.use(requireAuth, requireRole('admin'));
 
 router.get('/', userController.list);
-router.post('/', requireRole('admin'), userCreateRules, userController.create);
-router.get('/:id', requireRole('admin'), entityIdRules, userController.getById);
-router.put('/:id', requireRole('admin'), userUpdateRules, userController.update);
-router.delete('/:id', requireRole('admin'), entityIdRules, userController.remove);
+router.post('/', userCreateRules, userController.create);
+router.get('/:id', entityIdRules, userController.getById);
+router.put('/:id', userUpdateRules, userController.update);
+router.delete('/:id', entityIdRules, userController.remove);
 
 export default router;

@@ -1,16 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, Observable } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
-
-interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-  message?: string;
-}
-
-const TTL_SHORT = 10_000;
-const TTL_MEDIUM = 20_000;
-const TTL_LONG = 30_000;
+import { TTL_LONG, TTL_MEDIUM, TTL_SHORT, unwrapApiResponse } from '../../../core/services/api-response';
 
 export interface UserRow {
   id: string;
@@ -477,8 +467,5 @@ export class AdminApiService {
     );
   }
 
-  private async unwrap<T>(source: Observable<ApiResponse<T>>): Promise<T> {
-    const response = await firstValueFrom(source);
-    return response.data;
-  }
+  private readonly unwrap = unwrapApiResponse;
 }

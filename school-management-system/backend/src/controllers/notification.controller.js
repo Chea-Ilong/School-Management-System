@@ -1,5 +1,5 @@
 import { createCrudController } from './_crud.controller.js';
-import { notificationModel } from '../models/notification.model.js';
+import { notificationModel } from '../models/crudModels.js';
 import { getPagination } from '../utils/pagination.js';
 import { success } from '../utils/apiResponse.js';
 import { supabaseAdmin } from '../config/supabaseClient.js';

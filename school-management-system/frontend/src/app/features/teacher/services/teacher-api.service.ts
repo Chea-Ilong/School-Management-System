@@ -1,15 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom, Observable } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
-
-interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-}
-
-const TTL_SHORT = 10_000;
-const TTL_MEDIUM = 20_000;
-const TTL_LONG = 30_000;
+import { TTL_LONG, TTL_MEDIUM, TTL_SHORT, unwrapApiResponse } from '../../../core/services/api-response';
 
 export interface MeResponse {
   authUser: { id: string; email?: string };
@@ -384,8 +375,5 @@ export class TeacherApiService {
     return this.unwrap<DiscussionThreadRow>(this.api.put(`/discussions/${id}/lock`, { locked }));
   }
 
-  private async unwrap<T>(observable: Observable<ApiResponse<T>>): Promise<T> {
-    const response = (await firstValueFrom(observable)) as ApiResponse<T>;
-    return response.data;
-  }
+  private readonly unwrap = unwrapApiResponse;
 }

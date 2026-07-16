@@ -1,5 +1,5 @@
 import { createCrudController } from './_crud.controller.js';
-import { leaveRequestModel } from '../models/leaveRequest.model.js';
+import { leaveRequestModel } from '../models/crudModels.js';
 import { success } from '../utils/apiResponse.js';
 import { supabaseAdmin } from '../config/supabaseClient.js';
 import { notificationService } from '../services/notification.service.js';

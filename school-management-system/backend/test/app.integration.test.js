@@ -38,7 +38,7 @@ const [
   await Promise.all([
     import('../src/app.js'),
     import('../src/config/supabaseClient.js'),
-    import('../src/models/user.model.js'),
+    import('../src/models/crudModels.js'),
     import('../src/models/attendance.model.js'),
     import('../src/models/announcement.model.js'),
     import('../src/models/grade.model.js'),
@@ -1434,4 +1434,3 @@ test('POST /api/discussions/:id/messages blocks students from posting to locked 
   assert.equal(response.status, 403);
   assert.match(response.body.message, /locked/i);
 });
-

@@ -2,7 +2,7 @@ import { success } from '../utils/apiResponse.js';
 import { supabaseAdmin, supabaseAnon } from '../config/supabaseClient.js';
 import { studentModel } from '../models/student.model.js';
 import { teacherModel } from '../models/teacher.model.js';
-import { userModel } from '../models/user.model.js';
+import { userModel } from '../models/crudModels.js';
 
 export const authController = {
   login: async (req, res, next) => {
