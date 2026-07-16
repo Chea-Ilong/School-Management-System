@@ -20,7 +20,7 @@ import { NotificationBellComponent } from '../../../shared/components/notificati
           <app-notification-bell></app-notification-bell>
           
           <div class="topbar-meta flex flex-col">
-            <a routerLink="/profile" class="topbar-user hover:underline cursor-pointer text-blue-600">{{ userName() }}</a>
+            <a routerLink="/profile" class="topbar-user hover:underline cursor-pointer text-brand-primary">{{ userName() }}</a>
             <p>{{ roleLabel() }}</p>
           </div>
           <button type="button" class="btn-secondary" (click)="logout()" [disabled]="loggingOut">

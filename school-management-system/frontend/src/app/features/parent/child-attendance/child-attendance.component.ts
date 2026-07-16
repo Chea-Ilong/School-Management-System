@@ -11,7 +11,7 @@ import { ParentApiService, ParentStudentRow, ParentStudentAttendance } from '../
     <h2 class="page-title">Child Attendance</h2>
     <p class="page-subtitle mb-4">View your child's attendance records.</p>
 
-    <div class="mb-6 bg-gray-50 p-4 rounded border flex items-center gap-4">
+    <div class="mb-6 bg-brand-surface p-4 rounded border flex items-center gap-4">
       <label class="font-bold text-gray-700">Student:</label>
       <select class="app-input flex-1 max-w-xs" [(ngModel)]="selectedStudentId" (change)="loadData()">
         <option value="" disabled>-- Select a Child --</option>
@@ -44,7 +44,7 @@ import { ParentApiService, ParentStudentRow, ParentStudentAttendance } from '../
                 'bg-green-100 text-green-800': item.status === 'present',
                 'bg-red-100 text-red-800': item.status === 'absent',
                 'bg-yellow-100 text-yellow-800': item.status === 'late',
-                'bg-blue-100 text-blue-800': item.status === 'excused'
+                'bg-brand-primary/10 text-brand-primary': item.status === 'excused'
               }">{{ item.status }}</span>
             </td>
           </tr>

@@ -11,7 +11,7 @@ import { ParentApiService, ParentStudentAnnouncement, ParentStudentRow } from '.
     <h2 class="page-title">School & Class Announcements</h2>
     <p class="page-subtitle mb-4">View notifications and announcements relevant to your child.</p>
 
-    <div class="mb-6 bg-gray-50 p-4 rounded border flex items-center gap-4">
+    <div class="mb-6 bg-brand-surface p-4 rounded border flex items-center gap-4">
       <label class="font-bold text-gray-700">Student:</label>
       <select class="app-input flex-1 max-w-xs" [(ngModel)]="selectedStudentId" (change)="loadData()">
         <option value="" disabled>-- Select a Child --</option>
@@ -34,8 +34,8 @@ import { ParentApiService, ParentStudentAnnouncement, ParentStudentRow } from '.
     @if (!loading && records.length) {
 <section class="grid gap-4">
       @for (item of records; track item) {
-<div class="app-card bg-blue-50/30 border-blue-100">
-        <h3 class="font-bold text-lg text-blue-900 mb-1">{{ item.title }}</h3>
+<div class="app-card bg-brand-surface border-brand-primary/20">
+        <h3 class="font-bold text-lg text-brand-primary mb-1">{{ item.title }}</h3>
         <p class="text-xs text-gray-500 mb-3">{{ item.created_at | date:'mediumDate' }} • Target: {{ item.target_role || 'All Roles' }}</p>
         <div class="prose prose-sm max-w-none text-gray-700">{{ item.content }}</div>
       </div>

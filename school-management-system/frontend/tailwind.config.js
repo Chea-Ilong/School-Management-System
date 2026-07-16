@@ -4,8 +4,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'brand-primary': '#ED6D1C',
-        'brand-surface': '#EBECEC'
+        'brand-primary': '#12428C',
+        'brand-surface': '#D6E1E3'
       }
     }
   },

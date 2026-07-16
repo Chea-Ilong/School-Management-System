@@ -2,7 +2,7 @@
   <!-- Bell Button -->
   <button
     (click)="toggleDropdown()"
-    class="relative p-2 text-gray-400 hover:text-gray-500 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+    class="relative p-2 text-gray-400 hover:text-gray-500 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-primary transition-colors"
     aria-label="View notifications">
 
     <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -23,13 +23,13 @@
 <div
        class="absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg overflow-hidden z-50 border border-gray-200 divide-y divide-gray-100 transform origin-top-right transition-all">
 
-    <div class="px-4 py-3 bg-gray-50 flex justify-between items-center">
+    <div class="px-4 py-3 bg-brand-surface flex justify-between items-center">
       <div>
         <h3 class="text-sm font-semibold text-gray-900">Notifications</h3>
         <span class="text-xs text-gray-500">{{unreadCount}} unread</span>
       </div>
       @if (unreadCount > 0) {
-<button (click)="markAllAsRead()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium">
+<button (click)="markAllAsRead()" class="text-xs text-brand-primary hover:text-brand-primary font-medium">
         Mark all read
       </button>
 }
@@ -50,20 +50,20 @@
            (keydown.space)="markAsRead(notification.id); $event.preventDefault()"
          tabindex="0"
          role="button"
-         [ngClass]="{'bg-blue-50': !(notification.is_read || notification.read_at), 'bg-white hover:bg-gray-50': (notification.is_read || notification.read_at)}"
+         [ngClass]="{'bg-brand-primary/10': !(notification.is_read || notification.read_at), 'bg-white hover:bg-brand-surface': (notification.is_read || notification.read_at)}"
            class="px-4 py-3 border-b border-gray-100 cursor-pointer block transition-colors duration-150 ease-in-out">
 
         <div class="flex items-start">
           <div class="flex-shrink-0 pt-0.5">
             <div class="h-8 w-8 rounded-full flex items-center justify-center"
-                 [ngClass]="!(notification.is_read || notification.read_at) ? 'bg-indigo-100 text-indigo-600' : 'bg-gray-100 text-gray-500'">
+                 [ngClass]="!(notification.is_read || notification.read_at) ? 'bg-brand-primary/10 text-brand-primary' : 'bg-gray-100 text-gray-500'">
               🔔
             </div>
           </div>
 
           <div class="ml-3 w-0 flex-1">
             @if (notification.link) {
-<a [routerLink]="notification.link" (click)="closeDropdown()" class="text-sm font-medium text-gray-900 line-clamp-1 hover:text-indigo-600 hover:underline" [ngClass]="{'font-bold': !(notification.is_read || notification.read_at)}">
+<a [routerLink]="notification.link" (click)="closeDropdown()" class="text-sm font-medium text-gray-900 line-clamp-1 hover:text-brand-primary hover:underline" [ngClass]="{'font-bold': !(notification.is_read || notification.read_at)}">
               {{notification.title}}
             </a>
 }
@@ -86,7 +86,7 @@
           <!-- Unread Dot Indicator -->
           @if (!(notification.is_read || notification.read_at)) {
 <div class="flex-shrink-0 self-center ml-2">
-            <div class="h-2 w-2 bg-indigo-600 rounded-full"></div>
+            <div class="h-2 w-2 bg-brand-primary rounded-full"></div>
           </div>
 }
         </div>
@@ -95,8 +95,8 @@
     </div>
 
     <!-- Footer -->
-    <div class="p-2 border-t border-gray-100 bg-gray-50 text-center">
-      <a routerLink="/notifications" class="text-xs font-medium text-indigo-600 hover:text-indigo-800" (click)="closeDropdown()">
+    <div class="p-2 border-t border-gray-100 bg-brand-surface text-center">
+      <a routerLink="/notifications" class="text-xs font-medium text-brand-primary hover:text-brand-primary" (click)="closeDropdown()">
         View all notifications
       </a>
     </div>

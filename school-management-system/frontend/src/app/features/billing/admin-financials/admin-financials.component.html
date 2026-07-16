@@ -7,13 +7,13 @@
   <div class="mb-6 flex space-x-4 border-b border-gray-200">
     <button
       (click)="switchTab('invoices')"
-      [class]="activeTab === 'invoices' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+      [class]="activeTab === 'invoices' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
       class="whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm">
       Invoices
     </button>
     <button
       (click)="switchTab('payments')"
-      [class]="activeTab === 'payments' ? 'border-indigo-500 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+      [class]="activeTab === 'payments' ? 'border-brand-primary text-brand-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
       class="whitespace-nowrap pb-4 px-1 border-b-2 font-medium text-sm">
       Payments
     </button>
@@ -31,7 +31,7 @@
         <input [(ngModel)]="newInvoice.description" placeholder="Description (optional)" class="rounded border px-3 py-2 text-sm md:col-span-2" />
       </div>
       <div class="mt-3">
-        <button (click)="createInvoice()" [disabled]="isCreatingInvoice" class="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+        <button (click)="createInvoice()" [disabled]="isCreatingInvoice" class="rounded bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:brightness-90 disabled:opacity-50">
           {{ isCreatingInvoice ? 'Creating...' : 'Create Invoice' }}
         </button>
       </div>
@@ -39,7 +39,7 @@
 
     <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 sm:rounded-lg">
       <table class="min-w-full divide-y divide-gray-300">
-        <thead class="bg-gray-50">
+        <thead class="bg-brand-surface">
           <tr>
             <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">ID</th>
             <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Student</th>
@@ -78,7 +78,7 @@
     </div>
     @if (invoices.length > 0 && hasMoreInvoices) {
 <div class="mt-4 flex justify-center">
-      <button (click)="loadMore()" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+      <button (click)="loadMore()" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-brand-surface">
         Load More
       </button>
     </div>
@@ -90,7 +90,7 @@
 <div>
     <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 sm:rounded-lg">
       <table class="min-w-full divide-y divide-gray-300">
-        <thead class="bg-gray-50">
+        <thead class="bg-brand-surface">
           <tr>
             <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">ID</th>
             <th class="px-3 py-3.5 text-left text-sm font-semibold text-gray-900">Amount</th>
@@ -127,7 +127,7 @@
     </div>
     @if (payments.length > 0 && hasMorePayments) {
 <div class="mt-4 flex justify-center">
-      <button (click)="loadMore()" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">
+      <button (click)="loadMore()" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-brand-surface">
         Load More
       </button>
     </div>

@@ -29,7 +29,7 @@ import { ParentApiService, ParentStudentRow, ParentStudentAttendance, ParentStud
         
         <div class="grid md:grid-cols-2 gap-4">
           <!-- Grades Panel -->
-          <div class="bg-gray-50 rounded p-4">
+          <div class="bg-brand-surface rounded p-4">
             <h4 class="font-bold text-gray-700 mb-3">Recent Grades</h4>
             
             @if (studentGrades[student.id]?.length) {
@@ -37,7 +37,7 @@ import { ParentApiService, ParentStudentRow, ParentStudentAttendance, ParentStud
                @for (g of studentGrades[student.id]; track g) {
 <div class="flex justify-between border-b pb-1 text-sm">
                   <span>{{ g.assignments?.title || 'Assignment' }}</span>
-                  <span class="font-bold text-blue-600">{{ g.score }}%</span>
+                  <span class="font-bold text-brand-primary">{{ g.score }}%</span>
                </div>
 }
             </div>
@@ -48,7 +48,7 @@ import { ParentApiService, ParentStudentRow, ParentStudentAttendance, ParentStud
           </div>
 
           <!-- Attendance Panel -->
-          <div class="bg-gray-50 rounded p-4">
+          <div class="bg-brand-surface rounded p-4">
             <h4 class="font-bold text-gray-700 mb-3">Attendance Records</h4>
             
             @if (studentAttendance[student.id]?.length) {

@@ -51,7 +51,7 @@ import { AdminApiService, ParentLinkedStudentRow, ParentRow, UserRow, StudentRow
               </div>
             </div>
 
-            <div class="mt-3 bg-gray-50 rounded p-3">
+            <div class="mt-3 bg-brand-surface rounded p-3">
               <h4 class="text-sm font-semibold mb-2">Linked Students</h4>
               <ul class="text-sm">
                 @for (s of getParentLinkedStudentsFiltered(parent.id); track s.id) {

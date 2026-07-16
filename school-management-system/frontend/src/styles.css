@@ -3,18 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --app-bg: #f4efe4;
-  --app-surface: #fffdf8;
+  --app-bg: #d6e1e3;
+  --app-surface: #f8fbfc;
   --app-surface-strong: #ffffff;
-  --app-border: #eadfc8;
-  --app-border-strong: #dcc7a1;
+  --app-border: #c3d1d4;
+  --app-border-strong: #a9bbbf;
   --app-text: #1f2a37;
   --app-muted: #6b7280;
-  --app-primary: #cf5a1e;
-  --app-primary-strong: #9f4215;
+  --app-primary: #12428c;
+  --app-primary-strong: #0b2e63;
   --app-accent: #006d77;
   --app-danger: #b93725;
-  --app-shadow: 0 22px 45px -30px rgba(76, 47, 10, 0.45);
+  --app-shadow: 0 22px 45px -30px rgba(18, 66, 140, 0.28);
 }
 
 :root[data-theme='dark'] {
@@ -25,8 +25,8 @@
   --app-border-strong: #3a4e6a;
   --app-text: #e5ecf5;
   --app-muted: #9aa9bc;
-  --app-primary: #e37c3b;
-  --app-primary-strong: #c26328;
+  --app-primary: #5f8fd5;
+  --app-primary-strong: #12428c;
   --app-accent: #4fb8c2;
   --app-danger: #ef6b5a;
   --app-shadow: 0 24px 46px -30px rgba(0, 0, 0, 0.72);
@@ -41,17 +41,11 @@ body {
   min-height: 100vh;
   font-family: 'Manrope', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   color: var(--app-text);
-  background:
-    radial-gradient(circle at 5% 8%, rgba(207, 90, 30, 0.18), transparent 28%),
-    radial-gradient(circle at 93% 7%, rgba(0, 109, 119, 0.13), transparent 28%),
-    linear-gradient(180deg, #f8f5ed 0%, var(--app-bg) 58%, #efe7d9 100%);
+  background: var(--app-bg);
 }
 
 :root[data-theme='dark'] body {
-  background:
-    radial-gradient(circle at 8% 10%, rgba(227, 124, 59, 0.14), transparent 30%),
-    radial-gradient(circle at 92% 10%, rgba(79, 184, 194, 0.12), transparent 32%),
-    linear-gradient(180deg, #0a111c 0%, var(--app-bg) 62%, #101a28 100%);
+  background: var(--app-bg);
 }
 
 h1,
@@ -90,7 +84,7 @@ p {
   z-index: 20;
   margin: 0.85rem 1rem 0;
   border: 1px solid var(--app-border-strong);
-  background: linear-gradient(130deg, rgba(255, 255, 255, 0.88), rgba(255, 252, 246, 0.96));
+  background: rgba(248, 251, 252, 0.96);
   border-radius: 1.1rem;
   backdrop-filter: blur(8px);
   box-shadow: var(--app-shadow);
@@ -145,7 +139,7 @@ p {
 
 .layout-sidebar {
   border: 1px solid var(--app-border);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 251, 244, 0.93));
+  background: rgba(248, 251, 252, 0.96);
   border-radius: 1.1rem;
   padding: 1rem;
   box-shadow: var(--app-shadow);
@@ -191,22 +185,22 @@ p {
 }
 
 .nav-link:hover {
-  background: rgba(207, 90, 30, 0.08);
-  border-color: rgba(207, 90, 30, 0.26);
+  background: rgba(18, 66, 140, 0.08);
+  border-color: rgba(18, 66, 140, 0.26);
   color: #111827;
 }
 
 :root[data-theme='dark'] .nav-link:hover {
-  background: rgba(227, 124, 59, 0.14);
-  border-color: rgba(227, 124, 59, 0.32);
+  background: rgba(95, 143, 213, 0.14);
+  border-color: rgba(95, 143, 213, 0.32);
   color: #f3f7ff;
 }
 
 .nav-link-active {
-  background: linear-gradient(135deg, var(--app-primary), #df7e22);
+  background: var(--app-primary);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 11px 25px -15px rgba(159, 66, 21, 0.8);
+  box-shadow: 0 11px 25px -15px rgba(18, 66, 140, 0.8);
 }
 
 .page-title {
@@ -253,7 +247,7 @@ p {
 }
 
 .app-kpi {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 247, 233, 0.95));
+  background: var(--app-surface);
   border: 1px solid var(--app-border);
   border-radius: 1rem;
   padding: 1rem;
@@ -295,19 +289,19 @@ p {
 
 .app-input:focus {
   border-color: var(--app-primary);
-  box-shadow: 0 0 0 3px rgba(207, 90, 30, 0.16);
+  box-shadow: 0 0 0 3px rgba(18, 66, 140, 0.16);
 }
 
 .btn-primary {
   border: 0;
   border-radius: 0.78rem;
-  background: linear-gradient(135deg, var(--app-primary), #de7a21);
+  background: var(--app-primary);
   color: #fff;
   font-size: 0.9rem;
   font-weight: 700;
   padding: 0.66rem 0.95rem;
   cursor: pointer;
-  box-shadow: 0 12px 22px -17px rgba(159, 66, 21, 0.92);
+  box-shadow: 0 12px 22px -17px rgba(18, 66, 140, 0.92);
   transition: transform 120ms ease, filter 120ms ease;
 }
 
@@ -409,7 +403,7 @@ p {
 }
 
 .app-table tbody td {
-  border-top: 1px solid #efe4d0;
+  border-top: 1px solid var(--app-border);
   padding: 0.7rem 0.55rem;
   color: #1f2a37;
 }
@@ -480,9 +474,7 @@ p {
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  background:
-    linear-gradient(125deg, rgba(0, 109, 119, 0.95), rgba(207, 90, 30, 0.94)),
-    linear-gradient(180deg, #19434f, #5a2f13);
+  background: var(--app-primary);
 }
 
 .auth-brand {
@@ -602,7 +594,7 @@ p {
   height: 0.9rem;
   border-radius: 0.6rem;
   margin: 0.55rem 0;
-  background: linear-gradient(90deg, #f3ead9 20%, #f8f2e7 45%, #f3ead9 75%);
+  background: linear-gradient(90deg, #c3d1d4 20%, #d6e1e3 45%, #c3d1d4 75%);
   background-size: 200% 100%;
   animation: skeleton-pulse 1.2s ease-in-out infinite;
 }

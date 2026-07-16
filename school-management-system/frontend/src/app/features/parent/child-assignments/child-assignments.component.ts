@@ -11,7 +11,7 @@ import { ParentApiService, ParentStudentAssignment, ParentStudentRow } from '../
     <h2 class="page-title">Child Assignments</h2>
     <p class="page-subtitle mb-4">View upcoming and past assignments.</p>
 
-    <div class="mb-6 bg-gray-50 p-4 rounded border flex items-center gap-4">
+    <div class="mb-6 bg-brand-surface p-4 rounded border flex items-center gap-4">
       <label class="font-bold text-gray-700">Student:</label>
       <select class="app-input flex-1 max-w-xs" [(ngModel)]="selectedStudentId" (change)="loadData()">
         <option value="" disabled>-- Select a Child --</option>

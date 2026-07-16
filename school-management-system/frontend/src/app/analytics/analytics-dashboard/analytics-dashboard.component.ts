@@ -259,7 +259,7 @@ export class AnalyticsDashboardComponent implements OnInit {
         {
           data: [Number(data.submitted || 0), pending],
           label: 'Assignment Completion',
-          backgroundColor: ['#4CAF50', '#CF5A1E']
+          backgroundColor: ['#4CAF50', '#12428C']
         }
       ]
     };

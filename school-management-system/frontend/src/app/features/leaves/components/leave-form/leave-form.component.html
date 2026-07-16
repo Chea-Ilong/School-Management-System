@@ -3,7 +3,7 @@
   <form [formGroup]="leaveForm" (ngSubmit)="onSubmit()" class="space-y-4">
     <div>
       <label for="studentId" class="block text-sm font-medium text-gray-700 mb-1">Student ID</label>
-      <input type="text" id="studentId" formControlName="studentId" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter student ID..." required>
+      <input type="text" id="studentId" formControlName="studentId" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary" placeholder="Enter student ID..." required>
       @if (leaveForm.get('studentId')?.touched && leaveForm.get('studentId')?.invalid) {
 <div class="text-red-500 text-sm mt-1">
         Student ID is required
@@ -13,7 +13,7 @@
     <div class="grid grid-cols-2 gap-4">
       <div>
         <label for="startDate" class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
-        <input type="date" id="startDate" formControlName="startDate" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        <input type="date" id="startDate" formControlName="startDate" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary" required>
         @if (leaveForm.get('startDate')?.touched && leaveForm.get('startDate')?.invalid) {
 <div class="text-red-500 text-sm mt-1">
           Start Date is required
@@ -22,7 +22,7 @@
       </div>
       <div>
         <label for="endDate" class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
-        <input type="date" id="endDate" formControlName="endDate" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+        <input type="date" id="endDate" formControlName="endDate" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary" required>
         @if (leaveForm.get('endDate')?.touched && leaveForm.get('endDate')?.invalid) {
 <div class="text-red-500 text-sm mt-1">
           End Date is required
@@ -32,7 +32,7 @@
     </div>
     <div>
       <label for="reason" class="block text-sm font-medium text-gray-700 mb-1">Reason</label>
-      <textarea id="reason" formControlName="reason" rows="4" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Please provide specific reason..." required></textarea>
+      <textarea id="reason" formControlName="reason" rows="4" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary" placeholder="Please provide specific reason..." required></textarea>
       @if (leaveForm.get('reason')?.touched && leaveForm.get('reason')?.invalid) {
 <div class="text-red-500 text-sm mt-1">
         Reason is required
@@ -41,9 +41,9 @@
     </div>
     <div>
       <label for="doctorNoteUrl" class="block text-sm font-medium text-gray-700 mb-1">Doctor Note URL (optional)</label>
-      <input type="url" id="doctorNoteUrl" formControlName="doctorNoteUrl" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="https://..." />
+      <input type="url" id="doctorNoteUrl" formControlName="doctorNoteUrl" class="w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-brand-primary" placeholder="https://..." />
     </div>
-    <button type="submit" [disabled]="leaveForm.invalid || isSubmitting" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+    <button type="submit" [disabled]="leaveForm.invalid || isSubmitting" class="w-full bg-brand-primary text-white font-bold py-2 px-4 rounded-md hover:brightness-90 transition disabled:opacity-50 disabled:cursor-not-allowed">
       {{ isSubmitting ? 'Submitting...' : 'Submit Request' }}
     </button>
   </form>

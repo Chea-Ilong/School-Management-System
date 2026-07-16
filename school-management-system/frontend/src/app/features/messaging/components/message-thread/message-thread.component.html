@@ -4,7 +4,7 @@
   <div class="px-6 py-4 border-b border-gray-200 bg-white">
     <div class="flex items-center space-x-3">
       <div class="flex-shrink-0">
-        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary">
           <span class="text-sm font-medium leading-none text-white">
             {{ activeUser.first_name?.charAt(0) }}{{ activeUser.last_name?.charAt(0) }}
           </span>
@@ -18,16 +18,16 @@
   </div>
 
   <!-- Messages List -->
-  <div class="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50" #scrollContainer>
+  <div class="flex-1 overflow-y-auto p-6 space-y-4 bg-brand-surface" #scrollContainer>
     @for (message of threadMessages; track message) {
 <div
          class="flex"
          [ngClass]="{'justify-end': message.sender_id === currentUser.id}">
       <div class="max-w-[70%] rounded-lg px-4 py-2"
-           [ngClass]="message.sender_id === currentUser.id ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-900'">
+           [ngClass]="message.sender_id === currentUser.id ? 'bg-brand-primary text-white' : 'bg-white border border-gray-200 text-gray-900'">
         <p class="text-sm break-words">{{ message.message_body }}</p>
         <p class="text-[10px] mt-1 text-right"
-           [ngClass]="message.sender_id === currentUser.id ? 'text-indigo-200' : 'text-gray-400'">
+           [ngClass]="message.sender_id === currentUser.id ? 'text-white/70' : 'text-gray-400'">
           {{ message.created_at | date:'shortTime' }}
         </p>
       </div>
@@ -42,11 +42,11 @@
              [(ngModel)]="newMessage"
              name="message"
              placeholder="Type a message..."
-             class="flex-1 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+             class="flex-1 rounded-md border-gray-300 shadow-sm focus:border-brand-primary focus:ring-brand-primary sm:text-sm"
              autocomplete="off">
       <button type="submit"
               [disabled]="!newMessage.trim()"
-              class="inline-flex items-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed">
+              class="inline-flex items-center rounded-md border border-transparent bg-brand-primary px-4 py-2 text-sm font-medium text-white shadow-sm hover:brightness-90 focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 disabled:bg-gray-400 disabled:cursor-not-allowed">
         Send
       </button>
     </form>
@@ -55,7 +55,7 @@
 }
 @else {
 
-  <div class="flex-1 flex items-center justify-center bg-gray-50 p-6">
+  <div class="flex-1 flex items-center justify-center bg-brand-surface p-6">
     <div class="text-center">
       <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
