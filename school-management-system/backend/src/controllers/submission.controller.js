@@ -5,6 +5,7 @@ import { classSubjectModel } from '../models/classSubject.model.js';
 import { submissionModel } from '../models/submission.model.js';
 import { storageService } from '../services/storage.service.js';
 import { filterRows } from '../utils/filterRows.js';
+import { mapPaginatedRows } from '../utils/pagination.js';
 import { createHttpError } from '../utils/httpError.js';
 
 const attachFiles = async (rows) => {
@@ -16,7 +17,7 @@ export const submissionController = {
   list: async (req, res, next) => {
     try {
       if (req.appUser.role === 'admin') {
-        return success(res, await attachFiles(await submissionModel.getAll(req.query)));
+        return success(res, await mapPaginatedRows(await submissionModel.getAll(req.query), attachFiles));
       }
 
       if (req.appUser.role === 'teacher') {

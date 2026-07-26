@@ -1,5 +1,6 @@
 import { success } from '../utils/apiResponse.js';
 import { accessService } from '../services/access.service.js';
+import { mapPaginatedRows } from '../utils/pagination.js';
 import { assignmentModel } from '../models/assignment.model.js';
 import { attendanceModel } from '../models/attendance.model.js';
 import { classSubjectModel } from '../models/classSubject.model.js';
@@ -124,7 +125,7 @@ export const reportCardController = {
         cards = await reportCardModel.getByStudentId(student.id, 'published');
       }
 
-      return success(res, await hydrateReportCards(cards));
+      return success(res, await mapPaginatedRows(cards, hydrateReportCards));
     } catch (error) {
       return next(error);
     }

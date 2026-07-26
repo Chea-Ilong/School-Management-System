@@ -106,6 +106,7 @@ const RESPONSE_SCHEMA_OVERRIDES = {
   'GET /api/analytics/grade-distributions': 'AnalyticsPoint',
   'GET /api/analytics/monthly-revenue': 'AnalyticsPoint',
   'GET /api/direct-messages/contacts': 'User',
+  'GET /api/parents/{parentId}/students': 'Student',
   'GET /api/report-cards/transcript/{studentId}': 'ReportCard'
 };
 
@@ -134,17 +135,171 @@ const SCHEMA_EXAMPLES = {
     grade_level: '8',
     academic_year: '2026-2027'
   },
+  Subject: {
+    id: '45454545-4545-4545-8545-454545454545',
+    subject_name: 'Science',
+    subject_code: 'SCI-8'
+  },
+  ClassSubject: {
+    id: '66666666-6666-4666-8666-666666666666',
+    class_id: '44444444-4444-4444-8444-444444444444',
+    subject_id: '45454545-4545-4545-8545-454545454545',
+    teacher_id: '56565656-5656-4656-8656-565656565656'
+  },
+  Enrollment: {
+    id: '57575757-5757-4757-8757-575757575757',
+    student_id: '22222222-2222-4222-8222-222222222222',
+    class_id: '44444444-4444-4444-8444-444444444444'
+  },
+  Attendance: {
+    id: '58585858-5858-4858-8858-585858585858',
+    student_id: '22222222-2222-4222-8222-222222222222',
+    class_id: '44444444-4444-4444-8444-444444444444',
+    date: '2026-03-31',
+    status: 'present'
+  },
   Assignment: {
     id: '55555555-5555-4555-8555-555555555555',
     class_subject_id: '66666666-6666-4666-8666-666666666666',
     title: 'Algebra Worksheet 1',
     due_date: '2026-04-10T23:59:59.000Z'
   },
+  Grade: {
+    id: '59595959-5959-4959-8959-595959595959',
+    assignment_id: '55555555-5555-4555-8555-555555555555',
+    student_id: '22222222-2222-4222-8222-222222222222',
+    score: 92,
+    feedback: 'Clear work and correct final answers.'
+  },
+  Announcement: {
+    id: '60606060-6060-4060-8060-606060606060',
+    title: 'Parent Meeting',
+    content: 'Parent meeting starts at 4 PM in room 201.',
+    target_role: 'student'
+  },
+  UploadedFile: {
+    id: '61616161-6161-4161-8161-616161616161',
+    entity_type: 'material',
+    entity_id: '62626262-6262-4262-8262-626262626262',
+    bucket_name: 'class-materials',
+    storage_path: 'materials/chapter-1.pdf',
+    original_name: 'chapter-1.pdf',
+    mime_type: 'application/pdf',
+    file_size: 245760,
+    signed_url: 'https://project.supabase.co/storage/v1/object/sign/class-materials/materials/chapter-1.pdf?token=...'
+  },
+  Material: {
+    id: '62626262-6262-4262-8262-626262626262',
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    title: 'Chapter 1 Notes',
+    description: 'Reading material for next class.',
+    resource_url: 'https://example.com/materials/chapter-1',
+    files: [
+      {
+        id: '61616161-6161-4161-8161-616161616161',
+        original_name: 'chapter-1.pdf',
+        storage_path: 'materials/chapter-1.pdf',
+        signed_url: 'https://project.supabase.co/storage/v1/object/sign/class-materials/materials/chapter-1.pdf?token=...'
+      }
+    ]
+  },
+  Submission: {
+    id: '63636363-6363-4363-8363-636363636363',
+    assignment_id: '55555555-5555-4555-8555-555555555555',
+    student_id: '22222222-2222-4222-8222-222222222222',
+    submission_text: 'My completed chapter summary is attached.',
+    status: 'submitted',
+    submitted_at: '2026-04-09T09:30:00.000Z',
+    files: [
+      {
+        id: '64646464-6464-4464-8464-646464646464',
+        original_name: 'chapter-summary.pdf',
+        storage_path: 'submissions/chapter-summary.pdf',
+        signed_url: 'https://project.supabase.co/storage/v1/object/sign/school-submissions/submissions/chapter-summary.pdf?token=...'
+      }
+    ]
+  },
   Quiz: {
     id: '77777777-7777-4777-8777-777777777777',
     title: 'Science Quiz 1',
     attempt_limit: 1,
     questions: [{ question_id: 'q1', prompt: 'Water formula?', question_type: 'multiple_choice' }]
+  },
+  QuizAttempt: {
+    id: '78787878-7878-4878-8878-787878787878',
+    quiz_id: '77777777-7777-4777-8777-777777777777',
+    student_id: '22222222-2222-4222-8222-222222222222',
+    attempt_number: 1,
+    answers: [{ question_id: 'q1', selected_option: 0 }],
+    status: 'graded',
+    score: 5,
+    max_score: 5
+  },
+  QuizBankQuestion: {
+    id: '79797979-7979-4979-8979-797979797979',
+    teacher_id: '56565656-5656-4656-8656-565656565656',
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    prompt: 'Water formula?',
+    question_type: 'multiple_choice',
+    options: ['H2O', 'CO2'],
+    correct_option: 0,
+    default_points: 5
+  },
+  TimetableEntry: {
+    id: '80808080-8080-4080-8080-808080808080',
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    day_of_week: 1,
+    start_time: '08:30:00',
+    end_time: '09:30:00',
+    room: '201',
+    period_label: 'Period 1'
+  },
+  CalendarEvent: {
+    id: '81818181-8181-4181-8181-818181818181',
+    title: 'Science Midterm',
+    event_type: 'exam',
+    starts_at: '2026-04-15T09:00:00.000Z',
+    ends_at: '2026-04-15T10:30:00.000Z',
+    location: 'Room 201'
+  },
+  ReportCard: {
+    id: '82828282-8282-4282-8282-828282828282',
+    student_id: '22222222-2222-4222-8222-222222222222',
+    class_id: '44444444-4444-4444-8444-444444444444',
+    term_label: 'Term 1',
+    academic_year: '2026-2027',
+    status: 'draft',
+    overall_average: 88.5,
+    attendance_rate: 96.2,
+    entries: [
+      {
+        class_subject_id: '66666666-6666-4666-8666-666666666666',
+        overall_score: 91,
+        letter_grade: 'A'
+      }
+    ]
+  },
+  DiscussionMessage: {
+    id: '83838383-8383-4383-8383-838383838383',
+    thread_id: '84848484-8484-4484-8484-848484848484',
+    message: 'Please read chapter 1 before class.',
+    created_by_user_id: '11111111-1111-4111-8111-111111111111',
+    created_by_role: 'teacher'
+  },
+  DiscussionThread: {
+    id: '84848484-8484-4484-8484-848484848484',
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    title: 'Chapter 1 Questions',
+    body: 'Post your questions before Friday.',
+    created_by_user_id: '11111111-1111-4111-8111-111111111111',
+    created_by_role: 'teacher',
+    locked: false,
+    messages: [
+      {
+        id: '83838383-8383-4383-8383-838383838383',
+        message: 'Please read chapter 1 before class.'
+      }
+    ]
   },
   Invoice: {
     id: '88888888-8888-4888-8888-888888888888',
@@ -201,21 +356,112 @@ const SCHEMA_EXAMPLES = {
 const REQUEST_EXAMPLES_BY_SCHEMA = {
   LoginRequest: { email: 'admin@school.local', password: 'Admin123!' },
   UserCreateRequest: { full_name: 'Mia Hayes', email: 'mia.hayes@school.local', password: 'SecurePass123', role: 'teacher' },
+  UserUpdateRequest: { full_name: 'Mia Hayes', role: 'teacher' },
   StudentCreateRequest: { user_id: '33333333-3333-4333-8333-333333333333', student_code: 'STU-1009', date_of_birth: '2012-09-18' },
+  StudentUpdateRequest: { student_code: 'STU-1009', phone: '+1-555-2000' },
+  TeacherCreateRequest: { user_id: '11111111-1111-4111-8111-111111111111', teacher_code: 'TCH-2001', specialization: 'Science', phone: '+1-555-3030' },
+  TeacherUpdateRequest: { specialization: 'Integrated Science', phone: '+1-555-3031' },
+  ParentCreateRequest: { user_id: '99999999-9999-4999-8999-999999999999', phone: '+1-555-4040' },
+  ClassCreateRequest: { class_name: 'Grade 8 - A', grade_level: '8', academic_year: '2026-2027' },
+  ClassUpdateRequest: { class_name: 'Grade 8 - B', grade_level: '8', academic_year: '2026-2027' },
+  SubjectCreateRequest: { subject_name: 'Science', subject_code: 'SCI-8' },
+  SubjectUpdateRequest: { subject_name: 'Integrated Science', subject_code: 'SCI-8' },
+  ClassSubjectCreateRequest: {
+    class_id: '44444444-4444-4444-8444-444444444444',
+    subject_id: '45454545-4545-4545-8545-454545454545',
+    teacher_id: '56565656-5656-4656-8656-565656565656'
+  },
+  ClassSubjectUpdateRequest: { teacher_id: '56565656-5656-4656-8656-565656565656' },
+  EnrollmentCreateRequest: { student_id: '22222222-2222-4222-8222-222222222222', class_id: '44444444-4444-4444-8444-444444444444' },
   AttendanceCreateRequest: { student_id: '22222222-2222-4222-8222-222222222222', class_id: '44444444-4444-4444-8444-444444444444', date: '2026-03-31', status: 'present' },
+  AttendanceUpdateRequest: { status: 'late' },
   AssignmentCreateRequest: { class_subject_id: '66666666-6666-4666-8666-666666666666', title: 'Chapter Summary', description: 'Submit one page summary' },
+  AssignmentUpdateRequest: { title: 'Chapter 1 Summary', due_date: '2026-04-10T23:59:59.000Z' },
+  GradeCreateRequest: { assignment_id: '55555555-5555-4555-8555-555555555555', student_id: '22222222-2222-4222-8222-222222222222', score: 92, feedback: 'Clear work.' },
+  GradeUpdateRequest: { score: 95, feedback: 'Updated after review.' },
+  AnnouncementCreateRequest: { title: 'Parent Meeting', content: 'Parent meeting starts at 4 PM in room 201.', target_role: 'student' },
+  AnnouncementUpdateRequest: { title: 'Parent Meeting Updated', content: 'Meeting moved to room 203.' },
+  MaterialCreateRequest: {
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    title: 'Chapter 1 Notes',
+    description: 'Reading material for next class.',
+    resource_url: 'https://example.com/materials/chapter-1'
+  },
+  // `files` is intentionally absent: it carries binary file parts, which cannot be
+  // represented in a JSON example. Attach files through the schema's file pickers.
+  MaterialCreateMultipartRequest: {
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    title: 'Chapter 1 Notes',
+    description: 'Reading material for next class.'
+  },
+  SubmissionCreateRequest: {
+    assignment_id: '55555555-5555-4555-8555-555555555555',
+    submission_text: 'My completed chapter summary is attached.'
+  },
+  SubmissionCreateMultipartRequest: {
+    assignment_id: '55555555-5555-4555-8555-555555555555',
+    submission_text: 'My completed chapter summary is attached.'
+  },
   QuizCreateRequest: {
     class_subject_id: '66666666-6666-4666-8666-666666666666',
     title: 'Science Quiz 2',
     attempt_limit: 2,
     questions: [{ prompt: 'Water formula?', question_type: 'multiple_choice', options: ['H2O', 'CO2'], correct_option: 0, points: 5 }]
   },
+  QuizSubmitAttemptRequest: { answers: [{ question_id: 'q1', selected_option: 0 }] },
+  QuizBankQuestionCreateRequest: {
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    prompt: 'Water formula?',
+    question_type: 'multiple_choice',
+    options: ['H2O', 'CO2'],
+    correct_option: 0,
+    default_points: 5
+  },
+  QuizAttemptReviewRequest: { reviews: [{ question_id: 'q2', manual_score: 4, review_comment: 'Good explanation.' }], feedback: 'Reviewed by teacher.' },
+  TimetableEntryCreateRequest: {
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    day_of_week: 1,
+    start_time: '08:30:00',
+    end_time: '09:30:00',
+    room: '201',
+    period_label: 'Period 1'
+  },
+  TimetableEntryUpdateRequest: { room: '203', period_label: 'Period 2' },
+  CalendarEventCreateRequest: {
+    title: 'Science Midterm',
+    event_type: 'exam',
+    starts_at: '2026-04-15T09:00:00.000Z',
+    ends_at: '2026-04-15T10:30:00.000Z',
+    location: 'Room 201'
+  },
+  CalendarEventUpdateRequest: { location: 'Room 203' },
+  ReportCardGenerateRequest: {
+    student_id: '22222222-2222-4222-8222-222222222222',
+    class_id: '44444444-4444-4444-8444-444444444444',
+    term_label: 'Term 1',
+    academic_year: '2026-2027',
+    teacher_comment: 'Strong progress this term.'
+  },
+  ReportCardPublishRequest: { admin_comment: 'Approved for parent portal.' },
+  DiscussionThreadCreateRequest: {
+    class_subject_id: '66666666-6666-4666-8666-666666666666',
+    title: 'Chapter 1 Questions',
+    body: 'Post your questions before Friday.'
+  },
+  DiscussionMessageCreateRequest: { message: 'Can you explain question 3 again?' },
+  DiscussionLockRequest: { locked: true },
   InvoiceCreateRequest: { user_id: '99999999-9999-4999-8999-999999999999', title: 'Term 2 Tuition', amount: 1300, due_date: '2026-05-30' },
-  PaymentCreateRequest: { invoice_id: '88888888-8888-4888-8888-888888888888', amount: 1300, payment_method: 'card', status: 'completed' },
+  InvoiceUpdateRequest: { status: 'paid' },
+  PaymentCreateRequest: { invoice_id: '88888888-8888-4888-8888-888888888888', amount: 1300, payment_method: 'card', transaction_id: 'txn_12345' },
+  PaymentUpdateRequest: { status: 'completed', transaction_id: 'txn_12345' },
   DirectMessageCreateRequest: { receiver_id: '99999999-9999-4999-8999-999999999999', message_body: 'Please check class announcement.' },
+  DirectMessageUpdateRequest: { is_read: true },
   LeaveRequestCreateRequest: { student_id: '22222222-2222-4222-8222-222222222222', start_date: '2026-04-03', end_date: '2026-04-05', reason: 'Medical leave' },
+  LeaveRequestUpdateRequest: { status: 'rejected', review_comment: 'Insufficient documentation.' },
   NotificationCreateRequest: { user_id: '99999999-9999-4999-8999-999999999999', title: 'Fee Reminder', message: 'Invoice due next week', type: 'billing' },
+  NotificationUpdateRequest: { is_read: true },
   AssetCreateRequest: { name: 'Dell Latitude 5400', asset_type: 'laptop', serial_number: 'DL5400-7788' },
+  AssetUpdateRequest: { status: 'maintenance', description: 'Battery replacement required.' },
   AssetAssignRequest: { user_id: '99999999-9999-4999-8999-999999999999', assignment_date: '2026-03-31T10:00:00.000Z' }
 };
 
@@ -226,6 +472,30 @@ const RESPONSE_EXAMPLES_BY_OPERATION = {
   'GET /api/analytics/grade-distributions': [{ label: 'A', value: 12 }, { label: 'B', value: 18 }],
   'GET /api/analytics/monthly-revenue': [{ label: '2026-01', value: 4500 }, { label: '2026-02', value: 5100 }],
   'GET /api/direct-messages/contacts': [SCHEMA_EXAMPLES.User],
+  'GET /api/parents/{parentId}/students': [{ ...SCHEMA_EXAMPLES.Student, relationship_type: 'guardian' }],
+  'POST /api/users': SCHEMA_EXAMPLES.User,
+  'POST /api/students': SCHEMA_EXAMPLES.Student,
+  'POST /api/classes': SCHEMA_EXAMPLES.Class,
+  'POST /api/subjects': SCHEMA_EXAMPLES.Subject,
+  'POST /api/class-subjects': SCHEMA_EXAMPLES.ClassSubject,
+  'POST /api/enrollments': SCHEMA_EXAMPLES.Enrollment,
+  'POST /api/attendance': SCHEMA_EXAMPLES.Attendance,
+  'POST /api/assignments': SCHEMA_EXAMPLES.Assignment,
+  'POST /api/grades': SCHEMA_EXAMPLES.Grade,
+  'POST /api/announcements': SCHEMA_EXAMPLES.Announcement,
+  'POST /api/materials': SCHEMA_EXAMPLES.Material,
+  'POST /api/submissions': SCHEMA_EXAMPLES.Submission,
+  'POST /api/quizzes': SCHEMA_EXAMPLES.Quiz,
+  'POST /api/quizzes/{id}/attempts': SCHEMA_EXAMPLES.QuizAttempt,
+  'POST /api/quiz-bank': SCHEMA_EXAMPLES.QuizBankQuestion,
+  'PUT /api/quiz-attempts/{id}/review': SCHEMA_EXAMPLES.QuizAttempt,
+  'POST /api/timetable': SCHEMA_EXAMPLES.TimetableEntry,
+  'POST /api/calendar-events': SCHEMA_EXAMPLES.CalendarEvent,
+  'POST /api/report-cards': SCHEMA_EXAMPLES.ReportCard,
+  'PUT /api/report-cards/{id}/publish': { ...SCHEMA_EXAMPLES.ReportCard, status: 'published', published_at: '2026-04-20T08:00:00.000Z' },
+  'POST /api/discussions': SCHEMA_EXAMPLES.DiscussionThread,
+  'POST /api/discussions/{id}/messages': SCHEMA_EXAMPLES.DiscussionMessage,
+  'PUT /api/discussions/{id}/lock': { ...SCHEMA_EXAMPLES.DiscussionThread, locked: true },
   'POST /api/payments/admin': SCHEMA_EXAMPLES.Payment,
   'POST /api/invoices/admin': SCHEMA_EXAMPLES.Invoice,
   'POST /api/direct-messages': SCHEMA_EXAMPLES.DirectMessage,
@@ -238,6 +508,132 @@ const RESPONSE_EXAMPLES_BY_OPERATION = {
     status: 'active'
   }
 };
+
+const DEV_DOC_DESCRIPTION = `Development documentation for the School Management backend.
+
+Local workflow:
+1. Start the backend with \`npm run dev\`.
+2. Open \`/api/docs\`.
+3. Run \`POST /api/auth/login\` with a seeded user.
+4. Click **Authorize** and paste the raw token only — Swagger UI adds the \`Bearer \` prefix itself, so including it yields \`Bearer Bearer <token>\` and a 401 on every route.
+5. Use **Try it out** to exercise routes.
+
+Response envelope:
+- Successful responses return \`{ success: true, data, message? }\`.
+- Paginated list endpoints (those given both \`page\` and \`limit\`) nest the page inside \`data\` as \`{ rows, meta }\`; there is no top-level \`meta\`. Without both query params a list endpoint returns a bare array in \`data\`.
+- Errors return \`{ success: false, message, data? }\`. Validation failures list the offending fields under \`data\` as \`[{ field, message }]\`; there is no \`errors\` field.
+
+Development notes:
+- Routes are discovered from the mounted Express app, so new route files appear here after they are mounted in \`src/app.js\`.
+- Request bodies, examples, and schemas are maintained in \`src/docs/openapi.js\`.
+- Protected routes require Supabase JWT bearer auth unless explicitly marked public.`;
+
+const TAG_DESCRIPTIONS = {
+  Analytics: 'Aggregated dashboard metrics for attendance, grades, revenue, enrollments, assignments, quizzes, and student performance.',
+  Announcements: 'School-wide, role-targeted, and class-targeted announcements.',
+  Assets: 'Inventory assets and asset assignment workflows.',
+  Assignments: 'Teacher-created assignments and student-visible assignment lists.',
+  Attendance: 'Attendance creation, updates, and role-scoped attendance retrieval.',
+  'Audit Logs': 'Admin audit trail for API actions.',
+  Auth: 'Login, logout, current user, and profile endpoints.',
+  'Calendar Events': 'School calendar events and role-scoped event visibility.',
+  Classes: 'Class records and class metadata.',
+  'Class Subjects': 'Class, subject, and teacher assignments.',
+  'Direct Messages': 'One-to-one messaging, contact lists, and conversation threads.',
+  Discussions: 'Class discussion threads, replies, and lock controls.',
+  Enrollments: 'Student enrollment records.',
+  Grades: 'Grade creation, updates, and scoped grade retrieval.',
+  Invoices: 'Admin and parent invoice workflows.',
+  'Leave Requests': 'Student/parent/teacher leave request workflows.',
+  Materials: 'Learning material metadata and file uploads.',
+  Notifications: 'User notifications and read state.',
+  Parents: 'Parent profiles and parent-child portal data.',
+  Payments: 'Admin and parent payment workflows.',
+  'Quiz Attempts': 'Submitted quiz attempts and manual review.',
+  'Quiz Bank': 'Reusable teacher quiz question bank.',
+  Quizzes: 'Quiz creation, listing, details, and student attempts.',
+  'Report Cards': 'Report generation, publishing, and transcript retrieval.',
+  Students: 'Student profiles plus student attendance and grade subresources.',
+  Subjects: 'Subject records.',
+  Submissions: 'Student assignment submissions and file uploads.',
+  Teachers: 'Teacher profiles.',
+  Timetable: 'Class timetable entries.',
+  Users: 'Admin-managed application users.'
+};
+
+// Exact method+path notes, consulted before ROLE_NOTES_BY_PREFIX. Prefix matching
+// alone cannot distinguish a role-scoped read from an admin-only write on the same
+// path, so any resource whose methods differ in role needs entries here.
+const ROLE_NOTES_BY_OPERATION = {
+  'GET /api/analytics/monthly-revenue': 'Admin only: school-wide revenue has no class dimension to scope by.',
+  'GET /api/invoices': 'Admin, parent, student and teacher roles. Non-admins only ever see invoices billed to their own account; a parent also sees their linked children.',
+  'GET /api/invoices/{id}': 'Admin, parent, student and teacher roles, restricted to invoices in the caller\'s own billing scope.',
+  'GET /api/payments': 'Admin, parent, student and teacher roles, restricted to payments against invoices in the caller\'s own billing scope.',
+  'GET /api/payments/{id}': 'Admin, parent, student and teacher roles, restricted to the caller\'s own billing scope.',
+  'POST /api/payments': 'Admin, parent, student and teacher roles. The invoice must belong to the caller, the amount may not exceed the invoice total, and any non-admin payment is recorded as pending.',
+  'GET /api/notifications/{id}': 'The recipient of the notification, or an admin.',
+  'PUT /api/notifications/{id}': 'The recipient may only flip is_read; an admin may edit any field.',
+  'DELETE /api/notifications/{id}': 'The recipient of the notification, or an admin.',
+  'GET /api/direct-messages/{id}': 'Participants of the conversation only.',
+  'PUT /api/direct-messages/{id}': 'Participants only, and only to set read state.',
+  'DELETE /api/direct-messages/{id}': 'Participants of the conversation only.',
+  'GET /api/leave-requests': 'Admin sees all; parent and student see their own; a teacher sees their own plus those of students in their assigned classes.',
+  'POST /api/leave-requests': 'Admin, parent, student and teacher roles. A parent may file for a linked child and a student for themselves; user_id and status are ignored for non-admins.',
+  'GET /api/leave-requests/{id}': 'The requester, a parent of the named student, or an admin.',
+  'DELETE /api/leave-requests/{id}': 'The requester, a parent of the named student, or an admin.',
+  'GET /api/parents/{parentId}/students': 'Admin only: the students linked to the named parent.',
+  'GET /api/students': 'Admin and teacher roles; teachers only see students enrolled in their assigned classes.',
+  'POST /api/students': 'Admin only.',
+  'PUT /api/students/{id}': 'Admin only.',
+  'DELETE /api/students/{id}': 'Admin only.',
+  'GET /api/students/{id}': 'Admin, teacher, and student roles; teachers are limited to their own classes and students to their own record.',
+  'GET /api/students/{id}/attendance': 'Admin, teacher, and student roles; teachers are limited to their own classes and students to their own record.',
+  'GET /api/students/{id}/grades': 'Admin, teacher, and student roles; teachers are limited to their own classes and students to their own record.',
+  'GET /api/teachers': 'Admin only.',
+  'POST /api/teachers': 'Admin only.',
+  'PUT /api/teachers/{id}': 'Admin only.',
+  'DELETE /api/teachers/{id}': 'Admin only.',
+  'GET /api/teachers/{id}': 'Admin and teacher roles.'
+};
+
+const ROLE_NOTES_BY_PREFIX = [
+  ['/api/auth/login', 'Public: no bearer token required.'],
+  ['/api/health', 'Public: no bearer token required.'],
+  ['/api/openapi.json', 'Public: no bearer token required.'],
+  ['/api/users', 'Admin only.'],
+  ['/api/audit-logs', 'Admin only.'],
+  ['/api/assets', 'Admin only.'],
+  ['/api/analytics', 'Admin and teacher roles.'],
+  ['/api/parents/students', 'Parent and admin roles. Parent responses are scoped to linked students.'],
+  ['/api/parents', 'Admin routes for parent profile management, plus parent/admin child portal routes.'],
+  ['/api/invoices/admin', 'Admin only.'],
+  ['/api/invoices/parent', 'Parent only.'],
+  ['/api/payments/admin', 'Admin only.'],
+  ['/api/payments/parent', 'Parent only.'],
+  ['/api/direct-messages', 'Admin, parent, student, and teacher roles.'],
+  ['/api/leave-requests', 'Admin, parent, student, and teacher roles; updates are admin-controlled.'],
+  ['/api/notifications', 'Admin, parent, student, and teacher roles; creation is admin-only.'],
+  ['/api/quiz-bank', 'Teacher only.'],
+  ['/api/quizzes/{id}/attempts', 'Student only.'],
+  ['/api/quizzes', 'Admin, teacher, and student roles; creation is teacher-only.'],
+  ['/api/quiz-attempts', 'Admin, teacher, and student roles; review is teacher-only.'],
+  ['/api/report-cards', 'Admin, teacher, and student roles; generation and publish are admin-only.'],
+  ['/api/materials', 'Admin, teacher, and student roles; creation is teacher-only.'],
+  ['/api/submissions', 'Admin, teacher, and student roles; creation is student-only.'],
+  ['/api/assignments', 'Admin, teacher, and student roles; creation is teacher-only.'],
+  ['/api/attendance', 'Admin and teacher roles; creation is teacher-only.'],
+  ['/api/grades', 'Admin and teacher roles; creation is teacher-only.'],
+  ['/api/classes', 'Admin, teacher, and student roles; writes are admin-only.'],
+  ['/api/subjects', 'Admin, teacher, and student roles; writes are admin-only.'],
+  ['/api/class-subjects', 'Admin, teacher, and student roles; writes are admin-only.'],
+  ['/api/enrollments', 'Admin, teacher, and student roles; writes are admin-only.'],
+  ['/api/calendar-events', 'Admin, teacher, and student roles; writes are admin-only.'],
+  ['/api/timetable', 'Admin, teacher, and student roles; writes are admin-only.'],
+  ['/api/announcements', 'Admin, teacher, and student roles; writes are admin-only.'],
+  ['/api/discussions', 'Admin, teacher, and student roles; lock control is admin/teacher only.'],
+  ['/api/students', 'Role-scoped: admin manages student records; teacher and student access is limited to their own classes or record.'],
+  ['/api/teachers', 'Admin manages teacher records; teacher access is read-only.']
+];
 
 function toOpenApiPath(expressPath) {
   return expressPath.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
@@ -441,6 +837,7 @@ function getRequestBody(method, path) {
   const required = !METHODS_WITH_OPTIONAL_BODY.has(method) || exactKey !== 'POST /api/auth/logout';
   const multipartSchemaName = MULTIPART_REQUEST_SCHEMA_OVERRIDES[exactKey];
   const jsonExample = REQUEST_EXAMPLES_BY_SCHEMA[requestSchemaName];
+  const multipartExample = REQUEST_EXAMPLES_BY_SCHEMA[multipartSchemaName];
 
   const content = {
     'application/json': {
@@ -455,7 +852,8 @@ function getRequestBody(method, path) {
     content['multipart/form-data'] = {
       schema: {
         $ref: `#/components/schemas/${multipartSchemaName}`
-      }
+      },
+      ...(multipartExample ? { example: multipartExample } : {})
     };
   }
 
@@ -496,30 +894,33 @@ function buildSummary(method, path, tag) {
 
 function buildDescription(method, path) {
   const docsKey = `${method.toUpperCase()} ${path}`;
+  const roleNote =
+    ROLE_NOTES_BY_OPERATION[docsKey] ?? ROLE_NOTES_BY_PREFIX.find(([prefix]) => path.startsWith(prefix))?.[1];
+  const notes = roleNote ? `\n\nDevelopment access: ${roleNote}` : '';
 
   if (docsKey === 'POST /api/auth/login') {
-    return 'Authenticate user credentials and return a session token with role context.';
+    return `Authenticate user credentials and return a session token with role context.${notes}`;
   }
   if (docsKey === 'GET /api/auth/me') {
-    return 'Return current authenticated user profile and role metadata.';
+    return `Return current authenticated user profile and role metadata.${notes}`;
   }
   if (path.startsWith('/api/analytics/')) {
-    return 'Return aggregated metrics for analytics dashboards.';
+    return `Return aggregated metrics for analytics dashboards.${notes}`;
   }
   if (path.endsWith('/attempts')) {
-    return 'Submit a quiz attempt for scoring and persistence.';
+    return `Submit a quiz attempt for scoring and persistence.${notes}`;
   }
   if (path.endsWith('/review')) {
-    return 'Apply manual review updates to a quiz attempt.';
+    return `Apply manual review updates to a quiz attempt.${notes}`;
   }
   if (path.endsWith('/publish')) {
-    return 'Publish a generated report card.';
+    return `Publish a generated report card.${notes}`;
   }
   if (path.endsWith('/assign')) {
-    return 'Assign an asset to a user/student record.';
+    return `Assign an asset to a user/student record.${notes}`;
   }
 
-  return `Auto-generated documentation entry for ${method.toUpperCase()} ${path}.`;
+  return `Auto-generated documentation entry for ${method.toUpperCase()} ${path}.${notes}`;
 }
 
 function buildResponses(method, path) {
@@ -655,6 +1056,9 @@ function buildSchemas() {
   const dateTimeField = { type: 'string', format: 'date-time', example: '2026-03-31T10:00:00.000Z' };
 
   const roleEnum = ['admin', 'teacher', 'student', 'parent'];
+  // announcements.target_role and calendar_events.target_role carry a CHECK
+  // constraint that excludes 'parent' (db/schema.sql:206,277).
+  const targetRoleEnum = ['admin', 'teacher', 'student'];
   const statusAttendanceEnum = ['present', 'absent', 'late', 'excused'];
   const invoiceStatusEnum = ['pending', 'paid', 'cancelled', 'overdue'];
   const paymentMethodEnum = ['card', 'bank_transfer', 'cash', 'stripe', 'paypal'];
@@ -837,7 +1241,7 @@ function buildSchemas() {
         id: genericId,
         title: { type: 'string' },
         content: { type: 'string' },
-        target_role: { type: 'string', enum: roleEnum, nullable: true },
+        target_role: { type: 'string', enum: targetRoleEnum, nullable: true },
         class_id: { ...genericId, nullable: true },
         posted_by: { ...genericId, nullable: true },
         created_at: dateTimeField
@@ -853,7 +1257,7 @@ function buildSchemas() {
         resource_url: { type: 'string', nullable: true },
         created_by: { ...genericId, nullable: true },
         created_at: dateTimeField,
-        uploaded_files: {
+        files: {
           type: 'array',
           items: { $ref: '#/components/schemas/UploadedFile' }
         }
@@ -869,7 +1273,7 @@ function buildSchemas() {
         submission_url: { type: 'string', nullable: true },
         status: { type: 'string', enum: ['submitted', 'returned'] },
         submitted_at: dateTimeField,
-        uploaded_files: {
+        files: {
           type: 'array',
           items: { $ref: '#/components/schemas/UploadedFile' }
         }
@@ -887,7 +1291,12 @@ function buildSchemas() {
         mime_type: { type: 'string', nullable: true },
         file_size: { type: 'integer', format: 'int64', nullable: true },
         uploaded_by_user_id: { ...genericId, nullable: true },
-        created_at: dateTimeField
+        created_at: dateTimeField,
+        signed_url: {
+          type: 'string',
+          nullable: true,
+          description: 'Short-lived (1 hour) download URL generated per response; null when signing fails.'
+        }
       }
     },
     QuizQuestion: {
@@ -996,7 +1405,7 @@ function buildSchemas() {
         ends_at: dateTimeField,
         location: { type: 'string', nullable: true },
         class_id: { ...genericId, nullable: true },
-        target_role: { type: 'string', enum: roleEnum, nullable: true },
+        target_role: { type: 'string', enum: targetRoleEnum, nullable: true },
         created_by: { ...genericId, nullable: true },
         created_at: dateTimeField
       }
@@ -1116,6 +1525,7 @@ function buildSchemas() {
         reason: { type: 'string' },
         doctor_note_url: { type: 'string', nullable: true },
         status: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
+        review_comment: { type: 'string', nullable: true },
         reviewed_by: { ...genericId, nullable: true },
         reviewed_at: { ...dateTimeField, nullable: true },
         created_at: dateTimeField
@@ -1390,7 +1800,7 @@ function buildSchemas() {
       properties: {
         title: { type: 'string' },
         content: { type: 'string' },
-        target_role: { type: 'string', enum: roleEnum },
+        target_role: { type: 'string', enum: targetRoleEnum },
         class_id: genericId,
         posted_by: genericId
       }
@@ -1400,7 +1810,7 @@ function buildSchemas() {
       properties: {
         title: { type: 'string' },
         content: { type: 'string' },
-        target_role: { type: 'string', enum: roleEnum },
+        target_role: { type: 'string', enum: targetRoleEnum },
         class_id: genericId,
         posted_by: genericId
       }
@@ -1424,6 +1834,8 @@ function buildSchemas() {
           properties: {
             files: {
               type: 'array',
+              description:
+                'Up to 5 binary file parts, all under the repeated field name `files` (e.g. `curl -F "files=@chapter-1.pdf"`). Filenames sent as text are ignored and the material is created with no attachments.',
               items: { type: 'string', format: 'binary' }
             }
           }
@@ -1447,6 +1859,8 @@ function buildSchemas() {
           properties: {
             files: {
               type: 'array',
+              description:
+                'Up to 5 binary file parts, all under the repeated field name `files` (e.g. `curl -F "files=@chapter-summary.pdf"`). Filenames sent as text are ignored and the submission is created with no attachments.',
               items: { type: 'string', format: 'binary' }
             }
           }
@@ -1547,7 +1961,7 @@ function buildSchemas() {
         ends_at: dateTimeField,
         location: { type: 'string' },
         class_id: genericId,
-        target_role: { type: 'string', enum: roleEnum }
+        target_role: { type: 'string', enum: targetRoleEnum }
       }
     },
     CalendarEventUpdateRequest: {
@@ -1560,7 +1974,7 @@ function buildSchemas() {
         ends_at: dateTimeField,
         location: { type: 'string' },
         class_id: genericId,
-        target_role: { type: 'string', enum: roleEnum }
+        target_role: { type: 'string', enum: targetRoleEnum }
       }
     },
     ReportCardGenerateRequest: {
@@ -1630,12 +2044,19 @@ function buildSchemas() {
     PaymentCreateRequest: {
       type: 'object',
       required: ['invoice_id', 'amount', 'payment_method'],
+      description:
+        'The invoice must belong to the caller (a parent covers their linked children), and amount must not exceed the invoice total. Settling an invoice updates its status to paid.',
       properties: {
         invoice_id: genericId,
         amount: { type: 'number', minimum: 0.01 },
         payment_method: { type: 'string', enum: paymentMethodEnum },
         payment_date: dateTimeField,
-        status: { type: 'string', enum: paymentStatusEnum },
+        status: {
+          type: 'string',
+          enum: paymentStatusEnum,
+          description:
+            'Admin only. A payment submitted by any other role is always recorded as pending; an admin (or a payment gateway) settles it.'
+        },
         transaction_id: { type: 'string' }
       }
     },
@@ -1660,10 +2081,11 @@ function buildSchemas() {
     },
     DirectMessageUpdateRequest: {
       type: 'object',
+      description: 'Read state is the only mutable field; message body and attribution are immutable once delivered.',
       properties: {
         is_read: { type: 'boolean' }
       },
-      additionalProperties: true
+      additionalProperties: false
     },
     LeaveRequestCreateRequest: {
       type: 'object',
@@ -1675,21 +2097,26 @@ function buildSchemas() {
         end_date: dateField,
         reason: { type: 'string', minLength: 5 },
         doctor_note_url: { type: 'string', format: 'uri' },
-        status: { type: 'string', enum: ['pending', 'approved', 'rejected'] }
+        status: {
+          type: 'string',
+          enum: ['pending', 'approved', 'rejected'],
+          description: 'Admin only. Any other role always creates a pending request.'
+        }
       }
     },
     LeaveRequestUpdateRequest: {
       type: 'object',
+      description:
+        'Review-only. The request body, dates and the requester\'s reason are immutable after creation; reviewed_by and reviewed_at are stamped server-side from the authenticated reviewer.',
       properties: {
-        student_id: genericId,
-        start_date: dateField,
-        end_date: dateField,
-        reason: { type: 'string' },
-        doctor_note_url: { type: 'string', format: 'uri' },
         status: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
-        reviewed_by: genericId,
-        reviewed_at: dateTimeField
-      }
+        review_comment: {
+          type: 'string',
+          nullable: true,
+          description: "The reviewer's note. Stored separately so it never overwrites the requester's reason."
+        }
+      },
+      additionalProperties: false
     },
     NotificationCreateRequest: {
       type: 'object',
@@ -1705,6 +2132,8 @@ function buildSchemas() {
     },
     NotificationUpdateRequest: {
       type: 'object',
+      description:
+        'Recipients may only flip is_read; the other fields are accepted from an admin. A recipient may only address their own notifications.',
       properties: {
         title: { type: 'string' },
         message: { type: 'string' },
@@ -1784,21 +2213,29 @@ export function generateOpenApiSpec(app) {
     info: {
       title: 'School Management System API',
       version: '1.0.0',
-      description:
-        'OpenAPI documentation auto-generated from mounted Express routes with inferred request/response contracts, reusable schemas, auth metadata, and query conventions. Covers academics, LMS workflows, parent portal, billing, messaging, leave management, notifications, analytics, audit logs, and assets.',
+      description: DEV_DOC_DESCRIPTION,
       contact: {
         name: 'School Management Backend Team'
       }
     },
+    // Relative first: it resolves to whichever host is serving these docs, so
+    // "Try it out" works on staging/production and over LAN. The absolute
+    // localhost entry stays available for tooling that needs a full URL.
     servers: [
       {
-        url: '/'
+        url: '/',
+        description: 'Current host'
+      },
+      {
+        url: 'http://localhost:5000',
+        description: 'Local development server (only when the API runs on this machine at port 5000)'
       }
     ],
     tags: [...tagSet]
       .sort((a, b) => a.localeCompare(b))
       .map((tagName) => ({
-        name: toTitleCase(tagName)
+        name: toTitleCase(tagName),
+        description: TAG_DESCRIPTIONS[toTitleCase(tagName)]
       })),
     components: {
       securitySchemes: {

@@ -49,15 +49,18 @@
             </td>
             <td class="whitespace-nowrap px-3 py-4 text-right text-sm font-medium">
               @if (invoice.status !== 'paid') {
-<button
-
-                (click)="payNow(invoice)"
-                [disabled]="payingInvoiceId === invoice.id"
-                class="text-brand-primary hover:text-brand-primary disabled:opacity-50"
-              >
-                {{ payingInvoiceId === invoice.id ? 'Processing...' : 'Pay Now (Mock Stripe)' }}
-              </button>
-}
+                @if (hasPaymentFor(invoice)) {
+                  <span class="text-xs text-gray-500">Awaiting confirmation</span>
+                } @else {
+                  <button
+                    (click)="payNow(invoice)"
+                    [disabled]="payingInvoiceId === invoice.id"
+                    class="text-brand-primary hover:text-brand-primary disabled:opacity-50"
+                  >
+                    {{ payingInvoiceId === invoice.id ? 'Processing...' : 'Pay Now (Mock Stripe)' }}
+                  </button>
+                }
+              }
             </td>
           </tr>
 }

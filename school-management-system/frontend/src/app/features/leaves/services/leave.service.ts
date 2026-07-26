@@ -12,6 +12,7 @@ export interface LeaveRequest {
   reason: string;
   status?: 'pending' | 'approved' | 'rejected';
   doctor_note_url?: string;
+  review_comment?: string;
   reviewed_by?: string;
   reviewed_at?: string;
   created_at?: string;

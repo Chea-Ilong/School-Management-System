@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AppUser } from '../../../../core/models/user.model';
 import { DirectMessage, DirectMessageUser } from '../../services';
+import { toInitials } from '../../../../shared/utils/initials';
 
 @Component({
   selector: 'app-message-thread',
@@ -11,6 +12,10 @@ import { DirectMessage, DirectMessageUser } from '../../services';
   templateUrl: './message-thread.component.html'
 })
 export class MessageThreadComponent implements OnChanges, AfterViewChecked {
+  initials(name?: string | null): string {
+    return toInitials(name);
+  }
+
   @Input() messages: DirectMessage[] = [];
   @Input() currentUser: AppUser | null = null;
   @Input() activeUser: DirectMessageUser | null = null;

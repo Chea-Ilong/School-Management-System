@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from
 import { CommonModule } from '@angular/common';
 import { AppUser } from '../../../../core/models/user.model';
 import { DirectMessage, DirectMessageUser } from '../../services';
+import { toInitials } from '../../../../shared/utils/initials';
 
 interface ConversationItem {
   user: DirectMessageUser;
@@ -15,6 +16,10 @@ interface ConversationItem {
   templateUrl: './conversation-list.component.html'
 })
 export class ConversationListComponent implements OnChanges {
+  initials(name?: string | null): string {
+    return toInitials(name);
+  }
+
   @Input() messages: DirectMessage[] = [];
   @Input() currentUser: AppUser | null = null;
   @Input() activeUserId: string | null = null;
@@ -39,7 +44,7 @@ export class ConversationListComponent implements OnChanges {
 
       if (!usersMap.has(otherId)) {
         usersMap.set(otherId, {
-          user: otherUser || { id: otherId, first_name: 'Unknown', last_name: 'User', role: 'unknown' },
+          user: otherUser || { id: otherId, full_name: 'Unknown User', role: 'unknown' },
           lastMessage: msg
         });
       } else {

@@ -39,14 +39,23 @@ export const sanitizeQuizForStudent = (quiz) => ({
 
 export const sanitizeQuizBankQuestion = ({ correct_option, expected_answer, ...row }) => row;
 
-const normalizeSubmittedAnswer = (question, answer = {}) => ({
+// Scoring fields are never read from the submitted answer: a student POSTs this
+// payload, and any auto_score/manual_score/review_comment it carried would be
+// persisted and later summed into the attempt's authoritative total.
+const normalizeSubmittedAnswer = (question) => ({
   question_id: question.id,
   question_type: question.question_type,
+  selected_option: null,
+  response_text: null,
+  auto_score: 0,
+  manual_score: 0,
+  review_comment: null
+});
+
+const withSubmittedResponse = (question, answer = {}) => ({
+  ...normalizeSubmittedAnswer(question),
   selected_option: question.question_type === 'multiple_choice' ? toNumberOrNull(answer.selected_option) : null,
-  response_text: question.question_type === 'essay' ? toTrimmedString(answer.response_text || '') : null,
-  auto_score: Number(answer.auto_score || 0),
-  manual_score: Number(answer.manual_score || 0),
-  review_comment: answer.review_comment ? toTrimmedString(answer.review_comment) : null
+  response_text: question.question_type === 'essay' ? toTrimmedString(answer.response_text || '') : null
 });
 
 export const scoreQuizAttempt = (questions = [], answers = []) => {
@@ -56,7 +65,7 @@ export const scoreQuizAttempt = (questions = [], answers = []) => {
   let manualRequired = false;
 
   const normalizedAnswers = questions.map((question) => {
-    const normalized = normalizeSubmittedAnswer(question, answerByQuestion.get(question.id));
+    const normalized = withSubmittedResponse(question, answerByQuestion.get(question.id));
     const points = Number(question.points || 1);
     maxScore += points;
 
@@ -90,10 +99,14 @@ export const applyManualReview = (questions = [], answers = [], reviews = []) =>
   let maxScore = 0;
 
   const updatedAnswers = questions.map((question) => {
-    const existing = answers.find((answer) => answer.question_id === question.id) || normalizeSubmittedAnswer(question, {});
+    const existing = answers.find((answer) => answer.question_id === question.id) || normalizeSubmittedAnswer(question);
     const points = Number(question.points || 1);
     maxScore += points;
-    autoScore += Number(existing.auto_score || 0);
+
+    // Clamped rather than trusted, so an attempt row poisoned before the submit-time
+    // fix cannot still inflate the total on review.
+    const storedAutoScore = Number(existing.auto_score || 0);
+    autoScore += Number.isFinite(storedAutoScore) ? Math.min(Math.max(storedAutoScore, 0), points) : 0;
 
     if (question.question_type !== 'essay') {
       return {

@@ -8,6 +8,7 @@ import { SessionService } from '../../../core/services/session.service';
 import { ApiService } from '../../../core/services/api.service';
 import { AppUser } from '../../../core/models/user.model';
 import { DirectMessageUser } from '../services/direct-message.service';
+import { toInitials } from '../../../shared/utils/initials';
 
 interface ContactApiResponse {
   data?: DirectMessageUser[];
@@ -20,6 +21,10 @@ interface ContactApiResponse {
   templateUrl: './direct-message-inbox.component.html'
 })
 export class DirectMessageInboxComponent implements OnInit {
+  initials(name?: string | null): string {
+    return toInitials(name);
+  }
+
   private messageService = inject(DirectMessageService);
   private sessionService = inject(SessionService);
   private apiService = inject(ApiService);
@@ -88,7 +93,7 @@ export class DirectMessageInboxComponent implements OnInit {
     if (!this.searchTerm) return this.allUsers;
     const term = this.searchTerm.toLowerCase();
     return this.allUsers.filter((user) =>
-      `${user.first_name} ${user.last_name}`.toLowerCase().includes(term) ||
+      (user.full_name || '').toLowerCase().includes(term) ||
       user.role.toLowerCase().includes(term)
     );
   }

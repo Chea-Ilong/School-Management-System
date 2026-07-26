@@ -65,9 +65,10 @@ export class LeaveQueueComponent implements OnInit {
   confirmReject() {
     if (!this.selectedLeaveId) return;
     
+    // review_comment, not reason: reason holds the requester's own justification.
     this.leaveService.updateLeaveRequest(this.selectedLeaveId, {
       status: 'rejected',
-      reason: this.rejectionReason
+      review_comment: this.rejectionReason
     }).subscribe({
       next: () => {
         this.closeRejectModal();

@@ -1434,3 +1434,567 @@ test('POST /api/discussions/:id/messages blocks students from posting to locked 
   assert.equal(response.status, 403);
   assert.match(response.body.message, /locked/i);
 });
+
+// ---------------------------------------------------------------------------
+// Authorization regression tests.
+//
+// These cover the object-level access gaps where a controller spread the generic
+// createCrudController handlers and mounted them on routes gated only by a coarse
+// requireRole(...). Because schema.sql defines no RLS and every query runs on the
+// service-role client, those handlers were the entire authorization story.
+// ---------------------------------------------------------------------------
+
+const {
+  invoiceModel: billingInvoiceModel,
+  paymentModel: billingPaymentModel,
+  notificationModel: notifModel,
+  leaveRequestModel: leaveModel,
+  directMessageModel: dmModel
+} = await import('../src/models/crudModels.js');
+
+const STUDENT_APP_USER = {
+  id: 'aaaa1111-1111-4111-8111-aaaaaaaa1111',
+  auth_user_id: authUser.id,
+  full_name: 'Student User',
+  email: 'student@example.com',
+  role: 'student'
+};
+
+const OTHER_USER_ID = 'bbbb2222-2222-4222-8222-bbbbbbbb2222';
+
+// Applies temporary stubs and always restores them, so these tests stay independent
+// of the shared restoreAll() list.
+const withStubs = async (stubs, run) => {
+  const originalValues = stubs.map(([target, key]) => [target, key, target[key]]);
+  stubs.forEach(([target, key, value]) => {
+    target[key] = value;
+  });
+  try {
+    return await run();
+  } finally {
+    originalValues.forEach(([target, key, value]) => {
+      target[key] = value;
+    });
+  }
+};
+
+test('GET /api/invoices/:id blocks a student from reading another family invoice', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  await withStubs(
+    [[billingInvoiceModel, 'getById', async () => ({ id: 'inv-1', user_id: OTHER_USER_ID, amount: 500 })]],
+    async () => {
+      const response = await request(app).get('/api/invoices/inv-1').set('Authorization', 'Bearer token');
+
+      assert.equal(response.status, 403);
+      assert.equal(response.body.success, false);
+    }
+  );
+});
+
+test('POST /api/payments rejects a payment against an invoice the caller does not own', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  let created = false;
+  await withStubs(
+    [
+      [billingInvoiceModel, 'getById', async () => ({ id: 'inv-1', user_id: OTHER_USER_ID, amount: 500 })],
+      [billingPaymentModel, 'create', async () => {
+        created = true;
+        return {};
+      }]
+    ],
+    async () => {
+      const response = await request(app)
+        .post('/api/payments')
+        .set('Authorization', 'Bearer token')
+        .send({ invoice_id: 'inv-1', amount: 0.01, payment_method: 'cash', status: 'completed' });
+
+      assert.equal(response.status, 403);
+      assert.equal(created, false, 'no payment row may be written for an unowned invoice');
+    }
+  );
+});
+
+test('POST /api/payments forces non-admin payments to pending and ignores client status', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  // Creating a payment now also reconciles the invoice status, so the stub has to
+  // serve the invoices/payments reads that syncInvoiceStatus performs.
+  let invoiceStatusWrite = null;
+  supabaseAdmin.from = (table) => {
+    if (table === 'users') {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        async single() {
+          return { data: currentAppUser, error: null };
+        }
+      };
+    }
+
+    if (table === 'invoices') {
+      return {
+        select() { return this; },
+        update(payload) {
+          invoiceStatusWrite = payload;
+          return this;
+        },
+        eq() { return this; },
+        async single() {
+          return { data: { id: 'inv-1', amount: 500, status: 'pending' }, error: null };
+        },
+        async then(resolve) {
+          resolve({ data: null, error: null });
+        }
+      };
+    }
+
+    assert.equal(table, 'payments');
+    return {
+      select() { return this; },
+      eq() { return this; },
+      async then(resolve) {
+        resolve({ data: [], error: null });
+      }
+    };
+  };
+
+  let captured = null;
+  await withStubs(
+    [
+      [billingInvoiceModel, 'getById', async () => ({ id: 'inv-1', user_id: STUDENT_APP_USER.id, amount: 500 })],
+      [billingPaymentModel, 'create', async (payload) => {
+        captured = payload;
+        return { id: 'pay-1', ...payload };
+      }]
+    ],
+    async () => {
+      const response = await request(app)
+        .post('/api/payments')
+        .set('Authorization', 'Bearer token')
+        .send({ invoice_id: 'inv-1', amount: 500, payment_method: 'cash', status: 'completed', transaction_id: 'x' });
+
+      assert.equal(response.status, 201);
+      assert.equal(captured.status, 'pending');
+      assert.equal(invoiceStatusWrite, null, 'a pending payment must not settle the invoice');
+    }
+  );
+});
+
+test('POST /api/payments rejects an amount greater than the invoice total', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  await withStubs(
+    [[billingInvoiceModel, 'getById', async () => ({ id: 'inv-1', user_id: STUDENT_APP_USER.id, amount: 100 })]],
+    async () => {
+      const response = await request(app)
+        .post('/api/payments')
+        .set('Authorization', 'Bearer token')
+        .send({ invoice_id: 'inv-1', amount: 1000, payment_method: 'cash' });
+
+      assert.equal(response.status, 400);
+    }
+  );
+});
+
+test('GET /api/notifications/:id blocks reading another user notification', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  await withStubs(
+    [[notifModel, 'getById', async () => ({ id: 'n-1', user_id: OTHER_USER_ID, title: 'Private' })]],
+    async () => {
+      const response = await request(app).get('/api/notifications/n-1').set('Authorization', 'Bearer token');
+
+      assert.equal(response.status, 403);
+    }
+  );
+});
+
+test('PUT /api/notifications/:id lets a recipient flip is_read but nothing else', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  let captured = null;
+  await withStubs(
+    [
+      [notifModel, 'getById', async () => ({ id: 'n-1', user_id: STUDENT_APP_USER.id })],
+      [notifModel, 'update', async (id, payload) => {
+        captured = payload;
+        return { id, ...payload };
+      }]
+    ],
+    async () => {
+      const response = await request(app)
+        .put('/api/notifications/n-1')
+        .set('Authorization', 'Bearer token')
+        .send({ is_read: true, user_id: OTHER_USER_ID, title: 'rewritten' });
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(captured, { is_read: true });
+    }
+  );
+});
+
+test('POST /api/leave-requests ignores a client-supplied user_id and status', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  let captured = null;
+  await withStubs(
+    [[leaveModel, 'create', async (payload) => {
+      captured = payload;
+      return { id: 'lr-1', ...payload };
+    }]],
+    async () => {
+      const response = await request(app)
+        .post('/api/leave-requests')
+        .set('Authorization', 'Bearer token')
+        .send({
+          user_id: OTHER_USER_ID,
+          start_date: '2026-09-01',
+          end_date: '2026-09-05',
+          reason: 'family trip',
+          status: 'approved'
+        });
+
+      assert.equal(response.status, 201);
+      assert.equal(captured.user_id, STUDENT_APP_USER.id, 'leave must be attributed to the caller');
+      assert.equal(captured.status, 'pending', 'a requester may not self-approve');
+    }
+  );
+});
+
+test('DELETE /api/leave-requests/:id blocks deleting another family request', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  let removed = false;
+  await withStubs(
+    [
+      [leaveModel, 'getById', async () => ({ id: 'lr-1', user_id: OTHER_USER_ID, student_id: null })],
+      [leaveModel, 'remove', async () => {
+        removed = true;
+        return {};
+      }]
+    ],
+    async () => {
+      const response = await request(app).delete('/api/leave-requests/lr-1').set('Authorization', 'Bearer token');
+
+      assert.equal(response.status, 403);
+      assert.equal(removed, false);
+    }
+  );
+});
+
+test('GET /api/direct-messages/:id blocks a non-participant', async () => {
+  currentAppUser = STUDENT_APP_USER;
+
+  supabaseAdmin.from = (table) => {
+    if (table === 'users') {
+      return {
+        select() {
+          return this;
+        },
+        eq() {
+          return this;
+        },
+        async single() {
+          return { data: currentAppUser, error: null };
+        }
+      };
+    }
+
+    assert.equal(table, 'conversation_participants');
+    return {
+      select() {
+        return this;
+      },
+      eq() {
+        return this;
+      },
+      async maybeSingle() {
+        return { data: null, error: null };
+      }
+    };
+  };
+
+  await withStubs(
+    [[dmModel, 'getById', async () => ({ id: 'dm-1', conversation_id: 'conv-1', body: 'private' })]],
+    async () => {
+      const response = await request(app).get('/api/direct-messages/dm-1').set('Authorization', 'Bearer token');
+
+      assert.equal(response.status, 403);
+    }
+  );
+});
+
+test('GET /api/analytics/monthly-revenue is admin-only', async () => {
+  currentAppUser = {
+    id: 'cccc3333-3333-4333-8333-cccccccc3333',
+    auth_user_id: authUser.id,
+    full_name: 'Teacher User',
+    email: 'teacher@example.com',
+    role: 'teacher'
+  };
+
+  const response = await request(app).get('/api/analytics/monthly-revenue').set('Authorization', 'Bearer token');
+
+  assert.equal(response.status, 403);
+});
+
+// ---------------------------------------------------------------------------
+// Data-integrity and correctness regressions from the whole-project audit.
+// ---------------------------------------------------------------------------
+
+const { scoreQuizAttempt, applyManualReview } = await import('../src/services/quiz.service.js');
+const { filterRows: filterRowsUtil } = await import('../src/utils/filterRows.js');
+const { mapPaginatedRows } = await import('../src/utils/pagination.js');
+const { clearResponseCache, responseCache } = await import('../src/middlewares/responseCache.middleware.js');
+
+test('scoreQuizAttempt ignores a client-supplied auto_score', () => {
+  const questions = [
+    { id: 'q1', question_type: 'essay', points: 10 },
+    { id: 'q2', question_type: 'multiple_choice', points: 5, correct_option: 1 }
+  ];
+
+  const result = scoreQuizAttempt(questions, [
+    { question_id: 'q1', response_text: 'hi', auto_score: 500, manual_score: 400 },
+    { question_id: 'q2', selected_option: 0, auto_score: 999 }
+  ]);
+
+  assert.equal(result.answers[0].auto_score, 0);
+  assert.equal(result.answers[0].manual_score, 0);
+  assert.equal(result.answers[1].auto_score, 0, 'a wrong multiple-choice answer scores nothing');
+  assert.equal(result.autoScore, 0);
+  assert.equal(result.totalScore, 0);
+});
+
+test('applyManualReview clamps a stored auto_score to the question points', () => {
+  const questions = [{ id: 'q1', question_type: 'essay', points: 10 }];
+  // Simulates an attempt row poisoned before the submit-time fix landed.
+  const storedAnswers = [{ question_id: 'q1', question_type: 'essay', auto_score: 500, manual_score: 0 }];
+
+  const result = applyManualReview(questions, storedAnswers, [{ question_id: 'q1', manual_score: 5 }]);
+
+  assert.equal(result.autoScore, 10, 'auto score cannot exceed the question points');
+  assert.equal(result.totalScore, 15);
+  assert.ok(result.totalScore <= result.maxScore + 10);
+});
+
+test('filterRows ignores pagination keys instead of treating them as columns', () => {
+  const rows = [{ id: 'a', class_id: 'c1' }, { id: 'b', class_id: 'c2' }];
+
+  assert.equal(filterRowsUtil(rows, { page: '1', limit: '10' }).length, 2);
+  assert.equal(filterRowsUtil(rows, { page: '1', class_id: 'c1' }).length, 1);
+});
+
+test('mapPaginatedRows transforms rows inside a {rows, meta} envelope', async () => {
+  const envelope = { rows: [{ id: 'a' }], meta: { page: 1, total: 1 } };
+  const mapped = await mapPaginatedRows(envelope, (rows) => rows.map((row) => ({ ...row, files: [] })));
+
+  assert.deepEqual(mapped.meta, { page: 1, total: 1 });
+  assert.deepEqual(mapped.rows, [{ id: 'a', files: [] }]);
+
+  const bare = await mapPaginatedRows([{ id: 'b' }], (rows) => rows.map((row) => ({ ...row, files: [] })));
+  assert.deepEqual(bare, [{ id: 'b', files: [] }]);
+});
+
+test('responseCache evicts a cached collection when a row beneath it is mutated', async () => {
+  const express = (await import('express')).default;
+
+  clearResponseCache();
+  const previousEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'development';
+
+  const harness = express();
+  harness.use(express.json());
+  harness.use(responseCache({ ttlMs: 10_000, maxEntries: 100 }));
+
+  let name = 'old';
+  harness.get('/api/users', (req, res) => res.json({ success: true, data: { name } }));
+  harness.put('/api/users/u1', (req, res) => {
+    name = 'new';
+    res.json({ success: true });
+  });
+
+  const first = await request(harness).get('/api/users').set('Authorization', 'Bearer cache-test');
+  assert.equal(first.body.data.name, 'old');
+  assert.equal(first.headers['x-cache'], 'MISS');
+
+  await request(harness).put('/api/users/u1').set('Authorization', 'Bearer cache-test').send({});
+
+  const second = await request(harness).get('/api/users').set('Authorization', 'Bearer cache-test');
+  assert.equal(second.body.data.name, 'new', 'the collection must be refetched after a row mutation');
+
+  process.env.NODE_ENV = previousEnv;
+  clearResponseCache();
+});
+
+test('errorHandler withholds stack traces unless NODE_ENV is explicitly development or test', async () => {
+  const { errorHandler } = await import('../src/middlewares/error.middleware.js');
+
+  const captured = {};
+  const res = {
+    status(code) {
+      captured.code = code;
+      return this;
+    },
+    json(payload) {
+      captured.payload = payload;
+      return this;
+    }
+  };
+
+  const previous = process.env.NODE_ENV;
+  try {
+    delete process.env.NODE_ENV;
+    errorHandler(Object.assign(new Error('boom'), { stack: 'SECRET STACK' }), {}, res, () => {});
+    assert.equal(captured.payload.stack, undefined, 'an unset NODE_ENV must not leak internals');
+
+    process.env.NODE_ENV = 'production';
+    errorHandler(Object.assign(new Error('boom'), { stack: 'SECRET STACK' }), {}, res, () => {});
+    assert.equal(captured.payload.stack, undefined);
+
+    process.env.NODE_ENV = 'development';
+    errorHandler(Object.assign(new Error('boom'), { stack: 'SECRET STACK' }), {}, res, () => {});
+    assert.equal(captured.payload.stack, 'SECRET STACK');
+  } finally {
+    if (previous === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = previous;
+    }
+  }
+});
+
+test('supabase resilientFetch retries reads but never replays a write', async () => {
+  const { resilientFetch } = await import('../src/config/supabaseClient.js');
+  const originalFetch = globalThis.fetch;
+
+  try {
+    let calls = 0;
+    globalThis.fetch = async () => {
+      calls += 1;
+      return { status: 503, ok: false };
+    };
+
+    await resilientFetch('https://example.test/rows', { method: 'GET' });
+    assert.equal(calls, 3, 'a failed read is retried twice');
+
+    calls = 0;
+    await resilientFetch('https://example.test/rows', { method: 'POST' });
+    assert.equal(calls, 1, 'a write is never replayed: it may already have been committed');
+
+    calls = 0;
+    await resilientFetch('https://example.test/rows', { method: 'PATCH' });
+    assert.equal(calls, 1);
+
+    calls = 0;
+    await resilientFetch('https://example.test/rows', { method: 'DELETE' });
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('audit middleware records the real resource, not "unknown"', async () => {
+  const express = (await import('express')).default;
+  const { auditMiddleware } = await import('../src/middlewares/audit.middleware.js');
+  const { auditLogService } = await import('../src/services/auditLog.service.js');
+
+  const previousEnv = process.env.NODE_ENV;
+  const originalLog = auditLogService.log;
+  const logged = [];
+
+  try {
+    process.env.NODE_ENV = 'development';
+    auditLogService.log = async (payload) => {
+      logged.push(payload);
+    };
+
+    const harness = express();
+    harness.use(express.json());
+    harness.use(auditMiddleware);
+
+    // Mirrors app.js: the routers are mounted, so req.url loses the prefix during dispatch.
+    const studentRouter = express.Router();
+    studentRouter.delete('/:id', (req, res) => res.json({ success: true }));
+    harness.use('/api/students', studentRouter);
+
+    await request(harness).delete('/api/students/abc-123');
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(logged.length, 1);
+    assert.equal(logged[0].resource, 'students');
+    assert.equal(logged[0].resource_id, 'abc-123');
+    assert.equal(logged[0].path, '/api/students/abc-123');
+  } finally {
+    auditLogService.log = originalLog;
+    process.env.NODE_ENV = previousEnv;
+  }
+});
+
+test('PUT /api/leave-requests/:id stores a reviewer note without touching the reason', async () => {
+  let captured = null;
+
+  await withStubs(
+    [
+      [leaveModel, 'getById', async () => ({
+        id: 'lr-1',
+        user_id: OTHER_USER_ID,
+        student_id: null,
+        reason: 'hospital admission for appendicitis',
+        start_date: '2026-09-01',
+        end_date: '2026-09-05'
+      })],
+      [leaveModel, 'update', async (id, payload) => {
+        captured = payload;
+        return { id, ...payload };
+      }]
+    ],
+    async () => {
+      const response = await request(app)
+        .put('/api/leave-requests/lr-1')
+        .set('Authorization', 'Bearer token')
+        .send({ status: 'rejected', review_comment: 'Insufficient documentation', reason: 'overwritten!' });
+
+      assert.equal(response.status, 200);
+      assert.equal(captured.review_comment, 'Insufficient documentation');
+      assert.equal(captured.reason, undefined, "the requester's reason is not writable on review");
+      assert.equal(captured.status, 'rejected');
+    }
+  );
+});
+
+test('GET /api/parents/:parentId/students is mounted for admins', async () => {
+  const { studentParentModel } = await import('../src/models/studentParent.model.js');
+
+  await withStubs(
+    [[studentParentModel, 'getStudentsByParentId', async () => [{ id: 'stu-1', relationship_type: 'guardian' }]]],
+    async () => {
+      const response = await request(app)
+        .get('/api/parents/parent-1/students')
+        .set('Authorization', 'Bearer token');
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body.data, [{ id: 'stu-1', relationship_type: 'guardian' }]);
+    }
+  );
+});
+
+test('generated OpenAPI spec documents the scoped billing and review contracts', async () => {
+  const { generateOpenApiSpec } = await import('../src/docs/openapi.js');
+  const spec = generateOpenApiSpec(app);
+
+  // The reviewer note must be the only writable field beside status.
+  assert.deepEqual(Object.keys(spec.components.schemas.LeaveRequestUpdateRequest.properties), [
+    'status',
+    'review_comment'
+  ]);
+  assert.ok(spec.components.schemas.LeaveRequest.properties.review_comment);
+
+  // Documented payment example must not advertise a status a non-admin cannot set.
+  const paymentExample = spec.paths['/api/payments'].post.requestBody.content['application/json'].example;
+  assert.equal(paymentExample.status, undefined);
+
+  assert.match(spec.paths['/api/analytics/monthly-revenue'].get.description, /Admin only/);
+  assert.ok(spec.paths['/api/parents/{parentId}/students'], 'the new admin route is discoverable');
+});

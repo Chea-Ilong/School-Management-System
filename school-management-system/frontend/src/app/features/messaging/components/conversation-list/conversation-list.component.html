@@ -17,13 +17,13 @@
           <div class="flex-shrink-0">
             <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary">
               <span class="text-sm font-medium leading-none text-white">
-                {{ convo.user.first_name?.charAt(0) }}{{ convo.user.last_name?.charAt(0) }}
+                {{ initials(convo.user.full_name) }}
               </span>
             </span>
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-sm font-medium text-gray-900 truncate">
-              {{ convo.user.first_name }} {{ convo.user.last_name }}
+              {{ convo.user.full_name }}
             </p>
             <p class="text-sm text-gray-500 truncate" [class.font-semibold]="!convo.lastMessage.is_read && convo.lastMessage.receiver_id === currentUser?.id">
               {{ convo.lastMessage.message_body }}

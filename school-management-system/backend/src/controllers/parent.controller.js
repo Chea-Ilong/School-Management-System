@@ -61,6 +61,17 @@ export const parentController = {
     }
   },
 
+  // Admin-facing counterpart to getMyStudents: reads the links for a named parent
+  // rather than for the caller. The admin parents screen calls this per row.
+  getLinkedStudents: async (req, res, next) => {
+    try {
+      const students = await studentParentModel.getStudentsByParentId(req.params.parentId);
+      return success(res, students);
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   getMyStudents: async (req, res, next) => {
     try {
       const parent = await accessService.getParentProfile(req.appUser);

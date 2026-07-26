@@ -4,6 +4,7 @@ import { classSubjectModel } from '../models/classSubject.model.js';
 import { discussionMessageModel } from '../models/discussionMessage.model.js';
 import { discussionThreadModel } from '../models/discussionThread.model.js';
 import { filterRows } from '../utils/filterRows.js';
+import { mapPaginatedRows } from '../utils/pagination.js';
 import { createHttpError } from '../utils/httpError.js';
 
 const getScopedClassSubjectIds = async (appUser) => {
@@ -34,7 +35,7 @@ export const discussionController = {
       const rows = req.appUser.role === 'admin'
         ? await discussionThreadModel.getAll(req.query)
         : await discussionThreadModel.getByClassSubjectIds(scopedIds);
-      return success(res, filterRows(rows, req.query));
+      return success(res, await mapPaginatedRows(rows, (items) => filterRows(items, req.query)));
     } catch (error) {
       return next(error);
     }

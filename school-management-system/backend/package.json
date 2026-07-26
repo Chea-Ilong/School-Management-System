@@ -10,7 +10,8 @@
     "seed": "node scripts/seed.mjs",
     "test": "node --test",
     "load:test": "node scripts/load-profile.mjs",
-    "perf:gate": "node scripts/load-profile.mjs"
+    "perf:gate": "node scripts/load-profile.mjs",
+    "populate": "node scripts/populate.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

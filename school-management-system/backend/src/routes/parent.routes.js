@@ -11,6 +11,7 @@ router.use(requireAuth);
 // Admin routes
 router.get('/', requireRole('admin'), parentController.getAllParents);
 router.post('/', requireRole('admin'), parentCreateRules, parentController.create);
+router.get('/:parentId/students', requireRole('admin'), parentController.getLinkedStudents);
 router.post('/:parentId/students/:studentId', requireRole('admin'), studentParentLinkRules, parentController.linkStudent);
 router.delete('/:parentId/students/:studentId', requireRole('admin'), parentController.unlinkStudent);
 

@@ -5,6 +5,14 @@ import { studentModel } from '../models/student.model.js';
 import { teacherModel } from '../models/teacher.model.js';
 import { parentModel } from '../models/parent.model.js';
 import { studentParentModel } from '../models/studentParent.model.js';
+import {
+  directMessageModel,
+  invoiceModel,
+  leaveRequestModel,
+  notificationModel,
+  paymentModel
+} from '../models/crudModels.js';
+import { supabaseAdmin } from '../config/supabaseClient.js';
 import { createHttpError } from '../utils/httpError.js';
 
 const unique = (values) => [...new Set(values.filter(Boolean))];
@@ -147,5 +155,113 @@ export const accessService = {
     const assignment = await assignmentModel.getById(assignmentId);
     await this.ensureTeacherHasClassSubjectAccess(teacherId, assignment.class_subject_id);
     return assignment;
+  },
+
+  // Returns the set of users whose billing rows the caller may see, or null for
+  // admins (unrestricted). A parent covers themselves plus every linked child.
+  async getBillingScopeUserIds(appUser) {
+    if (appUser.role === 'admin') {
+      return null;
+    }
+
+    const userIds = [appUser.id];
+
+    if (appUser.role === 'parent') {
+      const parent = await parentModel.getByUserId(appUser.id);
+      if (parent) {
+        const students = await studentParentModel.getStudentsByParentId(parent.id);
+        students.forEach((student) => {
+          if (student?.user_id) {
+            userIds.push(student.user_id);
+          }
+        });
+      }
+    }
+
+    return unique(userIds);
+  },
+
+  async ensureCanAccessInvoice(appUser, invoiceId) {
+    const invoice = await invoiceModel.getById(invoiceId);
+    const scopeUserIds = await this.getBillingScopeUserIds(appUser);
+
+    if (scopeUserIds && !scopeUserIds.includes(invoice.user_id)) {
+      throw createHttpError(403, 'You can only access invoices billed to your own account');
+    }
+
+    return invoice;
+  },
+
+  async ensureCanAccessPayment(appUser, paymentId) {
+    const payment = await paymentModel.getById(paymentId);
+    await this.ensureCanAccessInvoice(appUser, payment.invoice_id);
+    return payment;
+  },
+
+  async ensureOwnsNotification(appUser, notificationId) {
+    const notification = await notificationModel.getById(notificationId);
+
+    if (appUser.role !== 'admin' && notification.user_id !== appUser.id) {
+      throw createHttpError(403, 'You can only access your own notifications');
+    }
+
+    return notification;
+  },
+
+  async ensureIsConversationParticipant(appUser, messageId) {
+    const message = await directMessageModel.getById(messageId);
+
+    const { data, error } = await supabaseAdmin
+      .from('conversation_participants')
+      .select('user_id')
+      .eq('conversation_id', message.conversation_id)
+      .eq('user_id', appUser.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw createHttpError(403, 'You can only access messages in your own conversations');
+    }
+
+    return message;
+  },
+
+  // Leave requests are owned by the requesting user, and additionally readable by
+  // a parent of the named student. Teachers/students never reach another family's row.
+  async ensureCanAccessLeaveRequest(appUser, leaveRequestId) {
+    const leaveRequest = await leaveRequestModel.getById(leaveRequestId);
+
+    if (appUser.role === 'admin' || leaveRequest.user_id === appUser.id) {
+      return leaveRequest;
+    }
+
+    if (appUser.role === 'parent' && leaveRequest.student_id) {
+      const parent = await this.getParentProfile(appUser);
+      await this.ensureParentHasStudentAccess(parent.id, leaveRequest.student_id);
+      return leaveRequest;
+    }
+
+    throw createHttpError(403, 'You can only access your own leave requests');
+  },
+
+  // A requester may file leave for themselves, or a parent for a linked child.
+  async ensureCanFileLeaveForStudent(appUser, studentId) {
+    if (!studentId || appUser.role === 'admin') {
+      return;
+    }
+
+    if (appUser.role === 'parent') {
+      const parent = await this.getParentProfile(appUser);
+      await this.ensureParentHasStudentAccess(parent.id, studentId);
+      return;
+    }
+
+    if (appUser.role === 'student') {
+      await this.ensureStudentOwnsRecord(appUser, studentId);
+      return;
+    }
+
+    throw createHttpError(403, 'You cannot file a leave request for another student');
   }
 };

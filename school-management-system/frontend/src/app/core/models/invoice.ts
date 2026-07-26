@@ -7,5 +7,5 @@ export interface Invoice {
   due_date: string;
   description?: string;
   created_at?: string;
-  users?: { first_name: string; last_name: string; email: string };
+  users?: { full_name: string; email: string };
 }

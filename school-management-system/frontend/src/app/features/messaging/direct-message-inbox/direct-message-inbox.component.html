@@ -39,11 +39,11 @@
 <li (click)="selectNewUser(user)" (keydown.enter)="selectNewUser(user)" (keydown.space)="selectNewUser(user); $event.preventDefault()" tabindex="0" role="button" class="p-3 hover:bg-brand-primary/10 cursor-pointer flex items-center">
             <div class="flex-shrink-0 mr-3">
               <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-200">
-                <span class="text-xs font-medium leading-none text-gray-600">{{ user.first_name?.charAt(0) }}{{ user.last_name?.charAt(0) }}</span>
+                <span class="text-xs font-medium leading-none text-gray-600">{{ initials(user.full_name) }}</span>
               </span>
             </div>
             <div class="flex-1 min-w-0">
-               <p class="text-sm font-medium text-gray-900 truncate">{{ user.first_name }} {{ user.last_name }}</p>
+               <p class="text-sm font-medium text-gray-900 truncate">{{ user.full_name }}</p>
                <p class="text-xs text-gray-500 capitalize">{{ user.role }}</p>
             </div>
          </li>

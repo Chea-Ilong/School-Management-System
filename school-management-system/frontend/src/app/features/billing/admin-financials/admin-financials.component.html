@@ -53,7 +53,7 @@
 <tr>
             <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">{{ invoice.id | slice:0:8 }}</td>
             <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
-              {{ invoice.users?.first_name }} {{ invoice.users?.last_name }}
+              {{ invoice.users?.full_name }}
             </td>
             <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">{{ invoice.amount | currency }}</td>
             <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">{{ invoice.due_date | date }}</td>

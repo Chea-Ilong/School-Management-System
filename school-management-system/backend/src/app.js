@@ -46,30 +46,11 @@ if (env.trustProxy) {
   app.set('trust proxy', 1);
 }
 
-const decodeBase64Url = (value) => {
-  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
-  return Buffer.from(padded, 'base64').toString('utf8');
-};
-
-const getRateLimitIdentity = (req) => {
-  const authHeader = req.headers.authorization || '';
-  const [, token] = authHeader.split(' ');
-  if (token && token.includes('.')) {
-    try {
-      const payloadSegment = token.split('.')[1];
-      if (payloadSegment) {
-        const payload = JSON.parse(decodeBase64Url(payloadSegment));
-        if (payload?.sub) {
-          return `sub:${payload.sub}`;
-        }
-      }
-    } catch {
-      // fallback to ip when token cannot be parsed
-    }
-  }
-  return `ip:${ipKeyGenerator(req.ip)}`;
-};
+// Keyed on IP alone. The limiters run before requireAuth, so the only identity
+// available here is an unverified bearer token: keying on its `sub` let a caller
+// mint a fresh uuid per request and bypass the limit entirely (and let them pin
+// requests to a victim's id to exhaust that victim's bucket).
+const getRateLimitIdentity = (req) => `ip:${ipKeyGenerator(req.ip)}`;
 
 app.use(
   cors({
@@ -158,9 +139,30 @@ app.use(
   swaggerUi.serve,
   swaggerUi.setup(null, {
     swaggerOptions: {
-      url: '/api/openapi.json'
+      url: '/api/openapi.json',
+      // Keeping the bearer token in localStorage is a dev convenience only. On a
+      // deployed host /api/docs is public, so a persisted admin JWT would outlive
+      // the tab and be readable by anything else on the origin.
+      persistAuthorization: env.nodeEnv !== 'production',
+      displayRequestDuration: true,
+      docExpansion: 'none',
+      filter: true,
+      tryItOutEnabled: true
     },
-    customSiteTitle: 'School Management API Docs'
+    customCss: `
+      .swagger-ui .body-param,
+      .swagger-ui .body-param__text,
+      .swagger-ui .body-param textarea {
+        background-color: #2b3031 !important;
+        color: #f0f1f1 !important;
+      }
+
+      .swagger-ui .body-param__text::placeholder,
+      .swagger-ui .body-param textarea::placeholder {
+        color: #a9b1b3 !important;
+      }
+    `,
+    customSiteTitle: 'School Management API Development Docs'
   })
 );
 

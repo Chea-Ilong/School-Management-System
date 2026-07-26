@@ -51,6 +51,8 @@ Request flow:
 
 - [backend/README.md](/home/long/Desktop/school%20managemenr/school-management-system/backend/README.md)
   Backend API, schema, env, migrations, seeding, and backend test workflow
+- [backend/doc/](/home/long/Desktop/school%20managemenr/school-management-system/backend/doc/README.md)
+  Per-feature backend documentation, one module per feature
 - [frontend/README.md](/home/long/Desktop/school%20managemenr/school-management-system/frontend/README.md)
   Frontend app structure, runtime config, local development, and browser E2E workflow
 - [backend/db/schema.sql](/home/long/Desktop/school%20managemenr/school-management-system/backend/db/schema.sql)
@@ -112,7 +114,7 @@ Swagger endpoints:
 ## Current Validation Status
 
 Verified in the current codebase and live local integration:
-- backend test suite passing
+- backend test suite passing (72 tests, including authorization regression coverage)
 - frontend production build passing
 - Playwright role-login smoke tests passing
 - live admin, teacher, student, and parent API reads returning correctly scoped data
@@ -150,3 +152,10 @@ The seed dataset is intentionally cross-domain for QA and demo flows, including:
 - Uploaded files are stored in Supabase Storage
 - Storage buckets are created automatically on first successful upload when the service role key is configured
 - Production should use an LTS Node release, not Node `v25`
+- Set `NODE_ENV` explicitly in every environment. Error-response stack traces and Swagger
+  token persistence are enabled only for `development`, so an unset value keeps them off
+- The database defines no row-level-security policies and the backend queries with the
+  Supabase service-role key, so **all** access control is enforced in application code.
+  See [backend/README.md](/home/long/Desktop/school%20managemenr/school-management-system/backend/README.md#security-validation-and-performance)
+- Apply `backend/db/migrations/` in filename order when upgrading an existing database;
+  `schema.sql` alone is only for a fresh install

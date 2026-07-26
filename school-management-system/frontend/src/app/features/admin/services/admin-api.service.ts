@@ -415,7 +415,7 @@ export class AdminApiService {
   }
 
   linkStudentToParent(parentId: string, studentId: string, relationshipType = 'guardian'): Promise<ParentStudentLinkResult> {
-    return this.unwrap<ParentStudentLinkResult>(this.api.post(`/parents/${parentId}/students`, { student_id: studentId, relationship_type: relationshipType }));
+    return this.unwrap<ParentStudentLinkResult>(this.api.post(`/parents/${parentId}/students/${studentId}`, { relationship_type: relationshipType }));
   }
 
   unlinkStudentFromParent(parentId: string, studentId: string): Promise<ParentStudentLinkResult> {

@@ -81,15 +81,27 @@ export class ParentFinancialsComponent implements OnInit {
     }
   }
 
+  // A payment already recorded against this invoice, in any state. Without this the
+  // Pay Now button stayed visible after paying and each click inserted another row.
+  hasPaymentFor(invoice: Invoice): boolean {
+    return this.payments.some((payment) => payment.invoice_id === invoice.id);
+  }
+
   payNow(invoice: Invoice) {
+    if (this.payingInvoiceId || this.hasPaymentFor(invoice)) {
+      return;
+    }
+
     this.payingInvoiceId = invoice.id;
 
+    // status is deliberately not sent: the server records a parent-submitted payment
+    // as 'pending' and an admin (or a real gateway) settles it, which is what flips
+    // the invoice to 'paid'.
     this.paymentService
       .createPayment({
         invoice_id: invoice.id,
         amount: invoice.amount,
         payment_method: 'stripe',
-        status: 'completed',
         payment_date: new Date().toISOString(),
         transaction_id: `mock_${Date.now()}`
       })

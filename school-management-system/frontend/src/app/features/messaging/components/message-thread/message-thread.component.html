@@ -6,12 +6,12 @@
       <div class="flex-shrink-0">
         <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary">
           <span class="text-sm font-medium leading-none text-white">
-            {{ activeUser.first_name?.charAt(0) }}{{ activeUser.last_name?.charAt(0) }}
+            {{ initials(activeUser.full_name) }}
           </span>
         </span>
       </div>
       <div>
-        <h2 class="text-lg font-semibold text-gray-900">{{ activeUser.first_name }} {{ activeUser.last_name }}</h2>
+        <h2 class="text-lg font-semibold text-gray-900">{{ activeUser.full_name }}</h2>
         <p class="text-sm text-gray-500">{{ activeUser.role | titlecase }}</p>
       </div>
     </div>

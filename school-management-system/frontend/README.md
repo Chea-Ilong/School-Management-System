@@ -178,11 +178,11 @@ Build production bundle:
 npm run build
 ```
 
-Run unit tests:
-
-```bash
-npm test
-```
+Unit tests are **not** currently runnable: `angular.json` defines no `test` target and the
+project has no karma/jasmine dependency, so `npm test` (`ng test`) exits with
+"Cannot determine project or target for command". The `*.spec.ts` files in the tree are
+inert — do not treat the presence of a spec as coverage. Playwright E2E below is the only
+working frontend test lane.
 
 Install Playwright browser once:
 

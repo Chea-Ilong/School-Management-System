@@ -4,6 +4,8 @@ import { getPagination } from '../utils/pagination.js';
 import { success } from '../utils/apiResponse.js';
 import { supabaseAdmin } from '../config/supabaseClient.js';
 import { notificationService } from '../services/notification.service.js';
+import { accessService } from '../services/access.service.js';
+import { createHttpError } from '../utils/httpError.js';
 
 const baseController = createCrudController(directMessageModel, { resourceName: 'DirectMessage', withListFilters: true });
 
@@ -38,7 +40,7 @@ const getUsersByIds = async (userIds) => {
 
   const { data, error } = await supabaseAdmin
     .from('users')
-    .select('id, first_name, last_name, role')
+    .select('id, full_name, role')
     .in('id', distinctUserIds);
   if (error) throw error;
   return data || [];
@@ -124,9 +126,9 @@ export const directMessageController = {
     try {
       const { data, error } = await supabaseAdmin
         .from('users')
-        .select('id, first_name, last_name, role, email')
+        .select('id, full_name, role, email')
         .neq('id', req.appUser.id)
-        .order('first_name', { ascending: true });
+        .order('full_name', { ascending: true });
 
       if (error) {
         throw error;
@@ -137,7 +139,7 @@ export const directMessageController = {
       if (req.appUser.role !== 'admin' && !contacts.some((user) => user.role === 'admin')) {
         const { data: admins, error: adminError } = await supabaseAdmin
           .from('users')
-          .select('id, first_name, last_name, role, email')
+          .select('id, full_name, role, email')
           .eq('role', 'admin')
           .neq('id', req.appUser.id);
 
@@ -290,15 +292,40 @@ export const directMessageController = {
       return next(error);
     }
   },
+  // getById and remove override generic CRUD handlers that let any authenticated
+  // user read or delete a message from a conversation they are not part of.
+  getById: async (req, res, next) => {
+    try {
+      const message = await accessService.ensureIsConversationParticipant(req.appUser, req.params.id);
+      return success(res, message);
+    } catch (error) {
+      return next(error);
+    }
+  },
+  remove: async (req, res, next) => {
+    try {
+      await accessService.ensureIsConversationParticipant(req.appUser, req.params.id);
+      const data = await directMessageModel.remove(req.params.id);
+      return success(res, data, 'DirectMessage deleted successfully');
+    } catch (error) {
+      return next(error);
+    }
+  },
   update: async (req, res, next) => {
     try {
-      const payload = { ...req.body };
-      if (typeof payload.is_read === 'boolean' && payload.is_read) {
-        payload.read_at = new Date().toISOString();
+      await accessService.ensureIsConversationParticipant(req.appUser, req.params.id);
+
+      // Read state is the only mutable part of a delivered message. The previous
+      // blocklist let body, sender_id and conversation_id through, so a participant
+      // could rewrite the text and attribution of someone else's message in place.
+      const payload = {};
+      if (typeof req.body.is_read === 'boolean') {
+        payload.read_at = req.body.is_read ? new Date().toISOString() : null;
       }
-      delete payload.is_read;
-      delete payload.message_body;
-      delete payload.receiver_id;
+
+      if (!Object.keys(payload).length) {
+        throw createHttpError(400, 'Only is_read can be updated on a message');
+      }
 
       const { data, error } = await supabaseAdmin
         .from('direct_messages')

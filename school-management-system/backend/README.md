@@ -31,9 +31,17 @@ Backend responsibilities:
 - Node.js (ES modules)
 - Express
 - Supabase (Auth + Postgres + Storage)
-- Zod (request validation)
+- express-validator (request validation)
 - express-rate-limit (API throttling)
 - Node test runner + supertest (integration tests)
+
+## Feature Documentation
+
+Per-feature reference lives in [`doc/`](doc/README.md) — one `<feature>.module.md` per
+module, covering endpoints, roles, data model, access rules and behavioural gotchas.
+Start with [`doc/platform.module.md`](doc/platform.module.md) for the cross-cutting rules
+(the three access-control layers, response envelope, caching, rate limiting, error mapping)
+before adding an endpoint.
 
 ## Project Structure
 
@@ -42,6 +50,7 @@ backend/
 ├── db/
 │   ├── schema.sql
 │   └── migrations/
+├── doc/                    # per-feature documentation
 ├── scripts/
 │   └── seed.mjs
 ├── src/
@@ -73,6 +82,9 @@ Key folders:
 Create `.env` from `.env.example`.
 
 Required:
+- `NODE_ENV` (`development`, `test`, or `production`). Set it explicitly: stack traces in
+  error responses and Swagger token persistence are enabled **only** for `development`,
+  so leaving it unset keeps both off.
 - `PORT` (default `5000`)
 - `SUPABASE_URL`
 - `SUPABASE_ANON_KEY`
@@ -113,6 +125,7 @@ Recent feature migrations include:
 - Parents
 - Billing, messaging, leaves, notifications
 - Assets
+- Leave reviewer notes (`review_comment`)
 
 ## Run and Seed
 
@@ -278,11 +291,28 @@ All feature routes are mounted in `src/app.js`.
 
 Implemented controls:
 - Auth middleware on protected routes
-- Role authorization checks
-- Zod request validation middleware
-- Rate limiting on sensitive endpoints
+- Role authorization checks (coarse `requireRole` gates plus row-level `accessService` checks)
+- express-validator request validation middleware
+- Rate limiting on sensitive endpoints, keyed by client IP
 - Response caching middleware for selected GET endpoints
 - Centralized error middleware for consistent API errors
+
+Because `db/schema.sql` defines no row-level-security policies and every query runs on the
+Supabase service-role client, **all** authorization lives in application code. Any endpoint
+returning or mutating a user-owned row needs a row-level check in `services/access.service.js`
+in addition to its `requireRole` gate — a role gate alone leaks other users' rows.
+
+Rate limiting is keyed on client IP. It cannot key on the caller's identity, because the
+limiters run before `requireAuth` and the only identity available at that point is an
+unverified bearer token.
+
+### Billing behaviour
+
+- A payment submitted by any non-admin role is always recorded as `pending`, against an
+  invoice in the caller's own billing scope, for at most the invoice total. An admin (or a
+  future gateway webhook) settles it.
+- Completing, updating or deleting a payment reconciles the parent invoice: once completed
+  payments cover the invoice amount its status becomes `paid`, and it reverts otherwise.
 
 Recommended operational checks:
 - Audit denied-request and auth-failure logs

@@ -9,7 +9,9 @@ router.use(requireRole('admin', 'teacher'));
 
 router.get('/attendance-trends', analyticsController.getAttendanceTrends);
 router.get('/grade-distributions', analyticsController.getGradeDistributions);
-router.get('/monthly-revenue', analyticsController.getMonthlyRevenue);
+// Revenue has no class dimension to scope by, so it is admin-only rather than
+// inheriting the router-level admin+teacher gate.
+router.get('/monthly-revenue', requireRole('admin'), analyticsController.getMonthlyRevenue);
 router.get('/enrollment-trends', analyticsController.getEnrollmentTrends);
 router.get('/assignment-completion', analyticsController.getAssignmentCompletion);
 router.get('/quiz-performance', analyticsController.getQuizPerformance);

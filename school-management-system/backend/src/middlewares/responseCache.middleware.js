@@ -44,9 +44,19 @@ const trimCacheToMaxEntries = (maxEntries) => {
   }
 };
 
+// Cache keys are "<METHOD>:<url>:<auth>", and a mutation almost always arrives on a
+// sub-path of the collection it invalidates (PUT /api/users/u1 must evict the cached
+// GET /api/users). The previous test asked whether the KEY contained the mutated
+// path, which is the wrong direction: a collection key never contains the row path,
+// so nothing was ever evicted.
 const invalidateByPathPrefix = (path) => {
+  const collectionPath = String(path || '').replace(/\/[^/]+$/, '') || path;
+
   for (const key of cacheStore.keys()) {
-    if (key.includes(`:/api${path}`) || key.includes(`:${path}`)) {
+    const cachedUrl = key.split(':')[1] || '';
+    const cachedPath = cachedUrl.split('?')[0];
+
+    if (path.startsWith(cachedPath) || cachedPath.startsWith(collectionPath)) {
       cacheStore.delete(key);
     }
   }

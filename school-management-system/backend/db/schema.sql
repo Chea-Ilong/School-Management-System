@@ -334,6 +334,7 @@ create table if not exists leave_requests (
   reason text not null,
   doctor_note_url text,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  review_comment text,
   reviewed_by uuid references users(id) on delete set null,
   reviewed_at timestamptz,
   created_at timestamptz not null default now(),

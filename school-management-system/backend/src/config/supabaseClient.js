@@ -5,8 +5,14 @@ const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const resilientFetch = async (input, init) => {
-  const maxRetries = 2;
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+export const resilientFetch = async (input, init) => {
+  // Only reads are replayed. A POST/PATCH/DELETE that timed out may well have been
+  // committed server-side, so retrying it duplicates the write — payments has no
+  // unique constraint to absorb that, and constrained tables surface a spurious 409.
+  const method = String(init?.method || 'GET').toUpperCase();
+  const maxRetries = IDEMPOTENT_METHODS.has(method) ? 2 : 0;
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {

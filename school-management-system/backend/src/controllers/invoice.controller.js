@@ -4,11 +4,22 @@ import { supabaseAdmin } from '../config/supabaseClient.js';
 import { HttpError } from '../utils/httpError.js';
 import { getPagination } from '../utils/pagination.js';
 import { success } from '../utils/apiResponse.js';
+import { accessService } from '../services/access.service.js';
 
 const baseController = createCrudController(invoiceModel, { resourceName: 'Invoice', withListFilters: true });
 
 export const invoiceController = {
   ...baseController,
+
+  // Overrides the generic CRUD getById, which had no ownership check at all.
+  getById: async (req, res, next) => {
+    try {
+      const invoice = await accessService.ensureCanAccessInvoice(req.appUser, req.params.id);
+      return success(res, invoice);
+    } catch (error) {
+      return next(error);
+    }
+  },
 
   list: async (req, res, next) => {
     try {
@@ -18,9 +29,20 @@ export const invoiceController = {
       });
       let query = supabaseAdmin.from('invoices').select('*', { count: 'exact' });
 
-      if (req.query.user_id) query = query.eq('user_id', req.query.user_id);
+      // Non-admins are confined to their own billing scope BEFORE any client filter
+      // is applied, so ?user_id= can only ever narrow within that scope.
+      const scopeUserIds = await accessService.getBillingScopeUserIds(req.appUser);
+      if (scopeUserIds) {
+        if (req.query.user_id && !scopeUserIds.includes(req.query.user_id)) {
+          throw new HttpError(403, 'You can only access invoices billed to your own account');
+        }
+        query = query.in('user_id', req.query.user_id ? [req.query.user_id] : scopeUserIds);
+      } else if (req.query.user_id) {
+        query = query.eq('user_id', req.query.user_id);
+      }
+
       if (req.query.status) query = query.eq('status', req.query.status);
-      
+
       if (cursor) {
         query = query.lt('created_at', cursor);
       }
@@ -48,7 +70,7 @@ export const invoiceController = {
         defaultSortBy: 'created_at',
         allowedSortBy: ['created_at', 'due_date', 'status', 'amount']
       });
-      let query = supabaseAdmin.from('invoices').select('*, users(first_name, last_name, email)', { count: 'exact' });
+      let query = supabaseAdmin.from('invoices').select('*, users(full_name, email)', { count: 'exact' });
       
       if (cursor) {
         query = query.lt('created_at', cursor);
@@ -94,7 +116,7 @@ export const invoiceController = {
         defaultSortBy: 'created_at',
         allowedSortBy: ['created_at', 'due_date', 'status', 'amount']
       });
-      let query = supabaseAdmin.from('invoices').select('*, users(first_name, last_name, email)', { count: 'exact' }).in('user_id', userIds);
+      let query = supabaseAdmin.from('invoices').select('*, users(full_name, email)', { count: 'exact' }).in('user_id', userIds);
       
       if (cursor) {
         query = query.lt('created_at', cursor);

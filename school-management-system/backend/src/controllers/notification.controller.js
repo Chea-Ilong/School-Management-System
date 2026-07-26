@@ -3,6 +3,7 @@ import { notificationModel } from '../models/crudModels.js';
 import { getPagination } from '../utils/pagination.js';
 import { success } from '../utils/apiResponse.js';
 import { supabaseAdmin } from '../config/supabaseClient.js';
+import { accessService } from '../services/access.service.js';
 
 const baseController = createCrudController(notificationModel, {
 	resourceName: 'Notification',
@@ -49,6 +50,43 @@ export const notificationController = {
 				limit,
 				nextCursor: data.length > 0 ? data[data.length - 1].created_at : null
 			});
+		} catch (error) {
+			return next(error);
+		}
+	},
+	// The three handlers below override generic CRUD handlers that had no user_id
+	// predicate, so any authenticated user could read, rewrite or delete another
+	// user's notification by id.
+	getById: async (req, res, next) => {
+		try {
+			const notification = await accessService.ensureOwnsNotification(req.appUser, req.params.id);
+			return success(res, notification);
+		} catch (error) {
+			return next(error);
+		}
+	},
+	update: async (req, res, next) => {
+		try {
+			await accessService.ensureOwnsNotification(req.appUser, req.params.id);
+
+			// Recipients may only flip read state; nothing else about a notification
+			// (user_id, title, message, link) is client-writable.
+			const payload =
+				req.appUser.role === 'admin'
+					? req.body
+					: { is_read: Boolean(req.body.is_read) };
+
+			const data = await notificationModel.update(req.params.id, payload);
+			return success(res, data, 'Notification updated successfully');
+		} catch (error) {
+			return next(error);
+		}
+	},
+	remove: async (req, res, next) => {
+		try {
+			await accessService.ensureOwnsNotification(req.appUser, req.params.id);
+			const data = await notificationModel.remove(req.params.id);
+			return success(res, data, 'Notification deleted successfully');
 		} catch (error) {
 			return next(error);
 		}
