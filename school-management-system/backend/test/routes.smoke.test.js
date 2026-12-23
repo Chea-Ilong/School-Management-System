@@ -26,8 +26,8 @@ process.env.RATE_LIMIT_MESSAGING_MAX = '100000';
 
 const [{ default: app }, { supabaseAdmin, supabaseAnon }, { storageService }] = await Promise.all([
   import('../src/app.js'),
-  import('../src/config/supabaseClient.js'),
-  import('../src/services/storage.service.js')
+  import('../src/shared/config/supabaseClient.js'),
+  import('../src/shared/storage/storage.service.js')
 ]);
 
 const UUID = '11111111-1111-4111-8111-111111111111';

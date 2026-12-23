@@ -16,8 +16,8 @@
 // Every key in DEFAULT_SIZES is settable as --key=value or POPULATE_KEY=value.
 // Run with --help for the full list.
 
-import { supabaseAdmin } from '../src/config/supabaseClient.js';
-import { env } from '../src/config/env.js';
+import { supabaseAdmin } from '../src/shared/config/supabaseClient.js';
+import { env } from '../src/shared/config/env.js';
 import {
   buildDataset,
   resolveSizes,

@@ -37,30 +37,30 @@ const [
 ] =
   await Promise.all([
     import('../src/app.js'),
-    import('../src/config/supabaseClient.js'),
-    import('../src/models/crudModels.js'),
-    import('../src/models/attendance.model.js'),
-    import('../src/models/announcement.model.js'),
-    import('../src/models/grade.model.js'),
-    import('../src/models/material.model.js'),
-    import('../src/models/submission.model.js'),
-    import('../src/models/quiz.model.js'),
-    import('../src/models/quizBankQuestion.model.js'),
-    import('../src/models/quizAttempt.model.js'),
-    import('../src/models/timetableEntry.model.js'),
-    import('../src/models/calendarEvent.model.js'),
-    import('../src/models/class.model.js'),
-    import('../src/models/classSubject.model.js'),
-    import('../src/models/assignment.model.js'),
-    import('../src/models/enrollment.model.js'),
-    import('../src/models/reportCard.model.js'),
-    import('../src/models/reportCardEntry.model.js'),
-    import('../src/models/discussionThread.model.js'),
-    import('../src/models/discussionMessage.model.js'),
-    import('../src/models/student.model.js'),
-    import('../src/services/access.service.js'),
-    import('../src/services/storage.service.js'),
-    import('../src/utils/httpError.js')
+    import('../src/shared/config/supabaseClient.js'),
+    import('../src/modules/users/user.model.js'),
+    import('../src/modules/attendance/attendance.model.js'),
+    import('../src/modules/announcements/announcement.model.js'),
+    import('../src/modules/grades/grade.model.js'),
+    import('../src/modules/materials/material.model.js'),
+    import('../src/modules/submissions/submission.model.js'),
+    import('../src/modules/quizzes/quiz.model.js'),
+    import('../src/modules/quizzes/quizBankQuestion.model.js'),
+    import('../src/modules/quizzes/quizAttempt.model.js'),
+    import('../src/modules/timetable/timetableEntry.model.js'),
+    import('../src/modules/calendar-events/calendarEvent.model.js'),
+    import('../src/modules/classes/class.model.js'),
+    import('../src/modules/class-subjects/classSubject.model.js'),
+    import('../src/modules/assignments/assignment.model.js'),
+    import('../src/modules/enrollments/enrollment.model.js'),
+    import('../src/modules/report-cards/reportCard.model.js'),
+    import('../src/modules/report-cards/reportCardEntry.model.js'),
+    import('../src/modules/discussions/discussionThread.model.js'),
+    import('../src/modules/discussions/discussionMessage.model.js'),
+    import('../src/modules/students/student.model.js'),
+    import('../src/shared/access/access.service.js'),
+    import('../src/shared/storage/storage.service.js'),
+    import('../src/shared/utils/httpError.js')
   ]);
 
 const authUser = { id: '11111111-1111-4111-8111-111111111111', email: 'admin@example.com' };
@@ -1444,13 +1444,11 @@ test('POST /api/discussions/:id/messages blocks students from posting to locked 
 // service-role client, those handlers were the entire authorization story.
 // ---------------------------------------------------------------------------
 
-const {
-  invoiceModel: billingInvoiceModel,
-  paymentModel: billingPaymentModel,
-  notificationModel: notifModel,
-  leaveRequestModel: leaveModel,
-  directMessageModel: dmModel
-} = await import('../src/models/crudModels.js');
+const { invoiceModel: billingInvoiceModel } = await import('../src/modules/billing/invoice.model.js');
+const { paymentModel: billingPaymentModel } = await import('../src/modules/billing/payment.model.js');
+const { notificationModel: notifModel } = await import('../src/modules/notifications/notification.model.js');
+const { leaveRequestModel: leaveModel } = await import('../src/modules/leave-requests/leaveRequest.model.js');
+const { directMessageModel: dmModel } = await import('../src/modules/messaging/directMessage.model.js');
 
 const STUDENT_APP_USER = {
   id: 'aaaa1111-1111-4111-8111-aaaaaaaa1111',
@@ -1744,10 +1742,10 @@ test('GET /api/analytics/monthly-revenue is admin-only', async () => {
 // Data-integrity and correctness regressions from the whole-project audit.
 // ---------------------------------------------------------------------------
 
-const { scoreQuizAttempt, applyManualReview } = await import('../src/services/quiz.service.js');
-const { filterRows: filterRowsUtil } = await import('../src/utils/filterRows.js');
-const { mapPaginatedRows } = await import('../src/utils/pagination.js');
-const { clearResponseCache, responseCache } = await import('../src/middlewares/responseCache.middleware.js');
+const { scoreQuizAttempt, applyManualReview } = await import('../src/modules/quizzes/quiz.service.js');
+const { filterRows: filterRowsUtil } = await import('../src/shared/utils/filterRows.js');
+const { mapPaginatedRows } = await import('../src/shared/utils/pagination.js');
+const { clearResponseCache, responseCache } = await import('../src/shared/middlewares/responseCache.middleware.js');
 
 test('scoreQuizAttempt ignores a client-supplied auto_score', () => {
   const questions = [
@@ -1829,7 +1827,7 @@ test('responseCache evicts a cached collection when a row beneath it is mutated'
 });
 
 test('errorHandler withholds stack traces unless NODE_ENV is explicitly development or test', async () => {
-  const { errorHandler } = await import('../src/middlewares/error.middleware.js');
+  const { errorHandler } = await import('../src/shared/middlewares/error.middleware.js');
 
   const captured = {};
   const res = {
@@ -1866,7 +1864,7 @@ test('errorHandler withholds stack traces unless NODE_ENV is explicitly developm
 });
 
 test('supabase resilientFetch retries reads but never replays a write', async () => {
-  const { resilientFetch } = await import('../src/config/supabaseClient.js');
+  const { resilientFetch } = await import('../src/shared/config/supabaseClient.js');
   const originalFetch = globalThis.fetch;
 
   try {
@@ -1897,8 +1895,8 @@ test('supabase resilientFetch retries reads but never replays a write', async ()
 
 test('audit middleware records the real resource, not "unknown"', async () => {
   const express = (await import('express')).default;
-  const { auditMiddleware } = await import('../src/middlewares/audit.middleware.js');
-  const { auditLogService } = await import('../src/services/auditLog.service.js');
+  const { auditMiddleware } = await import('../src/shared/middlewares/audit.middleware.js');
+  const { auditLogService } = await import('../src/modules/audit-logs/auditLog.service.js');
 
   const previousEnv = process.env.NODE_ENV;
   const originalLog = auditLogService.log;
@@ -1965,7 +1963,7 @@ test('PUT /api/leave-requests/:id stores a reviewer note without touching the re
 });
 
 test('GET /api/parents/:parentId/students is mounted for admins', async () => {
-  const { studentParentModel } = await import('../src/models/studentParent.model.js');
+  const { studentParentModel } = await import('../src/modules/parents/studentParent.model.js');
 
   await withStubs(
     [[studentParentModel, 'getStudentsByParentId', async () => [{ id: 'stu-1', relationship_type: 'guardian' }]]],
@@ -1981,7 +1979,7 @@ test('GET /api/parents/:parentId/students is mounted for admins', async () => {
 });
 
 test('generated OpenAPI spec documents the scoped billing and review contracts', async () => {
-  const { generateOpenApiSpec } = await import('../src/docs/openapi.js');
+  const { generateOpenApiSpec } = await import('../src/shared/docs/openapi.js');
   const spec = generateOpenApiSpec(app);
 
   // The reviewer note must be the only writable field beside status.

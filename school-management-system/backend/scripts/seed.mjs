@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '../src/config/supabaseClient.js';
+import { supabaseAdmin } from '../src/shared/config/supabaseClient.js';
 
 const DEMO_PASSWORDS = {
   admin: 'Admin123!',

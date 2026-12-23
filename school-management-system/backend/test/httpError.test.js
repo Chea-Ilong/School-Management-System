@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HttpError, normalizeError } from '../src/utils/httpError.js';
+import { HttpError, normalizeError } from '../src/shared/utils/httpError.js';
 
 test('normalizeError returns HttpError instances unchanged', () => {
   const error = new HttpError(403, 'Forbidden');

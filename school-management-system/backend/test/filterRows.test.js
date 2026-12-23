@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterRows } from '../src/utils/filterRows.js';
+import { filterRows } from '../src/shared/utils/filterRows.js';
 
 test('filterRows keeps rows that match exact filter values', () => {
   const rows = [
