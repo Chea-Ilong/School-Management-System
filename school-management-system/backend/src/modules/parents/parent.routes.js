@@ -2,7 +2,8 @@ import express from 'express';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
 import { parentController } from './parent.controller.js';
-import { parentCreateRules, studentParentLinkRules, studentTranscriptRules } from '../../shared/validators/index.js';
+import { parentCreateRules, studentParentLinkRules } from './parent.validators.js';
+import { studentTranscriptRules } from '../../shared/validation/rules.js';
 
 const router = express.Router();
 

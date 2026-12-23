@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { assignmentController } from './assignment.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { assignmentCreateRules, assignmentUpdateRules, entityIdRules } from '../../shared/validators/index.js';
+import { assignmentCreateRules, assignmentUpdateRules } from './assignment.validators.js';
+import { entityIdRules } from '../../shared/validation/rules.js';
 
 const router = Router();
 

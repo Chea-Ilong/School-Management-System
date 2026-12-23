@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { userController } from './user.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { entityIdRules, userCreateRules, userUpdateRules } from '../../shared/validators/index.js';
+import { userCreateRules, userUpdateRules } from './user.validators.js';
+import { entityIdRules } from '../../shared/validation/rules.js';
 
 const router = Router();
 

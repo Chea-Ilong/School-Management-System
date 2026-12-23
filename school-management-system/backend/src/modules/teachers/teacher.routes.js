@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { teacherController } from './teacher.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { entityIdRules, teacherCreateRules, teacherUpdateRules } from '../../shared/validators/index.js';
+import { teacherCreateRules, teacherUpdateRules } from './teacher.validators.js';
+import { entityIdRules } from '../../shared/validation/rules.js';
 
 const router = Router();
 

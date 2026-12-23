@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { attendanceController } from './attendance.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { attendanceCreateRules, attendanceUpdateRules } from '../../shared/validators/index.js';
+import { attendanceCreateRules, attendanceUpdateRules } from './attendance.validators.js';
 
 const router = Router();
 

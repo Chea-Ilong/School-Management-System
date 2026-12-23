@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { gradeController } from './grade.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { gradeCreateRules, gradeUpdateRules } from '../../shared/validators/index.js';
+import { gradeCreateRules, gradeUpdateRules } from './grade.validators.js';
 
 const router = Router();
 

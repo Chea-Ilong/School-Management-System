@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { timetableEntryController } from './timetableEntry.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { entityIdRules, timetableEntryCreateRules, timetableEntryUpdateRules } from '../../shared/validators/index.js';
+import { timetableEntryCreateRules, timetableEntryUpdateRules } from './timetableEntry.validators.js';
+import { entityIdRules } from '../../shared/validation/rules.js';
 
 const router = Router();
 

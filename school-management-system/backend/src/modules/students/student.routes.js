@@ -4,7 +4,8 @@ import { attendanceController } from '../attendance/attendance.controller.js';
 import { gradeController } from '../grades/grade.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { entityIdRules, studentCreateRules, studentUpdateRules } from '../../shared/validators/index.js';
+import { studentCreateRules, studentUpdateRules } from './student.validators.js';
+import { entityIdRules } from '../../shared/validation/rules.js';
 
 const router = Router();
 

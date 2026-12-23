@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { leaveRequestController } from './leaveRequest.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { leaveRequestCreateRules } from '../../shared/validators/index.js';
+import { leaveRequestCreateRules } from './leaveRequest.validators.js';
 
 const router = Router();
 

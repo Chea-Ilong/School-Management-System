@@ -3,7 +3,8 @@ import { materialController } from './material.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { handleUploadError, uploadFiles } from '../../shared/middlewares/upload.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { entityIdRules, materialCreateRules } from '../../shared/validators/index.js';
+import { materialCreateRules } from './material.validators.js';
+import { entityIdRules } from '../../shared/validation/rules.js';
 
 const router = Router();
 

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { invoiceController } from './invoice.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { invoiceCreateRules } from '../../shared/validators/index.js';
+import { invoiceCreateRules } from './invoice.validators.js';
 
 const router = Router();
 

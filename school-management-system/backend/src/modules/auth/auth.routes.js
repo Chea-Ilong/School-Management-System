@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authController } from './auth.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
-import { authLoginRules } from '../../shared/validators/index.js';
+import { authLoginRules } from './auth.validators.js';
 
 const router = Router();
 

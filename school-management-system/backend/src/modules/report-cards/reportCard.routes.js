@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { reportCardController } from './reportCard.controller.js';
 import { requireAuth } from '../../shared/middlewares/auth.middleware.js';
 import { requireRole } from '../../shared/middlewares/role.middleware.js';
-import { entityIdRules, reportCardGenerateRules, reportCardPublishRules, studentTranscriptRules } from '../../shared/validators/index.js';
+import { reportCardGenerateRules, reportCardPublishRules } from './reportCard.validators.js';
+import { entityIdRules, studentTranscriptRules } from '../../shared/validation/rules.js';
 
 const router = Router();
 
