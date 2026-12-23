@@ -16,8 +16,8 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [FormsModule, ReactiveFormsModule, LoadingSkeletonComponent],
   template: `
-    <h2 class="page-title">Manage Enrollments</h2>
-    <p class="page-subtitle">Assign students to classes before attendance and grades are recorded.</p>
+    <h2 class="page-title">Manage enrollments</h2>
+    <p class="page-subtitle">Assign students to classes before attendance and grades are recorded</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -29,33 +29,37 @@ import { ToastService } from '../../../core/services/toast.service';
       <p class="page-toolbar-meta">{{ students.length }} students and {{ classes.length }} classes available</p>
     </div>
 
-    <section class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <input class="app-input" placeholder="Search student/class" [(ngModel)]="searchTerm" (input)="applySearch()" />
-      <select class="app-input" [(ngModel)]="limit" (change)="load(1)">
-        <option [ngValue]="10">10 / page</option>
-        <option [ngValue]="20">20 / page</option>
-        <option [ngValue]="50">50 / page</option>
-      </select>
-      <div class="md:col-span-2">
-        <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
-      </div>
-    </section>
-
-    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-3 md:grid-cols-3">
-      <select formControlName="student_id" class="app-input">
-        <option value="">Select student</option>
-        @for (s of students; track s.id) {
-          <option [value]="s.id">{{ s.student_code }}</option>
-        }
-      </select>
-      <select formControlName="class_id" class="app-input">
-        <option value="">Select class</option>
-        @for (c of classes; track c.id) {
-          <option [value]="c.id">{{ c.class_name }}</option>
-        }
-      </select>
-      <button class="btn-primary" [disabled]="form.invalid || loading">Add Enrollment</button>
+    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-4 md:grid-cols-3">
+      <label class="field">
+        <span>Student</span>
+        <select formControlName="student_id" class="app-input">
+          <option value="">Choose a student</option>
+          @for (s of students; track s.id) {
+            <option [value]="s.id">{{ s.student_code }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Class</span>
+        <select formControlName="class_id" class="app-input">
+          <option value="">Choose a class</option>
+          @for (c of classes; track c.id) {
+            <option [value]="c.id">{{ c.class_name }}</option>
+          }
+        </select>
+      </label>
+      <button class="btn-primary" [disabled]="form.invalid || loading">Add enrollment</button>
     </form>
+
+    <section class="list-toolbar">
+      <input class="app-input" placeholder="Search student or class" aria-label="Search student or class" [(ngModel)]="searchTerm" (input)="applySearch()" />
+      <select class="app-input" aria-label="Rows per page" [(ngModel)]="limit" (change)="load(1)">
+        <option [ngValue]="10">10 per page</option>
+        <option [ngValue]="20">20 per page</option>
+        <option [ngValue]="50">50 per page</option>
+      </select>
+      <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
+    </section>
 
     @if (loading && !enrollments.length) {
       <app-loading-skeleton [rows]="6"></app-loading-skeleton>
@@ -64,11 +68,11 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (filteredEnrollments.length) {
     <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Student</th><th>Class</th><th></th></tr></thead>
+        <thead><tr><th>Student</th><th>Class</th><th></th></tr></thead>
         <tbody>
           @for (e of filteredEnrollments; track e.id) {
-          <tr class="border-t">
-            <td class="py-2">{{ studentCode(e.student_id) }}</td>
+          <tr>
+            <td>{{ studentCode(e.student_id) }}</td>
             <td>{{ className(e.class_id) }}</td>
             <td><button class="btn-link-danger" (click)="remove(e.id)">Delete</button></td>
           </tr>
@@ -89,7 +93,7 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (!loading && !error && !filteredEnrollments.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No enrollments yet</p>
-      <p class="page-state-text">Assign students to classes to activate their teaching and reporting flows.</p>
+      <p class="page-state-text">Assign students to classes to activate their teaching and reporting flows</p>
     </section>
     }
   `

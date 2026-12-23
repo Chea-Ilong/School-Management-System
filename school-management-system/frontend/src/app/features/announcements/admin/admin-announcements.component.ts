@@ -13,7 +13,7 @@ import { ToastService } from '../../../core/services/toast.service';
   imports: [FormsModule, ReactiveFormsModule, LoadingSkeletonComponent],
   template: `
     <h2 class="page-title">Announcements</h2>
-    <p class="page-subtitle">Publish updates for everyone or target a specific school role.</p>
+    <p class="page-subtitle">Publish updates for everyone or target a specific school role</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -21,38 +21,47 @@ import { ToastService } from '../../../core/services/toast.service';
       <p class="page-success">{{ success }}</p>
     }
     <div class="page-toolbar">
-      <p class="page-toolbar-meta">{{ announcements.length }} announcements published</p>
+      <p class="page-toolbar-meta">{{ total }} announcements</p>
       <p class="page-toolbar-meta">Target a role or leave it open to everyone</p>
     </div>
 
-    <section class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <input class="app-input" placeholder="Search title/content" [(ngModel)]="searchTerm" (input)="applySearch()" />
-      <select class="app-input" [(ngModel)]="targetFilter" (change)="applySearch()">
-        <option value="">All targets</option>
+    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-4 md:grid-cols-2">
+      <label class="field">
+        <span>Title</span>
+        <input formControlName="title" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Audience</span>
+        <select formControlName="target_role" class="app-input">
+          <option [ngValue]="null">Everyone</option>
+          <option value="admin">Admin</option>
+          <option value="teacher">Teacher</option>
+          <option value="student">Student</option>
+        </select>
+      </label>
+      <label class="field md:col-span-2">
+        <span>Message</span>
+        <textarea formControlName="content" rows="3" class="app-input"></textarea>
+      </label>
+      <button class="btn-primary" [disabled]="form.invalid || loading">Publish</button>
+    </form>
+
+    <section class="list-toolbar">
+      <input class="app-input" placeholder="Search announcements" aria-label="Search announcements" [(ngModel)]="searchTerm" (input)="applySearch()" />
+      <select class="app-input" aria-label="Audience" [(ngModel)]="targetFilter" (change)="applySearch()">
+        <option value="">All audiences</option>
         <option value="admin">Admin</option>
         <option value="teacher">Teacher</option>
         <option value="student">Student</option>
         <option value="all">All</option>
       </select>
-      <select class="app-input" [(ngModel)]="limit" (change)="load(1)">
-        <option [ngValue]="10">10 / page</option>
-        <option [ngValue]="20">20 / page</option>
-        <option [ngValue]="50">50 / page</option>
+      <select class="app-input" aria-label="Rows per page" [(ngModel)]="limit" (change)="load(1)">
+        <option [ngValue]="10">10 per page</option>
+        <option [ngValue]="20">20 per page</option>
+        <option [ngValue]="50">50 per page</option>
       </select>
       <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
     </section>
-
-    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <input formControlName="title" placeholder="Title" class="app-input" />
-      <input formControlName="content" placeholder="Content" class="app-input" />
-      <select formControlName="target_role" class="app-input">
-        <option [ngValue]="null">All</option>
-        <option value="admin">Admin</option>
-        <option value="teacher">Teacher</option>
-        <option value="student">Student</option>
-      </select>
-      <button class="btn-primary" [disabled]="form.invalid || loading">Post</button>
-    </form>
 
     @if (loading && !announcements.length) {
       <app-loading-skeleton [rows]="6"></app-loading-skeleton>
@@ -61,13 +70,13 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (filteredAnnouncements.length) {
     <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Title</th><th>Content</th><th>Target</th><th></th></tr></thead>
+        <thead><tr><th>Title</th><th>Message</th><th>Audience</th><th></th></tr></thead>
         <tbody>
           @for (a of filteredAnnouncements; track a.id) {
-          <tr class="border-t">
-            <td class="py-2">{{ a.title }}</td>
+          <tr>
+            <td>{{ a.title }}</td>
             <td>{{ a.content }}</td>
-            <td>{{ a.target_role || 'all' }}</td>
+            <td class="capitalize">{{ a.target_role || 'everyone' }}</td>
             <td><button class="btn-link-danger" (click)="remove(a.id)">Delete</button></td>
           </tr>
           }
@@ -87,7 +96,7 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (!loading && !error && !filteredAnnouncements.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No announcements yet</p>
-      <p class="page-state-text">Publish the first announcement to communicate with staff or students.</p>
+      <p class="page-state-text">Publish the first announcement to communicate with staff or students</p>
     </section>
     }
   `

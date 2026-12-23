@@ -1,8 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { LeaveService } from '../../data';
 import { Router } from '@angular/router';
+import { ToastService } from '../../../../core/services/toast.service';
+import { ParentsApi } from '../../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../../parents/data/parents.types';
 
 @Component({
   selector: 'app-leave-form',
@@ -11,10 +14,14 @@ import { Router } from '@angular/router';
   templateUrl: './leave-form.component.html',
   styleUrls: ['./leave-form.component.css']
 })
-export class LeaveFormComponent {
+export class LeaveFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly leaveService = inject(LeaveService);
   private readonly router = inject(Router);
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly toast = inject(ToastService);
+
+  children: ParentLinkedStudentRow[] = [];
 
   leaveForm = this.fb.group({
     studentId: ['', Validators.required],
@@ -25,6 +32,17 @@ export class LeaveFormComponent {
   });
 
   isSubmitting = false;
+
+  async ngOnInit(): Promise<void> {
+    try {
+      this.children = await this.parentsApi.listMyChildren();
+      if (this.children.length === 1) {
+        this.leaveForm.patchValue({ studentId: this.children[0].id });
+      }
+    } catch {
+      this.toast.error('Failed to load your children');
+    }
+  }
 
   onSubmit() {
     if (this.leaveForm.valid) {
@@ -39,10 +57,11 @@ export class LeaveFormComponent {
       }).subscribe({
         next: () => {
           this.isSubmitting = false;
+          this.toast.success('Leave request sent');
           this.router.navigate(['/parent']);
         },
-        error: (err: unknown) => {
-          console.error(err);
+        error: () => {
+          this.toast.error('Failed to send the leave request');
           this.isSubmitting = false;
         }
       });

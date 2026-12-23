@@ -8,6 +8,7 @@ import { SessionService } from '../../../core/services/session.service';
 import { ApiService } from '../../../core/services/api.service';
 import { AppUser } from '../../../core/models/user.model';
 import { DirectMessageUser } from '../data/direct-message.service';
+import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { toInitials } from '../../../shared/utils/initials';
 
 interface ContactApiResponse {
@@ -17,7 +18,7 @@ interface ContactApiResponse {
 @Component({
   selector: 'app-direct-message-inbox',
   standalone: true,
-  imports: [FormsModule, ConversationListComponent, MessageThreadComponent],
+  imports: [FormsModule, IconComponent, ConversationListComponent, MessageThreadComponent],
   templateUrl: './direct-message-inbox.component.html'
 })
 export class DirectMessageInboxComponent implements OnInit {

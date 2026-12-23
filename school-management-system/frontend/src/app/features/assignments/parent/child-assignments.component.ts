@@ -10,8 +10,8 @@ import { ChildRecordsPage } from '../../parents/components/child-records-page';
   standalone: true,
   imports: [CommonModule, ChildPickerComponent],
   template: `
-    <h2 class="page-title">Child Assignments</h2>
-    <p class="page-subtitle mb-4">View upcoming and past assignments.</p>
+    <h2 class="page-title">Child assignments</h2>
+    <p class="page-subtitle">View upcoming and past assignments</p>
 
     <app-child-picker [students]="students" [selectedId]="selectedStudentId" (selectedIdChange)="selectStudent($event)" />
 
@@ -21,7 +21,7 @@ import { ChildRecordsPage } from '../../parents/components/child-records-page';
 
     @if (loading) {
 <section class="app-card page-state">
-      <p class="page-state-text">Loading...</p>
+      <p class="page-state-text">Loading</p>
     </section>
 }
 
@@ -31,12 +31,12 @@ import { ChildRecordsPage } from '../../parents/components/child-records-page';
 <div class="app-card flex flex-col justify-between">
         <div>
            <div class="flex justify-between items-start mb-2">
-             <h3 class="font-bold text-lg leading-tight">{{ item.title }}</h3>
+             <h3 class="section-title">{{ item.title }}</h3>
            </div>
-           <p class="text-sm text-gray-600 mb-4 line-clamp-2">{{ item.description || 'No description' }}</p>
+           <p class="line-clamp-2 text-soft">{{ item.description || 'No description' }}</p>
         </div>
-        <div class="pt-3 border-t text-sm text-gray-500">
-          Due: <span class="font-medium text-gray-800">{{ item.due_date ? (item.due_date | date) : 'No due date' }}</span>
+        <div class="mt-4 border-t pt-3 text-mute">
+          Due: <span class="font-medium text-ink">{{ item.due_date ? (item.due_date | date) : 'No due date' }}</span>
         </div>
       </div>
 }

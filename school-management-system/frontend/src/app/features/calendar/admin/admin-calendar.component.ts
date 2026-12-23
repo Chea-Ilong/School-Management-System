@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -25,10 +26,10 @@ const EVENT_TYPES: CalendarEventRow['event_type'][] = ['class', 'exam', 'meeting
 @Component({
   selector: 'app-admin-calendar',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule],
   template: `
-    <h2 class="page-title">Calendar & Timetable</h2>
-    <p class="page-subtitle">Control weekly class slots and one-off school events from a single operator view.</p>
+    <h2 class="page-title">Calendar & timetable</h2>
+    <p class="page-subtitle">Control weekly class slots and one-off school events in one place</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -42,83 +43,125 @@ const EVENT_TYPES: CalendarEventRow['event_type'][] = ['class', 'exam', 'meeting
     </div>
 
     <div class="mt-4 grid gap-4 xl:grid-cols-2">
-      <form [formGroup]="timetableForm" (ngSubmit)="addTimetable()" class="app-card grid gap-3">
+      <form [formGroup]="timetableForm" (ngSubmit)="addTimetable()" class="app-card grid content-start gap-4">
         <div>
-          <h3 class="font-semibold">Add Timetable Slot</h3>
-          <p class="page-toolbar-meta mt-1">Tie each class subject to a weekly lesson block.</p>
+          <h3 class="section-title">Add timetable slot</h3>
+          <p class="page-toolbar-meta mt-1">Tie each class subject to a weekly lesson block</p>
         </div>
-        <select formControlName="class_subject_id" class="app-input">
-          <option value="">Class Subject</option>
-          @for (row of classSubjects; track row.id) {
-            <option [value]="row.id">{{ classSubjectLabel(row.id) }}</option>
-          }
-        </select>
-        <div class="grid gap-3 md:grid-cols-2">
-          <select formControlName="day_of_week" class="app-input">
-            <option [ngValue]="null">Day</option>
-            @for (option of dayOptions; track option.value) {
-              <option [ngValue]="option.value">{{ option.label }}</option>
+        <label class="field">
+          <span>Class and subject</span>
+          <select formControlName="class_subject_id" class="app-input">
+            <option value="">Choose a class and subject</option>
+            @for (row of classSubjects; track row.id) {
+              <option [value]="row.id">{{ classSubjectLabel(row.id) }}</option>
             }
           </select>
-          <input formControlName="period_label" placeholder="Period label" class="app-input" />
+        </label>
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="field">
+            <span>Day</span>
+            <select formControlName="day_of_week" class="app-input">
+              <option [ngValue]="null">Choose a day</option>
+              @for (option of dayOptions; track option.value) {
+                <option [ngValue]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>Period</span>
+            <input formControlName="period_label" placeholder="Period 1" class="app-input" />
+          </label>
         </div>
-        <div class="grid gap-3 md:grid-cols-2">
-          <input type="time" formControlName="start_time" class="app-input" />
-          <input type="time" formControlName="end_time" class="app-input" />
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="field">
+            <span>Starts</span>
+            <input type="time" formControlName="start_time" class="app-input" />
+          </label>
+          <label class="field">
+            <span>Ends</span>
+            <input type="time" formControlName="end_time" class="app-input" />
+          </label>
         </div>
-        <input formControlName="room" placeholder="Room / location" class="app-input" />
-        <button class="btn-primary justify-self-start" [disabled]="timetableForm.invalid || loading">Add Timetable Slot</button>
+        <label class="field">
+          <span>Room</span>
+          <input formControlName="room" class="app-input" />
+        </label>
+        <button class="btn-primary justify-self-start" [disabled]="timetableForm.invalid || loading">Add timetable slot</button>
       </form>
 
-      <form [formGroup]="eventForm" (ngSubmit)="addEvent()" class="app-card grid gap-3">
+      <form [formGroup]="eventForm" (ngSubmit)="addEvent()" class="app-card grid content-start gap-4">
         <div>
-          <h3 class="font-semibold">Add Calendar Event</h3>
-          <p class="page-toolbar-meta mt-1">Publish deadlines, meetings, holidays, and school activities.</p>
+          <h3 class="section-title">Add calendar event</h3>
+          <p class="page-toolbar-meta mt-1">Publish deadlines, meetings, holidays, and school activities</p>
         </div>
-        <div class="grid gap-3 md:grid-cols-2">
-          <input formControlName="title" placeholder="Event title" class="app-input" />
-          <select formControlName="event_type" class="app-input">
-            <option value="">Event type</option>
-            @for (type of eventTypes; track type) {
-              <option [value]="type">{{ type }}</option>
-            }
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="field">
+            <span>Title</span>
+            <input formControlName="title" class="app-input" />
+          </label>
+          <label class="field">
+            <span>Event type</span>
+            <select formControlName="event_type" class="app-input">
+              <option value="">Choose an event type</option>
+              @for (type of eventTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Description</span>
+          <textarea formControlName="description" rows="3" class="app-input"></textarea>
+        </label>
+        <div class="grid gap-4 2xl:grid-cols-2">
+          <label class="field">
+            <span>Starts</span>
+            <input type="datetime-local" formControlName="starts_at" class="app-input" />
+          </label>
+          <label class="field">
+            <span>Ends</span>
+            <input type="datetime-local" formControlName="ends_at" class="app-input" />
+          </label>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="field">
+            <span>Location</span>
+            <input formControlName="location" class="app-input" />
+          </label>
+          <label class="field">
+            <span>Class</span>
+            <select formControlName="class_id" class="app-input">
+              <option value="">All classes</option>
+              @for (classRow of classes; track classRow.id) {
+                <option [value]="classRow.id">{{ classRow.class_name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Audience</span>
+          <select formControlName="target_role" class="app-input">
+            <option value="">Everyone</option>
+            <option value="admin">Admin only</option>
+            <option value="teacher">Teacher only</option>
+            <option value="student">Student only</option>
           </select>
-        </div>
-        <textarea formControlName="description" placeholder="Description" rows="3" class="app-input"></textarea>
-        <div class="grid gap-3 md:grid-cols-2">
-          <input type="datetime-local" formControlName="starts_at" class="app-input" />
-          <input type="datetime-local" formControlName="ends_at" class="app-input" />
-        </div>
-        <div class="grid gap-3 md:grid-cols-2">
-          <input formControlName="location" placeholder="Location" class="app-input" />
-          <select formControlName="class_id" class="app-input">
-            <option value="">All classes</option>
-            @for (classRow of classes; track classRow.id) {
-              <option [value]="classRow.id">{{ classRow.class_name }}</option>
-            }
-          </select>
-        </div>
-        <select formControlName="target_role" class="app-input">
-          <option value="">All roles</option>
-          <option value="admin">Admin only</option>
-          <option value="teacher">Teacher only</option>
-          <option value="student">Student only</option>
-        </select>
-        <button class="btn-primary justify-self-start" [disabled]="eventForm.invalid || loading">Publish Event</button>
+        </label>
+        <button class="btn-primary justify-self-start" [disabled]="eventForm.invalid || loading">Publish event</button>
       </form>
     </div>
 
     @if (timetable.length) {
     <section class="app-card app-table-wrap mt-4">
-      <h3 class="font-semibold mb-4">Weekly Timetable</h3>
+      <h3 class="section-title mb-4">Weekly timetable</h3>
       <table class="app-table">
         <thead>
-          <tr class="text-left text-gray-500"><th>Day</th><th>Class Subject</th><th>Time</th><th>Room</th><th>Period</th><th></th></tr>
+          <tr><th>Day</th><th>Class subject</th><th>Time</th><th>Room</th><th>Period</th><th></th></tr>
         </thead>
         <tbody>
           @for (row of timetable; track row.id) {
-          <tr class="border-t">
-            <td class="py-2">{{ dayLabel(row.day_of_week) }}</td>
+          <tr>
+            <td>{{ dayLabel(row.day_of_week) }}</td>
             <td>{{ classSubjectLabel(row.class_subject_id) }}</td>
             <td>{{ timeRange(row.start_time, row.end_time) }}</td>
             <td>{{ row.room || '-' }}</td>
@@ -133,20 +176,20 @@ const EVENT_TYPES: CalendarEventRow['event_type'][] = ['class', 'exam', 'meeting
 
     @if (events.length) {
     <section class="app-card app-table-wrap mt-4">
-      <h3 class="font-semibold mb-4">Upcoming Events</h3>
+      <h3 class="section-title mb-4">Upcoming events</h3>
       <table class="app-table">
         <thead>
-          <tr class="text-left text-gray-500"><th>Event</th><th>Window</th><th>Scope</th><th>Location</th><th></th></tr>
+          <tr><th>Event</th><th>When</th><th>For</th><th>Location</th><th></th></tr>
         </thead>
         <tbody>
           @for (event of events; track event.id) {
-          <tr class="border-t">
-            <td class="py-2">
+          <tr>
+            <td>
               <div class="font-medium">{{ event.title }}</div>
-              <div class="page-toolbar-meta">{{ event.event_type }}{{ event.description ? ' • ' + event.description : '' }}</div>
+              <div class="page-toolbar-meta">{{ event.event_type }}{{ event.description ? ' · ' + event.description : '' }}</div>
             </td>
-            <td>{{ event.starts_at }} to {{ event.ends_at }}</td>
-            <td>{{ eventScope(event) }}</td>
+            <td>{{ event.starts_at | date: 'MMM d, y, h:mm a' }} to {{ event.ends_at | date: 'MMM d, y, h:mm a' }}</td>
+            <td class="first-letter:uppercase">{{ eventScope(event) }}</td>
             <td>{{ event.location || '-' }}</td>
             <td><button type="button" class="btn-link-danger" (click)="removeEvent(event.id)">Delete</button></td>
           </tr>
@@ -159,7 +202,7 @@ const EVENT_TYPES: CalendarEventRow['event_type'][] = ['class', 'exam', 'meeting
     @if (!loading && !error && !timetable.length && !events.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No calendar data yet</p>
-      <p class="page-state-text">Create the first timetable slot or school event to start organizing teaching time.</p>
+      <p class="page-state-text">Create the first timetable slot or school event to start organizing teaching time</p>
     </section>
     }
   `
@@ -333,9 +376,9 @@ export class AdminCalendarComponent implements OnInit {
   }
 
   eventScope(event: CalendarEventRow): string {
-    const role = event.target_role || 'all roles';
+    const role = event.target_role ? `${event.target_role}s` : 'Everyone';
     const className = event.class_id ? this.classes.find((row) => row.id === event.class_id)?.class_name || event.class_id : 'all classes';
-    return `${role} • ${className}`;
+    return `${role} · ${className}`;
   }
 
   private toIso(value: string): string {

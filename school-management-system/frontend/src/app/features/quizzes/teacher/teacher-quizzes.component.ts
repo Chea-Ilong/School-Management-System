@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 
 import { Component, OnInit, inject } from '@angular/core';
 import { CurrentUserApi } from '../../../core/services/current-user.api';
@@ -23,10 +24,10 @@ import { QuizReviewComponent } from './quiz-review.component';
 @Component({
   selector: 'app-teacher-quizzes',
   standalone: true,
-  imports: [QuizQuestionBankComponent, QuizBuilderComponent, QuizReviewComponent],
+  imports: [DatePipe, QuizQuestionBankComponent, QuizBuilderComponent, QuizReviewComponent],
   template: `
     <h2 class="page-title">Quizzes</h2>
-    <p class="page-subtitle">Build reusable questions, publish quizzes with attempt limits, and manually grade essay responses.</p>
+    <p class="page-subtitle">Build reusable questions, publish quizzes with attempt limits, and manually grade essay responses</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
@@ -41,17 +42,17 @@ import { QuizReviewComponent } from './quiz-review.component';
     @if (quizzes.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Quiz</th><th>Questions</th><th>Attempts</th><th>Status</th></tr></thead>
+        <thead><tr><th>Quiz</th><th>Questions</th><th>Attempts allowed</th><th>Available</th></tr></thead>
         <tbody>
           @for (quiz of quizzes; track quiz) {
-<tr class="border-t">
-            <td class="py-2">
+<tr>
+            <td>
               <div class="font-medium">{{ quiz.title }}</div>
               <div class="page-toolbar-meta">{{ quiz.description || 'No description' }}</div>
             </td>
             <td>{{ quiz.questions.length }}</td>
             <td>{{ quiz.attempt_limit }}</td>
-            <td>{{ quiz.available_from || 'Open now' }} to {{ quiz.due_date || 'No closing date' }}</td>
+            <td>{{ (quiz.available_from | date: 'MMM d, y, h:mm a') || 'Open now' }} to {{ (quiz.due_date | date: 'MMM d, y, h:mm a') || 'no closing date' }}</td>
           </tr>
 }
         </tbody>
@@ -61,16 +62,16 @@ import { QuizReviewComponent } from './quiz-review.component';
 
     @if (attempts.length) {
 <section class="app-card app-table-wrap mt-4">
-      <h3 class="font-semibold mb-4">Attempts</h3>
+      <h3 class="section-title mb-4">Attempts</h3>
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Quiz</th><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th></th></tr></thead>
+        <thead><tr><th>Quiz</th><th>Student</th><th>Attempt</th><th>Status</th><th>Score</th><th></th></tr></thead>
         <tbody>
           @for (attempt of attempts; track attempt) {
-<tr class="border-t">
-            <td class="py-2">{{ quizTitle(attempt.quiz_id) }}</td>
+<tr>
+            <td>{{ quizTitle(attempt.quiz_id) }}</td>
             <td>{{ studentCode(attempt.student_id) }}</td>
             <td>{{ attempt.attempt_number }}</td>
-            <td class="capitalize">{{ attempt.status.replace('_', ' ') }}</td>
+            <td><span class="status" [attr.data-status]="attempt.status">{{ attempt.status.replace('_', ' ') }}</span></td>
             <td>{{ attempt.score }} / {{ attempt.max_score }}</td>
             <td><button type="button" class="btn-secondary" (click)="openReview(attempt)">Review</button></td>
           </tr>

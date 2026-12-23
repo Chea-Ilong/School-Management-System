@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 
 import { CurrentUserApi } from '../../../core/services/current-user.api';
@@ -9,9 +10,9 @@ import { ClassRow } from '../../classes/data/classes.types';
 @Component({
   selector: 'app-student-my-attendance',
   standalone: true,
-  imports: [],
+  imports: [DatePipe],
   template: `
-    <h2 class="page-title">My Attendance</h2>
+    <h2 class="page-title">My attendance</h2>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
@@ -19,17 +20,17 @@ import { ClassRow } from '../../classes/data/classes.types';
     @if (loading) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading attendance</p>
-      <p class="page-state-text">Gathering your attendance history.</p>
+      <p class="page-state-text">Gathering your attendance history</p>
     </section>
 }
 
     @if (!loading && attendance.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Date</th><th>Class</th><th>Status</th></tr></thead>
+        <thead><tr><th>Date</th><th>Class</th><th>Status</th></tr></thead>
         <tbody>
           @for (a of attendance; track a) {
-<tr class="border-t"><td class="py-2">{{ a.date }}</td><td>{{ className(a.class_id) }}</td><td><span class="status-pill">{{ a.status }}</span></td></tr>
+<tr><td>{{ a.date | date: 'MMM d, y' }}</td><td>{{ className(a.class_id) }}</td><td><span class="status" [attr.data-status]="a.status">{{ a.status }}</span></td></tr>
 }
         </tbody>
       </table>
@@ -39,7 +40,7 @@ import { ClassRow } from '../../classes/data/classes.types';
     @if (!loading && !error && !attendance.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No attendance records yet</p>
-      <p class="page-state-text">Your teachers have not recorded any attendance for you yet.</p>
+      <p class="page-state-text">Your teachers have not recorded any attendance for you yet</p>
     </section>
 }
   `

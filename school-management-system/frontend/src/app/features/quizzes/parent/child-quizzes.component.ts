@@ -10,8 +10,8 @@ import { ChildQuiz } from '../data/quizzes.types';
   standalone: true,
   imports: [CommonModule, ChildPickerComponent],
   template: `
-    <h2 class="page-title">Child Quizzes</h2>
-    <p class="page-subtitle mb-4">View upcoming quizzes and attempts.</p>
+    <h2 class="page-title">Child quizzes</h2>
+    <p class="page-subtitle">View upcoming quizzes and attempts</p>
 
     <app-child-picker [students]="students" [selectedId]="selectedStudentId" (selectedIdChange)="selectStudent($event)" />
 
@@ -21,21 +21,21 @@ import { ChildQuiz } from '../data/quizzes.types';
 
     @if (loading) {
 <section class="app-card page-state">
-      <p class="page-state-text">Loading...</p>
+      <p class="page-state-text">Loading</p>
     </section>
 }
 
     @if (!loading && records.length) {
 <section class="app-card app-table-wrap">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500 text-sm"><th>Title</th><th>Available From</th><th>Available Until</th><th>Time Limit</th></tr></thead>
+        <thead><tr><th>Title</th><th>Available from</th><th>Available until</th><th>Time limit</th></tr></thead>
         <tbody>
           @for (item of records; track item) {
-<tr class="border-t">
-            <td class="py-2 font-medium">{{ item.title }}</td>
-            <td class="text-sm">{{ item.available_from ? (item.available_from | date) : 'Open immediately' }}</td>
-            <td class="text-sm">{{ item.due_date ? (item.due_date | date) : 'No deadline' }}</td>
-            <td class="text-sm">{{ item.time_limit_minutes ? item.time_limit_minutes + ' min' : 'No limit' }}</td>
+<tr>
+            <td class="font-medium">{{ item.title }}</td>
+            <td>{{ item.available_from ? (item.available_from | date) : 'Open immediately' }}</td>
+            <td>{{ item.due_date ? (item.due_date | date) : 'No deadline' }}</td>
+            <td>{{ item.time_limit_minutes ? item.time_limit_minutes + ' min' : 'No limit' }}</td>
           </tr>
 }
         </tbody>

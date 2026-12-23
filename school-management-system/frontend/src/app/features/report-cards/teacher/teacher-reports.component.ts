@@ -17,24 +17,30 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <h2 class="page-title">Report Cards</h2>
-    <p class="page-subtitle">Review published and draft report cards for students in your assigned classes.</p>
+    <h2 class="page-title">Report cards</h2>
+    <p class="page-subtitle">Review published and draft report cards for students in your assigned classes</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
+}
+
+    @if (loaded && !cards.length) {
+<section class="app-card page-state">
+      <p class="page-state-title">No report cards for your classes yet</p>
+    </section>
 }
 
     @if (cards.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Student</th><th>Class</th><th>Term</th><th>Average</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Student</th><th>Class</th><th>Term</th><th>Average</th><th>Status</th><th></th></tr></thead>
         <tbody>
           @for (card of cards; track card) {
-<tr class="border-t">
-            <td class="py-2">{{ studentCode(card.student_id) }}</td>
+<tr>
+            <td>{{ studentCode(card.student_id) }}</td>
             <td>{{ className(card.class_id) }}</td>
             <td>{{ card.term_label }} / {{ card.academic_year }}</td>
             <td>{{ card.overall_average | number:'1.0-2' }}</td>
-            <td class="capitalize">{{ card.status }}</td>
+            <td><span class="status" [attr.data-status]="card.status">{{ card.status }}</span></td>
             <td><button type="button" class="btn-secondary" (click)="viewTranscript(card.student_id)">Transcript</button></td>
           </tr>
 }
@@ -45,15 +51,15 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 
     @if (transcript.length) {
 <section class="app-card mt-4">
-      <h3 class="font-semibold">Transcript</h3>
+      <h3 class="section-title">Transcript</h3>
       <div class="mt-4 grid gap-4">
         @for (card of transcript; track card) {
-<article class="rounded-3xl border border-black/10 p-4">
+<article class="app-panel">
           <h4 class="font-medium">{{ className(card.class_id) }} · {{ card.term_label }} {{ card.academic_year }}</h4>
           <p class="page-toolbar-meta mt-1">Average {{ card.overall_average | number:'1.0-2' }}</p>
           <div class="mt-3 grid gap-2">
             @for (entry of card.entries; track entry) {
-<div class="rounded-2xl bg-black/5 px-4 py-3">
+<div class="app-well">
               <div class="font-medium">{{ subjectName(entry.class_subject_id) }}</div>
               <div class="page-toolbar-meta">Score {{ entry.overall_score | number:'1.0-2' }} · {{ entry.letter_grade }}</div>
             </div>
@@ -82,6 +88,7 @@ export class TeacherReportsComponent implements OnInit {
   cards: ReportCardSummaryRow[] = [];
   transcript: ReportCardSummaryRow[] = [];
   error = '';
+  loaded = false;
 
   async ngOnInit(): Promise<void> {
     await this.load();
@@ -103,6 +110,7 @@ export class TeacherReportsComponent implements OnInit {
       this.classSubjects = classSubjects;
       this.subjects = subjects;
       this.cards = cards;
+      this.loaded = true;
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to load report cards';
     }

@@ -11,8 +11,8 @@ import jsPDF from 'jspdf';
   standalone: true,
   imports: [ChildPickerComponent],
   template: `
-    <h2 class="page-title">Child Report Cards</h2>
-    <p class="page-subtitle mb-4">View published report cards.</p>
+    <h2 class="page-title">Child report cards</h2>
+    <p class="page-subtitle">View published report cards</p>
 
     <app-child-picker [students]="students" [selectedId]="selectedStudentId" (selectedIdChange)="selectStudent($event)" />
 
@@ -22,21 +22,21 @@ import jsPDF from 'jspdf';
 
     @if (loading) {
 <section class="app-card page-state">
-      <p class="page-state-text">Loading...</p>
+      <p class="page-state-text">Loading</p>
     </section>
 }
 
     @if (!loading && records.length) {
 <section class="app-card app-table-wrap">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500 text-sm"><th>Term</th><th>Overall Average</th><th>Teacher Comment</th><th></th></tr></thead>
+        <thead><tr><th>Term</th><th>Overall average</th><th>Teacher comment</th><th></th></tr></thead>
         <tbody>
           @for (item of records; track item) {
-<tr class="border-t">
-            <td class="py-2">{{ item.term_label }} ({{ item.academic_year }})</td>
-            <td class="font-bold">{{ item.overall_average }}%</td>
-            <td class="text-sm italic text-gray-600">{{ item.teacher_comment || '-' }}</td>
-            <td><button class="btn-secondary" (click)="downloadPdf(item)">PDF</button></td>
+<tr>
+            <td>{{ item.term_label }} ({{ item.academic_year }})</td>
+            <td class="font-semibold">{{ item.overall_average }}%</td>
+            <td>{{ item.teacher_comment || '-' }}</td>
+            <td><button class="btn-secondary" (click)="downloadPdf(item)">Download PDF</button></td>
           </tr>
 }
         </tbody>

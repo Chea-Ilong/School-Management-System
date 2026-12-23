@@ -10,8 +10,8 @@ import { ChildRecordsPage } from '../../parents/components/child-records-page';
   standalone: true,
   imports: [ChildPickerComponent],
   template: `
-    <h2 class="page-title">Child Timetable</h2>
-    <p class="page-subtitle mb-4">View your child's weekly schedule.</p>
+    <h2 class="page-title">Child timetable</h2>
+    <p class="page-subtitle">View your child's weekly schedule</p>
 
     <app-child-picker [students]="students" [selectedId]="selectedStudentId" (selectedIdChange)="selectStudent($event)" />
 
@@ -21,18 +21,18 @@ import { ChildRecordsPage } from '../../parents/components/child-records-page';
 
     @if (loading) {
 <section class="app-card page-state">
-      <p class="page-state-text">Loading...</p>
+      <p class="page-state-text">Loading</p>
     </section>
 }
 
     @if (!loading && records.length) {
 <section class="app-card app-table-wrap">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500 text-sm"><th>Day</th><th>Start</th><th>End</th><th>Room</th></tr></thead>
+        <thead><tr><th>Day</th><th>Start</th><th>End</th><th>Room</th></tr></thead>
         <tbody>
           @for (item of records; track item) {
-<tr class="border-t">
-            <td class="py-2 font-medium">{{ getDay(item.day_of_week) }}</td>
+<tr>
+            <td class="font-medium">{{ getDay(item.day_of_week) }}</td>
             <td>{{ formatTime(item.start_time) }}</td>
             <td>{{ formatTime(item.end_time) }}</td>
             <td>{{ item.room || '-' }}</td>

@@ -12,8 +12,8 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [FormsModule, ReactiveFormsModule, LoadingSkeletonComponent],
   template: `
-    <h2 class="page-title">Manage Classes</h2>
-    <p class="page-subtitle">Create the academic class structure used for schedules and enrollments.</p>
+    <h2 class="page-title">Manage classes</h2>
+    <p class="page-subtitle">Create the academic class structure used for schedules and enrollments</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -21,29 +21,39 @@ import { ToastService } from '../../../core/services/toast.service';
       <p class="page-success">{{ success }}</p>
     }
     <div class="page-toolbar">
-      <p class="page-toolbar-meta">{{ classes.length }} classes configured</p>
+      <p class="page-toolbar-meta">{{ total }} classes</p>
       <p class="page-toolbar-meta">Use academic year values like 2025-2026 for consistency</p>
     </div>
 
-    <section class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <input class="app-input" placeholder="Search class" [(ngModel)]="searchTerm" (input)="applySearch()" />
-      <select class="app-input" [(ngModel)]="limit" (change)="load(1)">
-        <option [ngValue]="10">10 / page</option>
-        <option [ngValue]="20">20 / page</option>
-        <option [ngValue]="50">50 / page</option>
-      </select>
-      <div class="md:col-span-2">
-        <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
-      </div>
-    </section>
-
-    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
-      <input formControlName="class_name" placeholder="Class name" class="app-input" />
-      <input formControlName="grade_level" placeholder="Grade" class="app-input" />
-      <input formControlName="section" placeholder="Section" class="app-input" />
-      <input formControlName="academic_year" placeholder="Academic year" class="app-input" />
-      <button class="btn-primary" [disabled]="form.invalid || loading">Add Class</button>
+    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-4 md:grid-cols-5">
+      <label class="field">
+        <span>Class name</span>
+        <input formControlName="class_name" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Grade</span>
+        <input formControlName="grade_level" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Section</span>
+        <input formControlName="section" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Academic year</span>
+        <input formControlName="academic_year" placeholder="2025-2026" class="app-input" />
+      </label>
+      <button class="btn-primary" [disabled]="form.invalid || loading">Add class</button>
     </form>
+
+    <section class="list-toolbar">
+      <input class="app-input" placeholder="Search class" aria-label="Search class" [(ngModel)]="searchTerm" (input)="applySearch()" />
+      <select class="app-input" aria-label="Rows per page" [(ngModel)]="limit" (change)="load(1)">
+        <option [ngValue]="10">10 per page</option>
+        <option [ngValue]="20">20 per page</option>
+        <option [ngValue]="50">50 per page</option>
+      </select>
+      <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
+    </section>
 
     @if (loading && !classes.length) {
       <app-loading-skeleton [rows]="6"></app-loading-skeleton>
@@ -52,10 +62,10 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (filteredClasses.length) {
     <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Class</th><th>Grade</th><th>Section</th><th>Year</th><th></th></tr></thead>
+        <thead><tr><th>Class</th><th>Grade</th><th>Section</th><th>Year</th><th></th></tr></thead>
         <tbody>
           @for (c of filteredClasses; track c.id) {
-            <tr class="border-t"><td class="py-2">{{ c.class_name }}</td><td>{{ c.grade_level || '-' }}</td><td>{{ c.section || '-' }}</td><td>{{ c.academic_year }}</td><td><button class="btn-link-danger" (click)="remove(c.id)">Delete</button></td></tr>
+            <tr><td>{{ c.class_name }}</td><td>{{ c.grade_level || '-' }}</td><td>{{ c.section || '-' }}</td><td>{{ c.academic_year }}</td><td><button class="btn-link-danger" (click)="remove(c.id)">Delete</button></td></tr>
           }
         </tbody>
       </table>
@@ -73,7 +83,7 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (!loading && !error && !filteredClasses.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No classes configured</p>
-      <p class="page-state-text">Create the first class to start enrollments and teaching assignments.</p>
+      <p class="page-state-text">Create the first class to start enrollments and teaching assignments</p>
     </section>
     }
   `

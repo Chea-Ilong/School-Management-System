@@ -10,23 +10,23 @@ import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
   standalone: true,
   imports: [],
   template: `
-    <h2 class="page-title">Teacher Dashboard</h2>
-    <p class="page-subtitle">Track your workload, classes, and delivery progress.</p>
+    <h2 class="page-title">Teacher dashboard</h2>
+    <p class="page-subtitle">Track your workload, classes, and delivery progress</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
     @if (loading) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading your dashboard</p>
-      <p class="page-state-text">Preparing your teaching summary.</p>
+      <p class="page-state-text">Preparing your teaching summary</p>
     </section>
 }
 
     @if (!loading && !error) {
 <div class="mt-4 grid gap-4 md:grid-cols-3">
-      <article class="app-kpi"><p class="app-kpi-label">Assigned Classes</p><p class="app-kpi-value">{{ assignedClasses }}</p></article>
+      <article class="app-kpi"><p class="app-kpi-label">Assigned classes</p><p class="app-kpi-value">{{ assignedClasses }}</p></article>
       <article class="app-kpi"><p class="app-kpi-label">Assignments</p><p class="app-kpi-value">{{ assignments }}</p></article>
-      <article class="app-kpi"><p class="app-kpi-label">Attendance Entries</p><p class="app-kpi-value">{{ attendanceEntries }}</p></article>
+      <article class="app-kpi"><p class="app-kpi-label">Attendance entries</p><p class="app-kpi-value">{{ attendanceEntries }}</p></article>
     </div>
 }
   `

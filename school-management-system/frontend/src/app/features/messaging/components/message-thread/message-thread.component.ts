@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AppUser } from '../../../../core/models/user.model';
 import { DirectMessage, DirectMessageUser } from '../../data';
+import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { toInitials } from '../../../../shared/utils/initials';
 
 @Component({
   selector: 'app-message-thread',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, IconComponent],
   templateUrl: './message-thread.component.html'
 })
 export class MessageThreadComponent implements OnChanges, AfterViewChecked {
@@ -20,6 +21,7 @@ export class MessageThreadComponent implements OnChanges, AfterViewChecked {
   @Input() currentUser: AppUser | null = null;
   @Input() activeUser: DirectMessageUser | null = null;
   @Output() sendMessage = new EventEmitter<string>();
+  @Output() back = new EventEmitter<void>();
 
   @ViewChild('scrollContainer') private scrollContainer!: ElementRef<HTMLElement>;
 

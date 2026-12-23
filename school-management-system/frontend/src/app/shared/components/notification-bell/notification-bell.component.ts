@@ -3,22 +3,14 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HttpClientModule } from '@angular/common/http';
 import { NotificationService } from '../../../core/services/notification.service';
+import { IconComponent } from '../icon/icon.component';
 import { Notification } from '../../../core/models/notification.model';
 
 @Component({
   selector: 'app-notification-bell',
   standalone: true,
-  imports: [CommonModule, RouterModule, HttpClientModule],
-  templateUrl: './notification-bell.component.html',
-  styles: [`
-    .overflow-y-auto::-webkit-scrollbar {
-      width: 4px;
-    }
-    .overflow-y-auto::-webkit-scrollbar-thumb {
-      background-color: rgba(156, 163, 175, 0.5);
-      border-radius: 4px;
-    }
-  `]
+  imports: [CommonModule, RouterModule, HttpClientModule, IconComponent],
+  templateUrl: './notification-bell.component.html'
 })
 export class NotificationBellComponent implements OnInit, OnDestroy {
   notificationService = inject(NotificationService);

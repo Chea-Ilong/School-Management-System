@@ -13,15 +13,15 @@ import { UserRow } from '../../users/data/users.types';
   standalone: true,
   imports: [ReactiveFormsModule],
   template: `
-    <h2 class="page-title">Manage Parents / Guardians</h2>
-    <p class="page-subtitle">Create parent profiles by linking existing users with the parent role, then link them to students.</p>
+    <h2 class="page-title">Manage parents / guardians</h2>
+    <p class="page-subtitle">Create parent profiles by linking existing users with the parent role, then link them to students</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
     @if (success) {
       <p class="page-success">{{ success }}</p>
     }
-    
+
     <div class="page-toolbar">
       <p class="page-toolbar-meta">{{ parents.length }} parent profiles configured</p>
       <p class="page-toolbar-meta">{{ parentUsers.length }} eligible parent users available to link</p>
@@ -30,54 +30,60 @@ import { UserRow } from '../../users/data/users.types';
     @if (loading && !parents.length) {
       <section class="app-card page-state">
         <p class="page-state-title">Loading parent profiles</p>
-        <p class="page-state-text">Checking linked parents and available user accounts.</p>
+        <p class="page-state-text">Checking linked parents and available user accounts</p>
       </section>
     }
 
-    <form [formGroup]="form" (ngSubmit)="addParent()" class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <select formControlName="user_id" class="app-input md:col-span-2">
-        <option value="">Select user</option>
-        @for (u of parentUsers; track u.id) {
-          <option [value]="u.id">{{ u.full_name }} ({{ u.email }})</option>
-        }
-      </select>
-      <input formControlName="phone" placeholder="Phone (optional)" class="app-input" />
-      <button class="btn-primary" [disabled]="form.invalid || loading">Add Parent</button>
+    <form [formGroup]="form" (ngSubmit)="addParent()" class="app-card mt-4 grid gap-4 md:grid-cols-4">
+      <label class="field md:col-span-2">
+        <span>User account</span>
+        <select formControlName="user_id" class="app-input">
+          <option value="">Choose a user account</option>
+          @for (u of parentUsers; track u.id) {
+            <option [value]="u.id">{{ u.full_name }} ({{ u.email }})</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Phone (optional)</span>
+        <input formControlName="phone" class="app-input" />
+      </label>
+      <button class="btn-primary" [disabled]="form.invalid || loading">Add parent</button>
     </form>
 
     @if (parents.length) {
       <section class="app-card mt-4">
         @for (parent of parents; track parent.id) {
-          <div class="border-b last:border-0 py-4">
+          <div class="border-b py-4 first:pt-0 last:border-0 last:pb-0">
             <div class="flex justify-between items-start">
               <div>
-                <h3 class="font-bold text-lg">{{ userLabel(parent.user_id) }}</h3>
-                <p class="text-sm text-gray-500">Contact: {{ parent.phone || 'N/A' }} | Addr: {{ parent.address || 'N/A' }}</p>
+                <h3 class="section-title">{{ userLabel(parent.user_id) }}</h3>
+                <p class="text-mute">{{ parent.phone || 'No phone' }} · {{ parent.address || 'No address' }}</p>
               </div>
             </div>
 
-            <div class="mt-3 bg-brand-surface rounded p-3">
-              <h4 class="text-sm font-semibold mb-2">Linked Students</h4>
-              <ul class="text-sm">
+            <div class="app-well mt-3">
+              <h4 class="mb-1 font-medium text-soft">Linked students</h4>
+              <ul>
                 @for (s of getParentLinkedStudentsFiltered(parent.id); track s.id) {
-                  <li class="flex justify-between py-1 border-b last:border-0">
+                  <li class="flex items-center justify-between py-1">
                     <span class="font-medium">{{ studentLabel(s.id) }} ({{ s.student_code }})</span>
-                    <button class="btn-link-danger text-xs" (click)="unlinkStudent(parent.id, s.id)">Unlink</button>
+                    <button class="btn-link-danger" (click)="unlinkStudent(parent.id, s.id)">Unlink</button>
                   </li>
                 }
                 @if (!getParentLinkedStudentsFiltered(parent.id).length) {
-                  <li class="text-gray-500 italic py-1">No students linked yet</li>
+                  <li class="py-1 text-mute">No students linked yet</li>
                 }
               </ul>
 
-              <div class="flex gap-2 mt-2">
-                <select #studentSelect class="app-input bg-white text-sm py-1" style="max-width: 250px">
-                  <option value="">-- Connect a Student --</option>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <select #studentSelect class="app-input max-w-xs" aria-label="Student to link">
+                  <option value="">Choose a student</option>
                   @for (student of students; track student.id) {
                     <option [value]="student.id">{{ student.student_code }} - {{ userLabel(student.user_id) }}</option>
                   }
                 </select>
-                <button class="btn-secondary text-sm py-1" (click)="linkStudent(parent.id, studentSelect.value); studentSelect.value = ''">Link</button>
+                <button class="btn-secondary" (click)="linkStudent(parent.id, studentSelect.value); studentSelect.value = ''">Link</button>
               </div>
             </div>
           </div>
@@ -88,7 +94,7 @@ import { UserRow } from '../../users/data/users.types';
     @if (!loading && !error && !parents.length) {
       <section class="app-card page-state">
         <p class="page-state-title">No parent profiles yet</p>
-        <p class="page-state-text">Link a user with the parent role to create the first parent profile.</p>
+        <p class="page-state-text">Link a user with the parent role to create the first parent profile</p>
       </section>
     }
   `
@@ -105,7 +111,7 @@ export class AdminParentsComponent implements OnInit {
   parents: ParentRow[] = [];
   users: UserRow[] = [];
   students: StudentRow[] = [];
-  
+
   // Mapping of parentId -> array of linked students
   linkedStudentsMap: Record<string, ParentLinkedStudentRow[]> = {};
 
@@ -140,11 +146,11 @@ export class AdminParentsComponent implements OnInit {
       const links = await Promise.all(
         parents.map((p: ParentRow) => this.parentsApi.listLinkedStudents(p.id))
       );
-      
+
       parents.forEach((p: ParentRow, idx: number) => {
         this.linkedStudentsMap[p.id] = links[idx];
       });
-      
+
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to load parents';
     } finally {
@@ -202,7 +208,7 @@ export class AdminParentsComponent implements OnInit {
     const user = this.users.find((x) => x.id === userId);
     return user ? `${user.full_name} (${user.email})` : userId;
   }
-  
+
   studentLabel(studentId: string): string {
     const student = this.students.find(s => s.id === studentId);
     if (!student) return studentId;

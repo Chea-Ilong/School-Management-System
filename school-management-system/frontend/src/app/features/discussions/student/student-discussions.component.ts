@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -13,59 +14,71 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 @Component({
   selector: 'app-student-discussions',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule],
+  imports: [DatePipe, ReactiveFormsModule, FormsModule],
   template: `
     <h2 class="page-title">Discussions</h2>
-    <p class="page-subtitle">Ask questions, join class conversations, and follow your course threads.</p>
+    <p class="page-subtitle">Ask questions, join class conversations, and follow your course threads</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
 
-    <form [formGroup]="form" (ngSubmit)="createThread()" class="app-card mt-4 grid gap-3 md:grid-cols-3">
-      <select formControlName="class_subject_id" class="app-input">
-        <option value="">Class subject</option>
-        @for (row of classSubjects; track row) {
+    <form [formGroup]="form" (ngSubmit)="createThread()" class="app-card mt-4 grid gap-4 md:grid-cols-3">
+      <label class="field">
+        <span>Class and subject</span>
+        <select formControlName="class_subject_id" class="app-input">
+          <option value="">Choose a class and subject</option>
+          @for (row of classSubjects; track row) {
 <option [value]="row.id">{{ className(row.class_id) }} - {{ subjectName(row.subject_id) }}</option>
 }
-      </select>
-      <input formControlName="title" class="app-input" placeholder="Thread title" />
-      <input formControlName="body" class="app-input" placeholder="Opening note" />
+        </select>
+      </label>
+      <label class="field">
+        <span>Title</span>
+        <input formControlName="title" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Opening note</span>
+        <input formControlName="body" class="app-input" />
+      </label>
       <div class="md:col-span-3 flex justify-end">
-        <button class="btn-primary" [disabled]="form.invalid">Create Thread</button>
+        <button class="btn-primary" [disabled]="form.invalid">Create thread</button>
       </div>
     </form>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-[1.1fr,1.4fr]">
       <section class="app-card">
-        <div class="grid gap-3">
+        <h3 class="section-title">Threads</h3>
+        <div class="mt-4 grid gap-3">
           @for (thread of threads; track thread) {
-<button type="button" class="rounded-3xl border border-black/10 p-4 text-left" (click)="openThread(thread.id)">
+<button type="button" class="app-panel text-left" [class.bg-raised]="selectedThread?.id === thread.id" (click)="openThread(thread.id)">
             <div class="flex items-center justify-between gap-3">
               <span class="font-medium">{{ thread.title }}</span>
-              <span class="page-toolbar-meta">{{ thread.locked ? 'Locked' : 'Open' }}</span>
+              <span class="status" [attr.data-status]="thread.locked ? 'locked' : 'open'">{{ thread.locked ? 'locked' : 'open' }}</span>
             </div>
             <p class="page-toolbar-meta mt-1">{{ threadClassSubject(thread.class_subject_id) }}</p>
           </button>
+} @empty {
+<p class="text-mute">No threads yet</p>
 }
         </div>
       </section>
 
       @if (selectedThread) {
 <section class="app-card">
-        <h3 class="font-semibold">{{ selectedThread.title }}</h3>
+        <h3 class="section-title">{{ selectedThread.title }}</h3>
         <p class="page-toolbar-meta mt-1">{{ selectedThread.body || 'No opening note' }}</p>
         <div class="mt-4 grid gap-3">
           @for (message of selectedThread.messages || []; track message) {
-<article class="rounded-2xl bg-black/5 px-4 py-3">
+<article class="app-well">
             <div class="font-medium capitalize">{{ message.created_by_role }}</div>
-            <div class="page-toolbar-meta">{{ message.created_at }}</div>
+            <div class="page-toolbar-meta">{{ message.created_at | date: 'MMM d, y, h:mm a' }}</div>
             <p class="mt-2">{{ message.message }}</p>
           </article>
 }
         </div>
         @if (!selectedThread.locked) {
 <div class="mt-4 flex gap-3">
-          <input [(ngModel)]="replyMessage" [ngModelOptions]="{ standalone: true }" class="app-input" placeholder="Reply to thread" />
+          <input [(ngModel)]="replyMessage" [ngModelOptions]="{ standalone: true }" class="app-input" placeholder="Write a reply" aria-label="Reply" />
           <button type="button" class="btn-primary" (click)="reply()" [disabled]="!replyMessage.trim()">Reply</button>
         </div>
 }

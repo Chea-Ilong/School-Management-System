@@ -12,10 +12,7 @@ export interface MaterialRow {
 
 export type StudentMaterialRow = Omit<MaterialRow, 'created_by'>;
 
-export interface ChildMaterialFile {
-  original_name: string;
-  storage_path: string;
-}
+export type ChildMaterialFile = Pick<UploadedFileRow, 'original_name' | 'signed_url'>;
 
 export interface ChildMaterial {
   id: string;

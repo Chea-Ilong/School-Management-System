@@ -14,26 +14,26 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
   standalone: true,
   imports: [],
   template: `
-    <h2 class="page-title">Course Materials</h2>
-    <p class="page-subtitle">Open study links and resources shared for your enrolled classes.</p>
+    <h2 class="page-title">Course materials</h2>
+    <p class="page-subtitle">Open study links and resources shared for your enrolled classes</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
     @if (loading) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading materials</p>
-      <p class="page-state-text">Collecting materials from the subjects attached to your classes.</p>
+      <p class="page-state-text">Collecting materials from the subjects attached to your classes</p>
     </section>
 }
 
     @if (!loading && materials.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Title</th><th>Class</th><th>Subject</th><th>Links</th><th>Files</th></tr></thead>
+        <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Links</th><th>Files</th></tr></thead>
         <tbody>
           @for (material of materials; track material) {
-<tr class="border-t">
-            <td class="py-2">{{ material.title }}</td>
+<tr>
+            <td>{{ material.title }}</td>
             <td>{{ materialClass(material.class_subject_id) }}</td>
             <td>{{ materialSubject(material.class_subject_id) }}</td>
             <td>
@@ -55,7 +55,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 @else {
 -
 }
-              
+
             </td>
           </tr>
 }
@@ -67,7 +67,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
     @if (!loading && !error && !materials.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No materials yet</p>
-      <p class="page-state-text">Study links and notes from your teachers will appear here.</p>
+      <p class="page-state-text">Study links and notes from your teachers will appear here</p>
     </section>
 }
   `

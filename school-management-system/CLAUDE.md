@@ -92,7 +92,10 @@ Standalone components bootstrapped in `main.ts`; no NgModules. Routing is `app.r
 - `ApiService` wraps HttpClient with a 15s TTL read-through cache plus in-flight request dedupe (`RequestCacheService`); **any** POST/PUT/DELETE clears the entire cache. Pass `{ noCache: true }` for reads that must be fresh.
 - Code is grouped by feature: `features/<feature>/data/` holds the API class (`<feature>.api.ts`, extending `FeatureApi`, which unwraps `{success,data}`) and row types (`<feature>.types.ts`); `admin/`, `teacher/`, `student/` and `parent/` hold that feature's pages per role. Where a role sees fewer columns, its type is derived with `Omit`/`Pick` and it has its own API method.
 - Parent pages that list one child's records extend `ChildRecordsPage` (`features/parents/components/`).
-- Sidebar navigation is data-driven from `core/layout/sidebar/sidebar.config.ts` (`SIDEBAR_GROUPS` keyed by role) — a new page needs an entry there plus the route.
+- Sidebar navigation is data-driven from `core/layout/sidebar/sidebar.config.ts` (`SIDEBAR_GROUPS` keyed by role) — a new page needs an entry there (with an `icon`) plus the route.
+- Styling: colours are RGB-channel CSS variables in `src/styles.css` (light and dark), exposed to Tailwind as `ink`/`soft`/`mute` text, `page`/`card`/`raised` surfaces, `line`, `accent` (fill) and `link` (text). Use those, never `gray-*`, `bg-white` or hex values, or dark mode breaks. `ThemeService` sets `data-theme` on `<html>`; the toggle is in the top bar.
+- Shared classes live in `src/styles.css`: `.field` (a `<label>` wrapping a `<span>` and its input), `.app-input`, `.btn-*`, `.app-card`, `.app-panel`, `.app-table`, `.list-toolbar`, `.tabs`, `.modal`. Show any status as `<span class="status" [attr.data-status]="x">{{ x }}</span>`; a new status value needs adding to the colour lists there.
+- `<app-icon name="...">` draws icons from `shared/components/icon/icons.ts` (paths copied from Lucide). Charts can't read CSS variables, so `chart-theme.ts` resolves them and the analytics page redraws on theme change.
 
 ## Working notes
 

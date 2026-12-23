@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,10 +16,10 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 @Component({
   selector: 'app-student-my-assignments',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule],
   template: `
-    <h2 class="page-title">My Assignments</h2>
-    <p class="page-subtitle">Track work due for your classes and submit it from one place.</p>
+    <h2 class="page-title">My assignments</h2>
+    <p class="page-subtitle">Track work due for your classes and submit it from one place</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
@@ -28,23 +29,23 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
     @if (loading) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading assignments</p>
-      <p class="page-state-text">Collecting assignments, subjects, and your current submissions.</p>
+      <p class="page-state-text">Collecting assignments, subjects, and your current submissions</p>
     </section>
 }
 
     @if (!loading && filteredAssignments.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Title</th><th>Class</th><th>Subject</th><th>Due</th><th>Status</th><th>Submitted</th><th>Files</th></tr></thead>
+        <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Due</th><th>Status</th><th>Submitted</th><th>Files</th></tr></thead>
         <tbody>
           @for (assignment of filteredAssignments; track assignment) {
-<tr class="border-t">
-            <td class="py-2">{{ assignment.title }}</td>
+<tr>
+            <td>{{ assignment.title }}</td>
             <td>{{ classNameByAssignment(assignment.class_subject_id) }}</td>
             <td>{{ subjectNameByAssignment(assignment.class_subject_id) }}</td>
-            <td>{{ assignment.due_date || '-' }}</td>
-            <td class="capitalize">{{ submissionForAssignment(assignment.id)?.status || 'not submitted' }}</td>
-            <td>{{ submissionForAssignment(assignment.id)?.submitted_at || '-' }}</td>
+            <td>{{ (assignment.due_date | date: 'MMM d, y, h:mm a') || '-' }}</td>
+            <td><span class="status" [attr.data-status]="submissionForAssignment(assignment.id)?.status">{{ submissionForAssignment(assignment.id)?.status || 'not submitted' }}</span></td>
+            <td>{{ (submissionForAssignment(assignment.id)?.submitted_at | date: 'MMM d, y, h:mm a') || '-' }}</td>
             <td>
               @if (submissionForAssignment(assignment.id)?.files?.length) {
 <div>
@@ -56,7 +57,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 @else {
 -
 }
-              
+
             </td>
           </tr>
 }
@@ -66,27 +67,39 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 }
 
     @if (!loading && filteredAssignments.length) {
-<form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
-      <select formControlName="assignment_id" class="app-input">
-        <option value="">Select assignment</option>
-        @for (assignment of filteredAssignments; track assignment) {
+<form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-4 md:grid-cols-3">
+      <label class="field">
+        <span>Assignment</span>
+        <select formControlName="assignment_id" class="app-input">
+          <option value="">Choose an assignment</option>
+          @for (assignment of filteredAssignments; track assignment) {
 <option [value]="assignment.id">{{ assignment.title }}</option>
 }
-      </select>
-      <input formControlName="submission_url" placeholder="Submission URL" class="app-input" />
-      <input formControlName="submission_text" placeholder="Submission note" class="app-input" />
-      <input type="file" multiple (change)="onFilesSelected($event)" class="app-input" />
+        </select>
+      </label>
+      <label class="field">
+        <span>Link to your work</span>
+        <input formControlName="submission_url" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Note</span>
+        <input formControlName="submission_text" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Files (optional)</span>
+        <input type="file" multiple (change)="onFilesSelected($event)" class="app-input" />
+      </label>
       <button class="btn-primary" [disabled]="form.invalid || loading">Submit</button>
     </form>
 }
     @if (selectedFiles.length) {
-<p class="page-toolbar-meta mt-2">{{ selectedFiles.length }} file(s) selected for submission</p>
+<p class="page-toolbar-meta mt-2">Files selected: {{ selectedFiles.length }}</p>
 }
 
     @if (!loading && !error && !filteredAssignments.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No assignments right now</p>
-      <p class="page-state-text">New assignment work will appear here when your teachers publish it.</p>
+      <p class="page-state-text">New assignment work will appear here when your teachers publish it</p>
     </section>
 }
   `

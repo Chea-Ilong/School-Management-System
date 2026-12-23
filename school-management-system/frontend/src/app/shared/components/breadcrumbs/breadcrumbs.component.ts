@@ -2,21 +2,22 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
+import { SIDEBAR_GROUPS } from '../../../core/layout/sidebar/sidebar.config';
 
 @Component({
   selector: 'app-breadcrumbs',
   standalone: true,
   imports: [RouterLink],
   template: `
-    @if (crumbs.length > 1) {
-      <nav class="breadcrumbs">
-        @for (crumb of crumbs; track crumb.url; let last = $last) {
-          <a [routerLink]="crumb.url" [class.breadcrumb-active]="last">
-            {{ crumb.label }}
-          </a>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      @for (crumb of crumbs; track crumb.url; let last = $last) {
+        @if (last) {
+          <span class="breadcrumb-active" aria-current="page">{{ crumb.label }}</span>
+        } @else {
+          <a [routerLink]="crumb.url">{{ crumb.label }}</a>
         }
-      </nav>
-    }
+      }
+    </nav>
   `
 })
 export class BreadcrumbsComponent implements OnInit, OnDestroy {
@@ -38,19 +39,20 @@ export class BreadcrumbsComponent implements OnInit, OnDestroy {
 
   private rebuildCrumbs(): void {
     const segments = this.router.url.split('?')[0].split('/').filter(Boolean);
-    const nextCrumbs = [{ label: 'Home', url: '/' }];
+    // The first segment of a role page is the role itself, whose page is its dashboard.
+    const isRolePage = !!segments[0] && segments[0] in SIDEBAR_GROUPS;
+    const nextCrumbs = [{ label: 'Dashboard', url: isRolePage ? `/${segments[0]}` : '/' }];
 
-    segments.forEach((segment, index) => {
-      const url = `/${segments.slice(0, index + 1).join('/')}`;
-      nextCrumbs.push({ label: this.formatSegment(segment), url });
+    segments.slice(isRolePage ? 1 : 0).forEach((segment, index, rest) => {
+      const path = [...(isRolePage ? [segments[0]] : []), ...rest.slice(0, index + 1)];
+      nextCrumbs.push({ label: this.formatSegment(segment), url: `/${path.join('/')}` });
     });
 
     this.crumbs = nextCrumbs;
   }
 
   private formatSegment(value: string): string {
-    return value
-      .replace(/-/g, ' ')
-      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    const words = value.replace(/-/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
   }
 }

@@ -17,8 +17,8 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   template: `
-    <h2 class="page-title">Report Cards</h2>
-    <p class="page-subtitle">Generate, review, and publish term report cards from coursework, quizzes, and attendance.</p>
+    <h2 class="page-title">Report cards</h2>
+    <p class="page-subtitle">Generate, review, and publish term report cards from coursework, quizzes, and attendance</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -26,46 +26,64 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
       <p class="page-success">{{ success }}</p>
     }
 
-    <form [formGroup]="form" (ngSubmit)="generate()" class="app-card mt-4 grid gap-3 md:grid-cols-3">
-      <select formControlName="student_id" class="app-input">
-        <option value="">Student</option>
-        @for (student of students; track student.id) {
-          <option [value]="student.id">{{ student.student_code }}</option>
-        }
-      </select>
-      <select formControlName="class_id" class="app-input">
-        <option value="">Class</option>
-        @for (schoolClass of classes; track schoolClass.id) {
-          <option [value]="schoolClass.id">{{ schoolClass.class_name }}</option>
-        }
-      </select>
-      <input formControlName="term_label" class="app-input" placeholder="Term label" />
-      <input formControlName="academic_year" class="app-input" placeholder="Academic year" />
-      <input formControlName="teacher_comment" class="app-input" placeholder="Teacher comment" />
-      <input formControlName="admin_comment" class="app-input" placeholder="Admin comment" />
+    <form [formGroup]="form" (ngSubmit)="generate()" class="app-card mt-4 grid gap-4 md:grid-cols-3">
+      <label class="field">
+        <span>Student</span>
+        <select formControlName="student_id" class="app-input">
+          <option value="">Choose a student</option>
+          @for (student of students; track student.id) {
+            <option [value]="student.id">{{ student.student_code }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Class</span>
+        <select formControlName="class_id" class="app-input">
+          <option value="">Choose a class</option>
+          @for (schoolClass of classes; track schoolClass.id) {
+            <option [value]="schoolClass.id">{{ schoolClass.class_name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Term</span>
+        <input formControlName="term_label" class="app-input" placeholder="Term 1" />
+      </label>
+      <label class="field">
+        <span>Academic year</span>
+        <input formControlName="academic_year" class="app-input" placeholder="2025-2026" />
+      </label>
+      <label class="field">
+        <span>Teacher comment</span>
+        <input formControlName="teacher_comment" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Admin comment</span>
+        <input formControlName="admin_comment" class="app-input" />
+      </label>
       <div class="md:col-span-3 flex justify-end">
-        <button class="btn-primary" [disabled]="form.invalid || loading">Generate Report Card</button>
+        <button class="btn-primary" [disabled]="form.invalid || loading">Generate report card</button>
       </div>
     </form>
 
     @if (cards.length) {
     <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Student</th><th>Class</th><th>Term</th><th>Average</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Student</th><th>Class</th><th>Term</th><th>Average</th><th>Status</th><th></th></tr></thead>
         <tbody>
           @for (card of cards; track card.id) {
-          <tr class="border-t">
-            <td class="py-2">{{ studentCode(card.student_id) }}</td>
+          <tr>
+            <td>{{ studentCode(card.student_id) }}</td>
             <td>{{ className(card.class_id) }}</td>
             <td>{{ card.term_label }} / {{ card.academic_year }}</td>
             <td>{{ card.overall_average | number:'1.0-2' }}</td>
-            <td class="capitalize">{{ card.status }}</td>
-            <td class="flex gap-2 py-2">
+            <td><span class="status" [attr.data-status]="card.status">{{ card.status }}</span></td>
+            <td><div class="flex justify-end gap-2">
               <button type="button" class="btn-secondary" (click)="viewTranscript(card.student_id)">Transcript</button>
               @if (card.status === 'draft') {
                 <button type="button" class="btn-primary" (click)="publish(card.id)">Publish</button>
               }
-            </td>
+            </div></td>
           </tr>
           }
         </tbody>
@@ -75,17 +93,16 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 
     @if (transcript.length) {
     <section class="app-card mt-4">
-      <div class="page-toolbar">
-        <p class="page-toolbar-meta">{{ transcript.length }} published report cards in transcript</p>
-      </div>
+      <h3 class="section-title">Transcript</h3>
+      <p class="page-toolbar-meta">{{ transcript.length }} published report cards</p>
       <div class="mt-4 grid gap-4">
         @for (card of transcript; track card.id) {
-        <article class="rounded-3xl border border-black/10 p-4">
-          <h3 class="font-semibold">{{ className(card.class_id) }} · {{ card.term_label }} {{ card.academic_year }}</h3>
+        <article class="app-panel">
+          <h3 class="section-title">{{ className(card.class_id) }} · {{ card.term_label }} {{ card.academic_year }}</h3>
           <p class="page-toolbar-meta mt-1">Average {{ card.overall_average | number:'1.0-2' }} · Attendance {{ card.attendance_rate ?? 0 | number:'1.0-2' }}%</p>
           <div class="mt-3 grid gap-2">
             @for (entry of card.entries; track $index) {
-            <div class="rounded-2xl bg-black/5 px-4 py-3">
+            <div class="app-well">
               <div class="font-medium">{{ subjectName(entry.class_subject_id) }}</div>
               <div class="page-toolbar-meta">Overall {{ entry.overall_score | number:'1.0-2' }} · Grade {{ entry.letter_grade }}</div>
             </div>

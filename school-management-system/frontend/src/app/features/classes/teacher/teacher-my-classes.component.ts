@@ -13,26 +13,26 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
   standalone: true,
   imports: [],
   template: `
-    <h2 class="page-title">My Classes</h2>
-    <p class="page-subtitle">See the class and subject combinations assigned to you.</p>
+    <h2 class="page-title">My classes</h2>
+    <p class="page-subtitle">See the class and subject combinations assigned to you</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
     @if (loading) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading your teaching assignments</p>
-      <p class="page-state-text">Checking classes and subjects assigned to you.</p>
+      <p class="page-state-text">Checking classes and subjects assigned to you</p>
     </section>
 }
 
     @if (!loading && rows.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Class</th><th>Subject</th></tr></thead>
+        <thead><tr><th>Class</th><th>Subject</th></tr></thead>
         <tbody>
           @for (row of rows; track row) {
-<tr class="border-t">
-            <td class="py-2">{{ className(row.class_id) }}</td>
+<tr>
+            <td>{{ className(row.class_id) }}</td>
             <td>{{ subjectName(row.subject_id) }}</td>
           </tr>
 }
@@ -44,7 +44,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
     @if (!loading && !error && !rows.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No class assignments yet</p>
-      <p class="page-state-text">Assigned classes will appear here once an administrator links you to a subject.</p>
+      <p class="page-state-text">Assigned classes will appear here once an administrator links you to a subject</p>
     </section>
 }
   `

@@ -12,31 +12,43 @@ import { SessionService } from '../../../../core/services/session.service';
   template: `
     <div class="auth-shell">
       <section class="auth-brand">
-        <p class="auth-kicker">Digital Campus Platform</p>
-        <h1 class="auth-title">One place to run school operations with confidence.</h1>
-        <p class="auth-subtitle">
-          Manage enrollments, teaching workflows, attendance, assignments, grading, and student updates from a single connected workspace.
-        </p>
+        <div>
+          <h1 class="auth-title">Classes, attendance and grades in one register</h1>
+          <p class="auth-subtitle">For the administrators, teachers, students and parents of your school</p>
+        </div>
+        <div class="auth-week" aria-hidden="true">
+          <span></span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
+          <span>08:30</span><div>Maths</div><div>English</div><div>Maths</div><div>Biology</div><div>History</div>
+          <span>09:30</span><div>Physics</div><div>Maths</div><div class="auth-week-now">English</div><div>Art</div><div>Maths</div>
+          <span>10:45</span><div>English</div><div>History</div><div>Physics</div><div>Maths</div><div class="auth-week-free"></div>
+          <span>11:45</span><div>Art</div><div class="auth-week-free"></div><div>Biology</div><div>English</div><div>Physics</div>
+        </div>
       </section>
 
       <section class="auth-panel">
-        <form [formGroup]="form" (ngSubmit)="submit()" class="app-card auth-card">
-          <h2 class="page-title">Welcome back</h2>
-          <p class="muted-text">Sign in with your school account.</p>
+        <form [formGroup]="form" (ngSubmit)="submit()" class="auth-card">
+          <div>
+            <h2 class="page-title">Sign in</h2>
+            <p class="muted-text">Use your school account</p>
+          </div>
 
-          <label class="mt-5 block text-sm font-semibold text-slate-700">Email</label>
-          <input type="email" formControlName="email" class="app-input mt-2" />
+          <label class="field">
+            <span>Email</span>
+            <input type="email" formControlName="email" autocomplete="username" class="app-input" />
+          </label>
 
-          <label class="mt-4 block text-sm font-semibold text-slate-700">Password</label>
-          <input type="password" formControlName="password" class="app-input mt-2" />
-
-          <button type="submit" class="btn-primary mt-6 w-full" [disabled]="form.invalid || loading">
-            {{ loading ? 'Signing in...' : 'Sign in' }}
-          </button>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" formControlName="password" autocomplete="current-password" class="app-input" />
+          </label>
 
           @if (error) {
-<p class="page-error mt-3 mb-0">{{ error }}</p>
-}
+            <p class="page-error" role="alert">{{ error }}</p>
+          }
+
+          <button type="submit" class="btn-primary w-full" [disabled]="form.invalid || loading">
+            {{ loading ? 'Signing in' : 'Sign in' }}
+          </button>
         </form>
       </section>
     </div>

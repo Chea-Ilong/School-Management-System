@@ -18,8 +18,8 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [FormsModule, ReactiveFormsModule, LoadingSkeletonComponent],
   template: `
-    <h2 class="page-title">Class Subject Assignments</h2>
-    <p class="page-subtitle">Connect each class and subject to the teacher responsible for delivery.</p>
+    <h2 class="page-title">Class subject assignments</h2>
+    <p class="page-subtitle">Connect each class and subject to the teacher responsible for delivery</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -27,43 +27,50 @@ import { ToastService } from '../../../core/services/toast.service';
       <p class="page-success">{{ success }}</p>
     }
     <div class="page-toolbar">
-      <p class="page-toolbar-meta">{{ classSubjects.length }} teaching assignments configured</p>
+      <p class="page-toolbar-meta">{{ total }} teaching assignments</p>
       <p class="page-toolbar-meta">{{ teachers.length }} teachers available for assignment</p>
     </div>
 
-    <section class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <input class="app-input" placeholder="Search class/subject/teacher" [(ngModel)]="searchTerm" (input)="applySearch()" />
-      <select class="app-input" [(ngModel)]="limit" (change)="load(1)">
-        <option [ngValue]="10">10 / page</option>
-        <option [ngValue]="20">20 / page</option>
-        <option [ngValue]="50">50 / page</option>
-      </select>
-      <div class="md:col-span-2">
-        <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
-      </div>
-    </section>
-
-    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <select formControlName="class_id" class="app-input">
-        <option value="">Class</option>
-        @for (c of classes; track c.id) {
-          <option [value]="c.id">{{ c.class_name }}</option>
-        }
-      </select>
-      <select formControlName="subject_id" class="app-input">
-        <option value="">Subject</option>
-        @for (s of subjects; track s.id) {
-          <option [value]="s.id">{{ s.subject_name }}</option>
-        }
-      </select>
-      <select formControlName="teacher_id" class="app-input">
-        <option value="">Teacher</option>
-        @for (t of teachers; track t.id) {
-          <option [value]="t.id">{{ t.teacher_code }}</option>
-        }
-      </select>
+    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-4 md:grid-cols-4">
+      <label class="field">
+        <span>Class</span>
+        <select formControlName="class_id" class="app-input">
+          <option value="">Choose a class</option>
+          @for (c of classes; track c.id) {
+            <option [value]="c.id">{{ c.class_name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Subject</span>
+        <select formControlName="subject_id" class="app-input">
+          <option value="">Choose a subject</option>
+          @for (s of subjects; track s.id) {
+            <option [value]="s.id">{{ s.subject_name }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Teacher</span>
+        <select formControlName="teacher_id" class="app-input">
+          <option value="">Choose a teacher</option>
+          @for (t of teachers; track t.id) {
+            <option [value]="t.id">{{ t.teacher_code }}</option>
+          }
+        </select>
+      </label>
       <button class="btn-primary" [disabled]="form.invalid || loading">Assign</button>
     </form>
+
+    <section class="list-toolbar">
+      <input class="app-input" placeholder="Search class, subject or teacher" aria-label="Search class, subject or teacher" [(ngModel)]="searchTerm" (input)="applySearch()" />
+      <select class="app-input" aria-label="Rows per page" [(ngModel)]="limit" (change)="load(1)">
+        <option [ngValue]="10">10 per page</option>
+        <option [ngValue]="20">20 per page</option>
+        <option [ngValue]="50">50 per page</option>
+      </select>
+      <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
+    </section>
 
     @if (loading && !classSubjects.length) {
       <app-loading-skeleton [rows]="6"></app-loading-skeleton>
@@ -72,11 +79,11 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (filteredClassSubjects.length) {
     <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Class</th><th>Subject</th><th>Teacher</th><th></th></tr></thead>
+        <thead><tr><th>Class</th><th>Subject</th><th>Teacher</th><th></th></tr></thead>
         <tbody>
           @for (r of filteredClassSubjects; track r.id) {
-          <tr class="border-t">
-            <td class="py-2">{{ className(r.class_id) }}</td>
+          <tr>
+            <td>{{ className(r.class_id) }}</td>
             <td>{{ subjectName(r.subject_id) }}</td>
             <td>{{ teacherCode(r.teacher_id) }}</td>
             <td><button class="btn-link-danger" (click)="remove(r.id)">Delete</button></td>
@@ -98,7 +105,7 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (!loading && !error && !filteredClassSubjects.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No teaching assignments yet</p>
-      <p class="page-state-text">Assign a teacher to a class and subject combination to unlock attendance and grading.</p>
+      <p class="page-state-text">Assign a teacher to a class and subject combination to unlock attendance and grading</p>
     </section>
     }
   `

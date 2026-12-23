@@ -12,8 +12,8 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [FormsModule, ReactiveFormsModule, LoadingSkeletonComponent],
   template: `
-    <h2 class="page-title">Manage Subjects</h2>
-    <p class="page-subtitle">Define the subject catalog that can be assigned to classes.</p>
+    <h2 class="page-title">Manage subjects</h2>
+    <p class="page-subtitle">Define the subject catalog that can be assigned to classes</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -21,27 +21,31 @@ import { ToastService } from '../../../core/services/toast.service';
       <p class="page-success">{{ success }}</p>
     }
     <div class="page-toolbar">
-      <p class="page-toolbar-meta">{{ subjects.length }} subjects configured</p>
+      <p class="page-toolbar-meta">{{ total }} subjects</p>
       <p class="page-toolbar-meta">Keep subject codes unique and short for reporting</p>
     </div>
 
-    <section class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <input class="app-input" placeholder="Search subject" [(ngModel)]="searchTerm" (input)="applySearch()" />
-      <select class="app-input" [(ngModel)]="limit" (change)="load(1)">
-        <option [ngValue]="10">10 / page</option>
-        <option [ngValue]="20">20 / page</option>
-        <option [ngValue]="50">50 / page</option>
-      </select>
-      <div class="md:col-span-2">
-        <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
-      </div>
-    </section>
-
-    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-3 md:grid-cols-3">
-      <input formControlName="subject_name" placeholder="Subject name" class="app-input" />
-      <input formControlName="subject_code" placeholder="Subject code" class="app-input" />
-      <button class="btn-primary" [disabled]="form.invalid || loading">Add Subject</button>
+    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-4 md:grid-cols-3">
+      <label class="field">
+        <span>Subject name</span>
+        <input formControlName="subject_name" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Subject code</span>
+        <input formControlName="subject_code" class="app-input" />
+      </label>
+      <button class="btn-primary" [disabled]="form.invalid || loading">Add subject</button>
     </form>
+
+    <section class="list-toolbar">
+      <input class="app-input" placeholder="Search subject" aria-label="Search subject" [(ngModel)]="searchTerm" (input)="applySearch()" />
+      <select class="app-input" aria-label="Rows per page" [(ngModel)]="limit" (change)="load(1)">
+        <option [ngValue]="10">10 per page</option>
+        <option [ngValue]="20">20 per page</option>
+        <option [ngValue]="50">50 per page</option>
+      </select>
+      <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
+    </section>
 
     @if (loading && !subjects.length) {
       <app-loading-skeleton [rows]="6"></app-loading-skeleton>
@@ -50,10 +54,10 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (filteredSubjects.length) {
     <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Subject</th><th>Code</th><th></th></tr></thead>
+        <thead><tr><th>Subject</th><th>Code</th><th></th></tr></thead>
         <tbody>
           @for (s of filteredSubjects; track s.id) {
-            <tr class="border-t"><td class="py-2">{{ s.subject_name }}</td><td>{{ s.subject_code }}</td><td><button class="btn-link-danger" (click)="remove(s.id)">Delete</button></td></tr>
+            <tr><td>{{ s.subject_name }}</td><td>{{ s.subject_code }}</td><td><button class="btn-link-danger" (click)="remove(s.id)">Delete</button></td></tr>
           }
         </tbody>
       </table>
@@ -71,7 +75,7 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (!loading && !error && !filteredSubjects.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No subjects configured</p>
-      <p class="page-state-text">Create the first subject so classes can be linked to teaching assignments.</p>
+      <p class="page-state-text">Create the first subject so classes can be linked to teaching assignments</p>
     </section>
     }
   `

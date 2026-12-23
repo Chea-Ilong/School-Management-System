@@ -11,21 +11,21 @@ import { GradesApi } from '../../grades/data/grades.api';
   standalone: true,
   imports: [],
   template: `
-    <h2 class="page-title">Student Dashboard</h2>
-    <p class="page-subtitle">Follow classes, assignments, attendance, and grades from one view.</p>
+    <h2 class="page-title">Student dashboard</h2>
+    <p class="page-subtitle">Follow classes, assignments, attendance, and grades from one view</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
     @if (loading) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading your dashboard</p>
-      <p class="page-state-text">Pulling your classes, grades, and attendance summary.</p>
+      <p class="page-state-text">Pulling your classes, grades, and attendance summary</p>
     </section>
 }
 
     @if (!loading && !error) {
-<div class="mt-4 grid gap-4 md:grid-cols-4">
-      <article class="app-kpi"><p class="app-kpi-label">Enrolled Classes</p><p class="app-kpi-value">{{ enrolledClasses }}</p></article>
+<div class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <article class="app-kpi"><p class="app-kpi-label">Enrolled classes</p><p class="app-kpi-value">{{ enrolledClasses }}</p></article>
       <article class="app-kpi"><p class="app-kpi-label">Assignments</p><p class="app-kpi-value">{{ assignments }}</p></article>
       <article class="app-kpi"><p class="app-kpi-label">Attendance</p><p class="app-kpi-value">{{ attendanceEntries }}</p></article>
       <article class="app-kpi"><p class="app-kpi-label">Grades</p><p class="app-kpi-value">{{ grades }}</p></article>

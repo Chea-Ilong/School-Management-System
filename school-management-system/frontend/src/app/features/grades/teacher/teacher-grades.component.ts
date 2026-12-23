@@ -15,36 +15,48 @@ import { StudentSummaryRow } from '../../students/data/students.types';
   imports: [ReactiveFormsModule],
   template: `
     <h2 class="page-title">Grades</h2>
-    <p class="page-subtitle">Record scores and feedback for assignments in your classes.</p>
+    <p class="page-subtitle">Record scores and feedback for assignments in your classes</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
     @if (loading && !grades.length) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading grading workspace</p>
-      <p class="page-state-text">Checking your assignments, students, and saved grades.</p>
+      <p class="page-state-text">Checking your assignments, students, and saved grades</p>
     </section>
 }
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
-      <select formControlName="assignment_id" class="app-input"><option value="">Assignment</option>@for (a of assignments; track a) {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-4 md:grid-cols-5">
+      <label class="field">
+        <span>Assignment</span>
+        <select formControlName="assignment_id" class="app-input"><option value="">Choose an assignment</option>@for (a of assignments; track a) {
 <option [value]="a.id">{{ a.title }}</option>
 }</select>
-      <select formControlName="student_id" class="app-input"><option value="">Student</option>@for (s of students; track s) {
+      </label>
+      <label class="field">
+        <span>Student</span>
+        <select formControlName="student_id" class="app-input"><option value="">Choose a student</option>@for (s of students; track s) {
 <option [value]="s.id">{{ s.student_code }}</option>
 }</select>
-      <input type="number" step="0.01" formControlName="score" placeholder="Score" class="app-input" />
-      <input formControlName="feedback" placeholder="Feedback" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Score</span>
+        <input type="number" step="0.01" formControlName="score" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Feedback</span>
+        <input formControlName="feedback" class="app-input" />
+      </label>
       <button class="btn-primary" [disabled]="form.invalid || loading">Save</button>
     </form>
 
     @if (grades.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Assignment</th><th>Student</th><th>Score</th><th>Feedback</th></tr></thead>
+        <thead><tr><th>Assignment</th><th>Student</th><th>Score</th><th>Feedback</th></tr></thead>
         <tbody>
           @for (g of grades; track g) {
-<tr class="border-t"><td class="py-2">{{ assignmentTitle(g.assignment_id) }}</td><td>{{ studentCode(g.student_id) }}</td><td>{{ g.score }}</td><td>{{ g.feedback || '-' }}</td></tr>
+<tr><td>{{ assignmentTitle(g.assignment_id) }}</td><td>{{ studentCode(g.student_id) }}</td><td>{{ g.score }}</td><td>{{ g.feedback || '-' }}</td></tr>
 }
         </tbody>
       </table>
@@ -54,7 +66,7 @@ import { StudentSummaryRow } from '../../students/data/students.types';
     @if (!loading && !error && !grades.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No grades saved yet</p>
-      <p class="page-state-text">Once you save grades, they will appear here with their feedback.</p>
+      <p class="page-state-text">Once you save grades, they will appear here with their feedback</p>
     </section>
 }
   `

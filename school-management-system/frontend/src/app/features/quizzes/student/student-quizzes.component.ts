@@ -15,7 +15,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
   imports: [],
   template: `
     <h2 class="page-title">Quizzes</h2>
-    <p class="page-subtitle">Take quizzes, retry within attempt limits, and check when essay answers still need grading.</p>
+    <p class="page-subtitle">Take quizzes, retry within attempt limits, and check when essay answers still need grading</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
@@ -26,11 +26,11 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
     @if (quizzes.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Quiz</th><th>Class</th><th>Attempts</th><th>Latest</th><th></th></tr></thead>
+        <thead><tr><th>Quiz</th><th>Class</th><th>Attempts</th><th>Latest</th><th></th></tr></thead>
         <tbody>
           @for (quiz of quizzes; track quiz) {
-<tr class="border-t">
-            <td class="py-2">
+<tr>
+            <td>
               <div class="font-medium">{{ quiz.title }}</div>
               <div class="page-toolbar-meta">{{ quiz.description || 'No description' }}</div>
             </td>
@@ -39,13 +39,14 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
             <td>
               @if (latestAttempt(quiz.id); as attempt) {
 
-                {{ attempt.status.replace('_', ' ') }} · {{ attempt.score }} / {{ attempt.max_score }}
-              
+                <span class="status" [attr.data-status]="attempt.status">{{ attempt.status.replace('_', ' ') }}</span>
+                <div class="page-toolbar-meta">{{ attempt.score }} / {{ attempt.max_score }}</div>
+
 }
 @else {
 No attempts yet
 }
-              
+
             </td>
             <td><button type="button" class="btn-secondary" (click)="openQuiz(quiz)">Open</button></td>
           </tr>
@@ -59,23 +60,23 @@ No attempts yet
 <section class="app-card mt-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 class="font-semibold">{{ activeQuiz.title }}</h3>
+          <h3 class="section-title">{{ activeQuiz.title }}</h3>
           <p class="page-toolbar-meta mt-1">{{ activeQuiz.description || 'No description' }}</p>
         </div>
         <div class="text-right page-toolbar-meta">
-          <div>{{ activeQuiz.questions.length }} question(s)</div>
+          <div>{{ activeQuiz.questions.length }} questions</div>
           <div>{{ attemptsForQuiz(activeQuiz.id).length }} / {{ activeQuiz.attempt_limit }} attempts used</div>
         </div>
       </div>
 
       @for (question of activeQuiz.questions; track question; let questionIndex = $index) {
-<article class="mt-4 rounded-3xl border border-black/10 p-4">
+<article class="mt-4 app-panel">
         <h4 class="font-medium">{{ questionIndex + 1 }}. {{ question.prompt }}</h4>
-        <div class="page-toolbar-meta mt-1">{{ question.points }} point(s) · {{ question.question_type.replace('_', ' ') }}</div>
+        <div class="page-toolbar-meta mt-1">{{ question.points }} points · {{ question.question_type.replace('_', ' ') }}</div>
         @if (question.question_type === 'multiple_choice') {
 <div class="mt-3 grid gap-2">
           @for (option of question.options; track option; let optionIndex = $index) {
-<label class="flex gap-3 rounded-2xl border border-black/10 p-3">
+<label class="flex cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors hover:bg-raised">
             <input type="radio" [name]="'question-' + question.id" [checked]="selectedOption(question.id) === optionIndex" (change)="setOptionAnswer(question.id, optionIndex)" />
             <span>{{ option }}</span>
           </label>
@@ -84,25 +85,25 @@ No attempts yet
 }
 @else {
 
-          <textarea class="app-input mt-3 min-h-28" [value]="essayAnswer(question.id)" (input)="setEssayAnswerFromEvent(question.id, $event)" placeholder="Write your response"></textarea>
-        
+          <textarea class="app-input mt-3 min-h-28" [value]="essayAnswer(question.id)" (input)="setEssayAnswerFromEvent(question.id, $event)" aria-label="Your answer" placeholder="Write your answer"></textarea>
+
 }
-        
+
       </article>
 }
 
       <div class="mt-4 flex items-center justify-between gap-3">
         <span class="page-toolbar-meta">Remaining attempts: {{ remainingAttempts(activeQuiz) }}</span>
-        <button type="button" class="btn-primary" [disabled]="remainingAttempts(activeQuiz) <= 0 || submitting" (click)="submitQuiz()">Submit Attempt</button>
+        <button type="button" class="btn-primary" [disabled]="remainingAttempts(activeQuiz) <= 0 || submitting" (click)="submitQuiz()">Submit attempt</button>
       </div>
 
       @if (attemptsForQuiz(activeQuiz.id).length) {
 <div class="mt-4 grid gap-3">
         @for (attempt of attemptsForQuiz(activeQuiz.id); track attempt) {
-<article class="rounded-3xl border border-black/10 p-4">
+<article class="app-panel">
           <div class="flex items-center justify-between gap-3">
             <div class="font-medium">Attempt {{ attempt.attempt_number }}</div>
-            <div class="page-toolbar-meta">{{ attempt.status.replace('_', ' ') }}</div>
+            <span class="status" [attr.data-status]="attempt.status">{{ attempt.status.replace('_', ' ') }}</span>
           </div>
           <div class="page-toolbar-meta mt-1">Score {{ attempt.score }} / {{ attempt.max_score }}</div>
           @if (attempt.feedback) {

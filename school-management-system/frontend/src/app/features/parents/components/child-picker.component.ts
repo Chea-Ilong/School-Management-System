@@ -7,16 +7,15 @@ import { ParentLinkedStudentRow } from '../data/parents.types';
   standalone: true,
   imports: [FormsModule],
   host: { class: 'block' },
-  template: `
-    <div class="mb-6 bg-brand-surface p-4 rounded border flex items-center gap-4">
-      <label class="font-bold text-gray-700">Student:</label>
-      <select class="app-input flex-1 max-w-xs" [ngModel]="selectedId" (ngModelChange)="selectedIdChange.emit($event)">
-        <option value="" disabled>-- Select a Child --</option>
+  template: `    <label class="field mb-4 mt-4 max-w-xs">
+      <span>Child</span>
+      <select class="app-input" [ngModel]="selectedId" (ngModelChange)="selectedIdChange.emit($event)">
+        <option value="" disabled>Choose a child</option>
         @for (s of students; track s) {
-<option [value]="s.id">{{ s.users?.full_name || 'Student' }}</option>
-}
+          <option [value]="s.id">{{ s.users?.full_name || 'Student' }}</option>
+        }
       </select>
-    </div>
+    </label>
   `
 })
 export class ChildPickerComponent {

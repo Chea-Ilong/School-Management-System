@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,10 +17,10 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 @Component({
   selector: 'app-teacher-assignments',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule],
   template: `
     <h2 class="page-title">Assignments</h2>
-    <p class="page-subtitle">Create assignments and review student submissions from your classes.</p>
+    <p class="page-subtitle">Create assignments and review student submissions from your classes</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
@@ -29,34 +30,46 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
     @if (loading && !assignments.length) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading assignments workspace</p>
-      <p class="page-state-text">Checking your class subjects, assignments, and submission activity.</p>
+      <p class="page-state-text">Checking your class subjects, assignments, and submission activity</p>
     </section>
 }
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
-      <select formControlName="class_subject_id" class="app-input">
-        <option value="">Class Subject</option>
-        @for (cs of classSubjects; track cs) {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-4 md:grid-cols-5">
+      <label class="field">
+        <span>Class and subject</span>
+        <select formControlName="class_subject_id" class="app-input">
+          <option value="">Choose a class and subject</option>
+          @for (cs of classSubjects; track cs) {
 <option [value]="cs.id">{{ className(cs.class_id) }} - {{ subjectName(cs.subject_id) }}</option>
 }
-      </select>
-      <input formControlName="title" placeholder="Title" class="app-input" />
-      <input formControlName="description" placeholder="Description" class="app-input" />
-      <input type="datetime-local" formControlName="due_date" class="app-input" />
+        </select>
+      </label>
+      <label class="field">
+        <span>Title</span>
+        <input formControlName="title" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Description</span>
+        <input formControlName="description" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Due</span>
+        <input type="datetime-local" formControlName="due_date" class="app-input" />
+      </label>
       <button class="btn-primary" [disabled]="form.invalid || loading">Create</button>
     </form>
 
     @if (assignments.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Title</th><th>Class</th><th>Subject</th><th>Due</th></tr></thead>
+        <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Due</th></tr></thead>
         <tbody>
           @for (assignment of assignments; track assignment) {
-<tr class="border-t">
-            <td class="py-2">{{ assignment.title }}</td>
+<tr>
+            <td>{{ assignment.title }}</td>
             <td>{{ assignmentClass(assignment.class_subject_id) }}</td>
             <td>{{ assignmentSubject(assignment.class_subject_id) }}</td>
-            <td>{{ assignment.due_date || '-' }}</td>
+            <td>{{ (assignment.due_date | date: 'MMM d, y, h:mm a') || '-' }}</td>
           </tr>
 }
         </tbody>
@@ -66,16 +79,16 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 
     @if (submissions.length) {
 <section class="app-card app-table-wrap mt-4">
-      <h3 class="font-semibold mb-4">Recent Submissions</h3>
+      <h3 class="section-title mb-4">Recent submissions</h3>
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Assignment</th><th>Student</th><th>Status</th><th>Submitted</th><th>Response</th><th>Files</th></tr></thead>
+        <thead><tr><th>Assignment</th><th>Student</th><th>Status</th><th>Submitted</th><th>Response</th><th>Files</th></tr></thead>
         <tbody>
           @for (submission of submissions; track submission) {
-<tr class="border-t">
-            <td class="py-2">{{ assignmentTitle(submission.assignment_id) }}</td>
+<tr>
+            <td>{{ assignmentTitle(submission.assignment_id) }}</td>
             <td>{{ studentCode(submission.student_id) }}</td>
-            <td class="capitalize">{{ submission.status }}</td>
-            <td>{{ submission.submitted_at }}</td>
+            <td><span class="status" [attr.data-status]="submission.status">{{ submission.status }}</span></td>
+            <td>{{ submission.submitted_at | date: 'MMM d, y, h:mm a' }}</td>
             <td>
               @if (submission.submission_url) {
 <a [href]="submission.submission_url" target="_blank" rel="noreferrer" class="btn-link">Open</a>
@@ -95,7 +108,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 @else {
 -
 }
-              
+
             </td>
           </tr>
 }
@@ -107,7 +120,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
     @if (!loading && !error && !assignments.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No assignments yet</p>
-      <p class="page-state-text">Use the form above to publish the first assignment for one of your classes.</p>
+      <p class="page-state-text">Use the form above to publish the first assignment for one of your classes</p>
     </section>
 }
   `

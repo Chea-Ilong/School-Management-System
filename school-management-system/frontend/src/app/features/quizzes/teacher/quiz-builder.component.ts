@@ -20,28 +20,46 @@ interface QuizDraftQuestion {
   host: { class: 'block' },
   template: `
     <section class="app-card mt-4">
-      <h3 class="font-semibold">Publish Quiz</h3>
-      <form [formGroup]="form" (ngSubmit)="submit()" class="mt-4 grid gap-3 md:grid-cols-5">
-        <select formControlName="class_subject_id" class="app-input">
-          <option value="">Class Subject</option>
-          @for (cs of classSubjects; track cs) {
+      <h3 class="section-title">Publish quiz</h3>
+      <form id="quiz-form" [formGroup]="form" (ngSubmit)="submit()" class="mt-4 grid gap-4 md:grid-cols-3">
+        <label class="field">
+          <span>Class and subject</span>
+          <select formControlName="class_subject_id" class="app-input">
+            <option value="">Choose a class and subject</option>
+            @for (cs of classSubjects; track cs) {
 <option [value]="cs.id">{{ cs.label }}</option>
 }
-        </select>
-        <input formControlName="title" placeholder="Quiz title" class="app-input" />
-        <input formControlName="description" placeholder="Description" class="app-input" />
-        <input type="datetime-local" formControlName="available_from" class="app-input" />
-        <input type="datetime-local" formControlName="due_date" class="app-input" />
-        <input type="number" min="1" max="600" formControlName="time_limit_minutes" placeholder="Time limit (minutes)" class="app-input" />
-        <input type="number" min="1" max="20" formControlName="attempt_limit" placeholder="Attempt limit" class="app-input" />
-        <div class="md:col-span-5 flex justify-end">
-          <button type="submit" class="btn-primary" [disabled]="form.invalid || loading">Publish Quiz</button>
-        </div>
+          </select>
+        </label>
+        <label class="field">
+          <span>Title</span>
+          <input formControlName="title" class="app-input" />
+        </label>
+        <label class="field">
+          <span>Description</span>
+          <input formControlName="description" class="app-input" />
+        </label>
+        <label class="field">
+          <span>Opens</span>
+          <input type="datetime-local" formControlName="available_from" class="app-input" />
+        </label>
+        <label class="field">
+          <span>Due</span>
+          <input type="datetime-local" formControlName="due_date" class="app-input" />
+        </label>
+        <label class="field">
+          <span>Time limit in minutes</span>
+          <input type="number" min="1" max="600" formControlName="time_limit_minutes" class="app-input" />
+        </label>
+        <label class="field">
+          <span>Attempts allowed</span>
+          <input type="number" min="1" max="20" formControlName="attempt_limit" class="app-input" />
+        </label>
       </form>
 
       <div class="mt-4 grid gap-4">
         @for (question of questions; track question; let questionIndex = $index) {
-<article class="rounded-3xl border border-black/10 p-4">
+<article class="app-panel">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h4 class="font-semibold">Question {{ questionIndex + 1 }}</h4>
             @if (questions.length > 1) {
@@ -50,44 +68,62 @@ interface QuizDraftQuestion {
           </div>
 
           <div class="mt-3 grid gap-3">
-            <input class="app-input" [(ngModel)]="question.prompt" [ngModelOptions]="{ standalone: true }" placeholder="Question prompt" />
-            <select class="app-input" [(ngModel)]="question.questionType" [ngModelOptions]="{ standalone: true }">
-              <option value="multiple_choice">Multiple choice</option>
-              <option value="essay">Essay</option>
-            </select>
-            <input type="number" min="1" max="100" class="app-input" [(ngModel)]="question.points" [ngModelOptions]="{ standalone: true }" placeholder="Points" />
+            <label class="field">
+              <span>Question</span>
+              <input class="app-input" [(ngModel)]="question.prompt" [ngModelOptions]="{ standalone: true }" />
+            </label>
+            <div class="grid gap-3 md:grid-cols-2">
+              <label class="field">
+                <span>Type</span>
+                <select class="app-input" [(ngModel)]="question.questionType" [ngModelOptions]="{ standalone: true }">
+                  <option value="multiple_choice">Multiple choice</option>
+                  <option value="essay">Essay</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Points</span>
+                <input type="number" min="1" max="100" class="app-input" [(ngModel)]="question.points" [ngModelOptions]="{ standalone: true }" />
+              </label>
+            </div>
 
             @if (question.questionType === 'multiple_choice') {
-<div class="grid gap-3 md:grid-cols-2">
-              @for (option of question.options; track option; let optionIndex = $index) {
-<label class="grid gap-2">
-                <span class="page-toolbar-meta">Option {{ optionIndex + 1 }}</span>
+<div class="grid gap-4 md:grid-cols-2">
+              @for (option of question.options; track $index; let optionIndex = $index) {
+<label class="field">
+                <span>Option {{ optionIndex + 1 }}</span>
                 <div class="flex gap-2">
-                  <input class="app-input" [(ngModel)]="question.options[optionIndex]" [ngModelOptions]="{ standalone: true }" placeholder="Choice" />
+                  <input class="app-input" [(ngModel)]="question.options[optionIndex]" [ngModelOptions]="{ standalone: true }" />
                   @if (question.options.length > 2) {
 <button type="button" class="btn-secondary" (click)="removeOption(questionIndex, optionIndex)">Remove</button>
 }
                 </div>
               </label>
 }
-              <select class="app-input" [(ngModel)]="question.correctOption" [ngModelOptions]="{ standalone: true }">
-                @for (option of question.options; track option; let optionIndex = $index) {
-<option [ngValue]="optionIndex">Correct option {{ optionIndex + 1 }}</option>
+              <label class="field">
+                <span>Correct answer</span>
+                <select class="app-input" [(ngModel)]="question.correctOption" [ngModelOptions]="{ standalone: true }">
+                @for (option of question.options; track $index; let optionIndex = $index) {
+<option [ngValue]="optionIndex">Option {{ optionIndex + 1 }}</option>
 }
-              </select>
-              <button type="button" class="btn-secondary" (click)="addOption(questionIndex)">Add Option</button>
+                </select>
+              </label>
+              <button type="button" class="btn-secondary self-end justify-self-start" (click)="addOption(questionIndex)">Add option</button>
             </div>
 }
 
             @if (question.questionType === 'essay') {
-<input class="app-input" [(ngModel)]="question.expectedAnswer" [ngModelOptions]="{ standalone: true }" placeholder="Expected answer / marking note" />
+<label class="field">
+              <span>Expected answer or marking note</span>
+              <input class="app-input" [(ngModel)]="question.expectedAnswer" [ngModelOptions]="{ standalone: true }" />
+            </label>
 }
           </div>
         </article>
 }
 
-        <div class="flex gap-3">
-          <button type="button" class="btn-secondary" (click)="addQuestion()">Add Blank Question</button>
+        <div class="flex flex-wrap justify-between gap-3">
+          <button type="button" class="btn-secondary" (click)="addQuestion()">Add blank question</button>
+          <button type="submit" form="quiz-form" class="btn-primary" [disabled]="form.invalid || loading">Publish quiz</button>
         </div>
       </div>
     </section>

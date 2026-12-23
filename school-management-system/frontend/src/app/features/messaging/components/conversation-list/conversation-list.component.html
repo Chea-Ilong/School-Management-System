@@ -1,45 +1,26 @@
-<div class="h-full flex flex-col pt-4">
-  <div class="px-4 mb-4">
-    <h2 class="text-lg font-semibold text-gray-800">Messages</h2>
-  </div>
-  <div class="flex-1 overflow-y-auto">
-    <ul class="divide-y divide-gray-200">
-      @for (convo of conversations; track convo) {
-<li
-          (click)="onSelectUser(convo.user)"
-          (keydown.enter)="onSelectUser(convo.user)"
-          (keydown.space)="onSelectUser(convo.user); $event.preventDefault()"
-          tabindex="0"
-          role="button"
-          [ngClass]="{'bg-brand-primary/10': convo.user.id === activeUserId}"
-          class="px-4 py-3 hover:bg-brand-surface cursor-pointer transition-colors duration-150">
-        <div class="flex items-center space-x-3">
-          <div class="flex-shrink-0">
-            <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary">
-              <span class="text-sm font-medium leading-none text-white">
-                {{ initials(convo.user.full_name) }}
-              </span>
-            </span>
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-medium text-gray-900 truncate">
-              {{ convo.user.full_name }}
-            </p>
-            <p class="text-sm text-gray-500 truncate" [class.font-semibold]="!convo.lastMessage.is_read && convo.lastMessage.receiver_id === currentUser?.id">
-              {{ convo.lastMessage.message_body }}
-            </p>
-          </div>
-          <div class="flex-shrink-0 whitespace-nowrap text-xs text-gray-400">
-            {{ convo.lastMessage.created_at | date:'shortTime' }}
-          </div>
-        </div>
-      </li>
-}
-      @if (conversations.length === 0) {
-<li class="p-4 text-center text-sm text-gray-500">
-        No conversations found
-      </li>
-}
-    </ul>
-  </div>
-</div>
+<ul class="p-2">
+  @for (convo of conversations; track convo.user.id) {
+  <li>
+    <button
+      type="button"
+      class="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-raised"
+      [class.bg-raised]="convo.user.id === activeUserId"
+      (click)="onSelectUser(convo.user)"
+    >
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised font-medium text-soft">{{ initials(convo.user.full_name) }}</span>
+      <span class="min-w-0 flex-1">
+        <span class="flex items-baseline justify-between gap-2">
+          <span class="truncate font-medium">{{ convo.user.full_name }}</span>
+          <span class="shrink-0 text-xs text-mute">{{ convo.lastMessage.created_at | date: 'MMM d' }}</span>
+        </span>
+        <span
+          class="block truncate"
+          [ngClass]="!convo.lastMessage.is_read && convo.lastMessage.receiver_id === currentUser?.id ? 'font-semibold text-ink' : 'text-mute'"
+        >{{ convo.lastMessage.message_body }}</span>
+      </span>
+    </button>
+  </li>
+  } @empty {
+  <li class="p-6 text-center text-mute">No conversations yet</li>
+  }
+</ul>

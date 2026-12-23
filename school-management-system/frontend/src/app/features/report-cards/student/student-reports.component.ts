@@ -15,21 +15,27 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <h2 class="page-title">My Reports</h2>
-    <p class="page-subtitle">Review your published report cards and long-term transcript records.</p>
+    <h2 class="page-title">My reports</h2>
+    <p class="page-subtitle">Review your published report cards and long-term transcript records</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
 
+    @if (loaded && !cards.length) {
+<section class="app-card page-state">
+      <p class="page-state-title">No report cards published yet</p>
+    </section>
+}
+
     @if (cards.length) {
-<section class="app-card mt-4 grid gap-4">
+<section class="mt-4 grid gap-4">
       @for (card of cards; track card) {
-<article class="rounded-3xl border border-black/10 p-4">
-        <h3 class="font-semibold">{{ className(card.class_id) }} · {{ card.term_label }} {{ card.academic_year }}</h3>
+<article class="app-card">
+        <h3 class="section-title">{{ className(card.class_id) }} · {{ card.term_label }} {{ card.academic_year }}</h3>
         <p class="page-toolbar-meta mt-1">Average {{ card.overall_average | number:'1.0-2' }} · Attendance {{ card.attendance_rate ?? 0 | number:'1.0-2' }}%</p>
         <div class="mt-3 grid gap-2">
           @for (entry of card.entries; track entry) {
-<div class="rounded-2xl bg-black/5 px-4 py-3">
+<div class="app-well">
             <div class="font-medium">{{ subjectName(entry.class_subject_id) }}</div>
             <div class="page-toolbar-meta">Overall {{ entry.overall_score | number:'1.0-2' }} · Grade {{ entry.letter_grade }}</div>
           </div>
@@ -54,6 +60,7 @@ export class StudentReportsComponent implements OnInit {
   subjects: SubjectRow[] = [];
   cards: ReportCardSummaryRow[] = [];
   error = '';
+  loaded = false;
 
   async ngOnInit(): Promise<void> {
     await this.load();
@@ -73,6 +80,7 @@ export class StudentReportsComponent implements OnInit {
       this.classSubjects = classSubjects;
       this.subjects = subjects;
       this.cards = cards;
+      this.loaded = true;
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to load reports';
     }

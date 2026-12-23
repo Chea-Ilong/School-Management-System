@@ -14,8 +14,8 @@ import { ToastService } from '../../../core/services/toast.service';
   standalone: true,
   imports: [FormsModule, ReactiveFormsModule, LoadingSkeletonComponent],
   template: `
-    <h2 class="page-title">Manage Teachers</h2>
-    <p class="page-subtitle">Create teacher profiles by linking existing users with the teacher role.</p>
+    <h2 class="page-title">Manage teachers</h2>
+    <p class="page-subtitle">Create teacher profiles by linking existing users with the teacher role</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
@@ -23,32 +23,40 @@ import { ToastService } from '../../../core/services/toast.service';
       <p class="page-success">{{ success }}</p>
     }
     <div class="page-toolbar">
-      <p class="page-toolbar-meta">{{ teachers.length }} teacher profiles configured</p>
+      <p class="page-toolbar-meta">{{ total }} teacher profiles</p>
       <p class="page-toolbar-meta">{{ teacherUsers.length }} eligible teacher users available to link</p>
     </div>
-    <section class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <input class="app-input" placeholder="Search teacher code" [(ngModel)]="searchTerm" (input)="applySearch()" />
-      <select class="app-input" [(ngModel)]="limit" (change)="load(1)">
-        <option [ngValue]="10">10 / page</option>
-        <option [ngValue]="20">20 / page</option>
-        <option [ngValue]="50">50 / page</option>
-      </select>
-      <div class="md:col-span-2">
-        <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
-      </div>
-    </section>
 
-    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-3 md:grid-cols-4">
-      <select formControlName="user_id" class="app-input">
-        <option value="">Select user</option>
-        @for (u of teacherUsers; track u.id) {
-          <option [value]="u.id">{{ u.full_name }} ({{ u.email }})</option>
-        }
-      </select>
-      <input formControlName="teacher_code" placeholder="Teacher code" class="app-input" />
-      <input formControlName="specialization" placeholder="Specialization" class="app-input" />
-      <button class="btn-primary" [disabled]="form.invalid || loading">Add Teacher</button>
+    <form [formGroup]="form" (ngSubmit)="add()" class="app-card mt-4 grid gap-4 md:grid-cols-4">
+      <label class="field">
+        <span>User account</span>
+        <select formControlName="user_id" class="app-input">
+          <option value="">Choose a user account</option>
+          @for (u of teacherUsers; track u.id) {
+            <option [value]="u.id">{{ u.full_name }} ({{ u.email }})</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>Teacher code</span>
+        <input formControlName="teacher_code" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Specialization</span>
+        <input formControlName="specialization" class="app-input" />
+      </label>
+      <button class="btn-primary" [disabled]="form.invalid || loading">Add teacher</button>
     </form>
+
+    <section class="list-toolbar">
+      <input class="app-input" placeholder="Search teacher code" aria-label="Search teacher code" [(ngModel)]="searchTerm" (input)="applySearch()" />
+      <select class="app-input" aria-label="Rows per page" [(ngModel)]="limit" (change)="load(1)">
+        <option [ngValue]="10">10 per page</option>
+        <option [ngValue]="20">20 per page</option>
+        <option [ngValue]="50">50 per page</option>
+      </select>
+      <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
+    </section>
 
     @if (loading && !teachers.length) {
       <app-loading-skeleton [rows]="6"></app-loading-skeleton>
@@ -57,10 +65,10 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (filteredTeachers.length) {
     <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Code</th><th>User</th><th>Specialization</th><th></th></tr></thead>
+        <thead><tr><th>Code</th><th>User</th><th>Specialization</th><th></th></tr></thead>
         <tbody>
           @for (t of filteredTeachers; track t.id) {
-            <tr class="border-t"><td class="py-2">{{ t.teacher_code }}</td><td>{{ userLabel(t.user_id) }}</td><td>{{ t.specialization || '-' }}</td><td><button class="btn-link-danger" (click)="remove(t.id)">Delete</button></td></tr>
+            <tr><td>{{ t.teacher_code }}</td><td>{{ userLabel(t.user_id) }}</td><td>{{ t.specialization || '-' }}</td><td><button class="btn-link-danger" (click)="remove(t.id)">Delete</button></td></tr>
           }
         </tbody>
       </table>
@@ -78,7 +86,7 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (!loading && !error && !filteredTeachers.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No teacher profiles yet</p>
-      <p class="page-state-text">Link a user with the teacher role to create the first teacher profile.</p>
+      <p class="page-state-text">Link a user with the teacher role to create the first teacher profile</p>
     </section>
     }
   `

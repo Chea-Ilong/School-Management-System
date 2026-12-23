@@ -1,105 +1,50 @@
 <div class="relative">
-  <!-- Bell Button -->
   <button
+    type="button"
+    class="icon-button"
+    [attr.aria-label]="unreadCount ? 'Notifications, ' + unreadCount + ' unread' : 'Notifications'"
+    [attr.aria-expanded]="isDropdownOpen"
     (click)="toggleDropdown()"
-    class="relative p-2 text-gray-400 hover:text-gray-500 rounded-full hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-brand-primary transition-colors"
-    aria-label="View notifications">
-
-    <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-    </svg>
-
-    <!-- Unread Badge -->
+  >
+    <app-icon name="bell"></app-icon>
     @if (unreadCount > 0) {
-<span
-          class="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-red-600 rounded-full">
-      {{unreadCount > 99 ? '99+' : unreadCount}}
-    </span>
-}
+      <span class="absolute right-0 top-0 min-w-4 rounded-full bg-accent px-1 text-center text-[11px] font-semibold leading-4 text-white">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+    }
   </button>
 
-  <!-- Dropdown Menu -->
   @if (isDropdownOpen) {
-<div
-       class="absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg overflow-hidden z-50 border border-gray-200 divide-y divide-gray-100 transform origin-top-right transition-all">
-
-    <div class="px-4 py-3 bg-brand-surface flex justify-between items-center">
-      <div>
-        <h3 class="text-sm font-semibold text-gray-900">Notifications</h3>
-        <span class="text-xs text-gray-500">{{unreadCount}} unread</span>
-      </div>
+  <section class="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border bg-card shadow-[var(--shadow-float)] max-sm:fixed max-sm:right-4" aria-label="Notifications">
+    <div class="flex items-center justify-between border-b px-4 py-3">
+      <h3 class="font-semibold">Notifications</h3>
       @if (unreadCount > 0) {
-<button (click)="markAllAsRead()" class="text-xs text-brand-primary hover:text-brand-primary font-medium">
-        Mark all read
-      </button>
-}
+        <button type="button" class="btn-link" (click)="markAllAsRead()">Mark all read</button>
+      }
     </div>
 
-    <!-- Notifications List -->
-    <div class="max-h-96 overflow-y-auto bg-white">
-      @if (notifications.length === 0) {
-<div class="px-4 py-6 text-center text-gray-500 text-sm">
-        No new notifications
-      </div>
-}
-
-      @for (notification of notifications; track notification) {
-<div
-           (click)="markAsRead(notification.id)"
-           (keydown.enter)="markAsRead(notification.id)"
-           (keydown.space)="markAsRead(notification.id); $event.preventDefault()"
-         tabindex="0"
-         role="button"
-         [ngClass]="{'bg-brand-primary/10': !(notification.is_read || notification.read_at), 'bg-white hover:bg-brand-surface': (notification.is_read || notification.read_at)}"
-           class="px-4 py-3 border-b border-gray-100 cursor-pointer block transition-colors duration-150 ease-in-out">
-
-        <div class="flex items-start">
-          <div class="flex-shrink-0 pt-0.5">
-            <div class="h-8 w-8 rounded-full flex items-center justify-center"
-                 [ngClass]="!(notification.is_read || notification.read_at) ? 'bg-brand-primary/10 text-brand-primary' : 'bg-gray-100 text-gray-500'">
-              🔔
-            </div>
-          </div>
-
-          <div class="ml-3 w-0 flex-1">
-            @if (notification.link) {
-<a [routerLink]="notification.link" (click)="closeDropdown()" class="text-sm font-medium text-gray-900 line-clamp-1 hover:text-brand-primary hover:underline" [ngClass]="{'font-bold': !(notification.is_read || notification.read_at)}">
-              {{notification.title}}
-            </a>
-}
-@else {
-
-              <p class="text-sm font-medium text-gray-900 line-clamp-1" [ngClass]="{'font-bold': !(notification.is_read || notification.read_at)}">
-                {{notification.title}}
-              </p>
-
-}
-
-            <p class="mt-1 text-sm text-gray-500 line-clamp-2">
-              {{notification.message}}
-            </p>
-            <p class="mt-1 text-xs text-gray-400">
-              {{formatDate(notification.created_at)}}
-            </p>
-          </div>
-
-          <!-- Unread Dot Indicator -->
-          @if (!(notification.is_read || notification.read_at)) {
-<div class="flex-shrink-0 self-center ml-2">
-            <div class="h-2 w-2 bg-brand-primary rounded-full"></div>
-          </div>
-}
+    <ul class="max-h-96 overflow-y-auto">
+      @for (notification of notifications; track notification.id) {
+      <li
+        class="cursor-pointer border-t px-4 py-3 transition-colors first:border-t-0 hover:bg-raised"
+        tabindex="0"
+        role="button"
+        (click)="markAsRead(notification.id)"
+        (keydown.enter)="markAsRead(notification.id)"
+        (keydown.space)="markAsRead(notification.id); $event.preventDefault()"
+      >
+        <div class="flex items-baseline justify-between gap-3">
+          @if (notification.link) {
+            <a [routerLink]="notification.link" (click)="closeDropdown()" class="truncate hover:underline" [ngClass]="(notification.is_read || notification.read_at) ? 'text-soft' : 'font-semibold'">{{ notification.title }}</a>
+          } @else {
+            <p class="truncate" [ngClass]="(notification.is_read || notification.read_at) ? 'text-soft' : 'font-semibold'">{{ notification.title }}</p>
+          }
+          <span class="shrink-0 text-xs text-mute">{{ formatDate(notification.created_at) }}</span>
         </div>
-      </div>
-}
-    </div>
-
-    <!-- Footer -->
-    <div class="p-2 border-t border-gray-100 bg-brand-surface text-center">
-      <a routerLink="/notifications" class="text-xs font-medium text-brand-primary hover:text-brand-primary" (click)="closeDropdown()">
-        View all notifications
-      </a>
-    </div>
-  </div>
-}
+        <p class="mt-1 line-clamp-2 text-mute">{{ notification.message }}</p>
+      </li>
+      } @empty {
+      <li class="px-4 py-8 text-center text-mute">No notifications yet</li>
+      }
+    </ul>
+  </section>
+  }
 </div>

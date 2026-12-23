@@ -11,41 +11,50 @@ import { QuizAttemptAnswerRow, QuizAttemptRow, QuizQuestionRow, QuizReviewPayloa
 <section class="app-card mt-4">
       <div class="flex items-center justify-between gap-3">
         <div>
-          <h3 class="font-semibold">Review {{ quiz.title }}</h3>
+          <h3 class="section-title">Review {{ quiz.title }}</h3>
           <p class="page-toolbar-meta">{{ studentCode }} · Attempt {{ attempt.attempt_number }}</p>
         </div>
-        <div class="page-toolbar-meta">Status {{ attempt.status.replace('_', ' ') }}</div>
+        <span class="status" [attr.data-status]="attempt.status">{{ attempt.status.replace('_', ' ') }}</span>
       </div>
 
       @for (question of quiz.questions; track question; let questionIndex = $index) {
-<article class="mt-4 rounded-3xl border border-black/10 p-4">
+<article class="mt-4 app-panel">
         <h4 class="font-medium">{{ questionIndex + 1 }}. {{ question.prompt }}</h4>
-        <p class="page-toolbar-meta mt-1">{{ question.points }} point(s) · {{ question.question_type.replace('_', ' ') }}</p>
+        <p class="page-toolbar-meta mt-1">{{ question.points }} points · {{ question.question_type.replace('_', ' ') }}</p>
         <div class="mt-3">
           @if (question.question_type === 'multiple_choice') {
 
             <p>Answer: {{ mcqAnswerLabel(question) }}</p>
             <p class="page-toolbar-meta mt-1">Auto score {{ answerFor(question.id)?.auto_score || 0 }}</p>
-          
+
 }
 @else {
 
             <p class="page-toolbar-meta">Student response</p>
-            <p class="mt-2">{{ answerFor(question.id)?.response_text || 'No response submitted.' }}</p>
+            <p class="mt-2">{{ answerFor(question.id)?.response_text || 'No response submitted' }}</p>
             <div class="mt-3 grid gap-3 md:grid-cols-2">
-              <input type="number" min="0" [max]="question.points" class="app-input" [(ngModel)]="scores[question.id]" [ngModelOptions]="{ standalone: true }" placeholder="Manual score" />
-              <input class="app-input" [(ngModel)]="comments[question.id]" [ngModelOptions]="{ standalone: true }" placeholder="Review comment" />
+              <label class="field">
+                <span>Score</span>
+                <input type="number" min="0" [max]="question.points" class="app-input" [(ngModel)]="scores[question.id]" [ngModelOptions]="{ standalone: true }" />
+              </label>
+              <label class="field">
+                <span>Comment</span>
+                <input class="app-input" [(ngModel)]="comments[question.id]" [ngModelOptions]="{ standalone: true }" />
+              </label>
             </div>
-          
+
 }
-          
+
         </div>
       </article>
 }
 
-      <div class="mt-4 flex gap-3">
-        <input class="app-input" [(ngModel)]="feedback" [ngModelOptions]="{ standalone: true }" placeholder="Overall feedback" />
-        <button type="button" class="btn-primary" (click)="submit()">Save Review</button>
+      <div class="mt-4 flex items-end gap-3">
+        <label class="field flex-1">
+          <span>Overall feedback</span>
+          <input class="app-input" [(ngModel)]="feedback" [ngModelOptions]="{ standalone: true }" />
+        </label>
+        <button type="button" class="btn-primary" (click)="submit()">Save review</button>
       </div>
     </section>
   `

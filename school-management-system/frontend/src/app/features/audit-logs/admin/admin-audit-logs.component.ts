@@ -10,41 +10,54 @@ import { AuditLogRow } from '../data/audit-logs.types';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <h2 class="page-title">Audit Logs</h2>
-    <p class="page-subtitle">Review tracked mutations and security-sensitive actions.</p>
+    <h2 class="page-title">Audit logs</h2>
+    <p class="page-subtitle">See who changed what, and when</p>
     @if (error) {
       <p class="page-error">{{ error }}</p>
     }
 
-    <section class="app-card mt-4 grid gap-3 md:grid-cols-7">
-      <select class="app-input" [(ngModel)]="filters.actor_role">
-        <option value="">All Roles</option>
-        <option value="admin">Admin</option>
-        <option value="teacher">Teacher</option>
-        <option value="student">Student</option>
-        <option value="parent">Parent</option>
-      </select>
-
-      <select class="app-input" [(ngModel)]="filters.action">
-        <option value="">All Actions</option>
-        <option value="POST">POST</option>
-        <option value="PUT">PUT</option>
-        <option value="PATCH">PATCH</option>
-        <option value="DELETE">DELETE</option>
-      </select>
-
-      <input class="app-input" [(ngModel)]="filters.resource" placeholder="Resource (e.g. users)" />
-
-      <select class="app-input" [(ngModel)]="filters.success">
-        <option value="">All Results</option>
-        <option value="true">Success</option>
-        <option value="false">Failed</option>
-      </select>
-
-      <input class="app-input" type="date" [(ngModel)]="filters.start_date" />
-      <input class="app-input" type="date" [(ngModel)]="filters.end_date" />
-
-      <div class="flex gap-2">
+    <section class="app-card mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <label class="field">
+        <span>Role</span>
+        <select class="app-input" [(ngModel)]="filters.actor_role">
+          <option value="">All roles</option>
+          <option value="admin">Admin</option>
+          <option value="teacher">Teacher</option>
+          <option value="student">Student</option>
+          <option value="parent">Parent</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Action</span>
+        <select class="app-input" [(ngModel)]="filters.action">
+          <option value="">All actions</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Resource</span>
+        <input class="app-input" [(ngModel)]="filters.resource" placeholder="Resource (e.g. users)" />
+      </label>
+      <label class="field">
+        <span>Result</span>
+        <select class="app-input" [(ngModel)]="filters.success">
+          <option value="">All results</option>
+          <option value="true">Success</option>
+          <option value="false">Failed</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>From</span>
+        <input class="app-input" type="date" [(ngModel)]="filters.start_date" />
+      </label>
+      <label class="field">
+        <span>To</span>
+        <input class="app-input" type="date" [(ngModel)]="filters.end_date" />
+      </label>
+      <div class="flex items-end gap-2">
         <button class="btn-primary" (click)="applyFilters()">Filter</button>
         <button class="btn-secondary" (click)="resetFilters()">Reset</button>
       </div>
@@ -53,7 +66,7 @@ import { AuditLogRow } from '../data/audit-logs.types';
     @if (loading) {
       <section class="app-card page-state mt-4">
         <p class="page-state-title">Loading audit logs</p>
-        <p class="page-state-text">Fetching latest activity records.</p>
+        <p class="page-state-text">Fetching latest activity records</p>
       </section>
     }
 
@@ -73,11 +86,11 @@ import { AuditLogRow } from '../data/audit-logs.types';
           <tbody>
             @for (row of rows; track row.id) {
               <tr>
-                <td>{{ row.created_at | date: 'medium' }}</td>
-                <td>{{ row.actor_role || 'system' }}</td>
+                <td>{{ row.created_at | date: 'MMM d, y, h:mm a' }}</td>
+                <td class="capitalize">{{ row.actor_role || 'system' }}</td>
                 <td>{{ row.action }}</td>
                 <td>{{ row.resource }}</td>
-                <td>{{ row.status_code }} · {{ row.success ? 'ok' : 'error' }}</td>
+                <td><span class="status" [attr.data-status]="row.success ? 'completed' : 'failed'">{{ row.success ? 'ok' : 'error' }}</span><span class="ml-2 text-mute">{{ row.status_code }}</span></td>
                 <td>{{ row.path }}</td>
               </tr>
             }
@@ -98,7 +111,7 @@ import { AuditLogRow } from '../data/audit-logs.types';
     @if (!loading && !rows.length) {
       <section class="app-card page-state mt-4">
         <p class="page-state-title">No audit logs found</p>
-        <p class="page-state-text">Try changing filters or trigger activity in the system.</p>
+        <p class="page-state-text">Try changing filters or trigger activity in the system</p>
       </section>
     }
   `

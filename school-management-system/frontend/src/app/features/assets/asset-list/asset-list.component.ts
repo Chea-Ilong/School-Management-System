@@ -3,16 +3,23 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AssetService } from '../data/asset.service';
 import { Asset } from '../data/asset.model';
+import { ToastService } from '../../../core/services/toast.service';
+import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
+import { UsersApi } from '../../users/data/users.api';
+import { UserRow } from '../../users/data/users.types';
 
 @Component({
   selector: 'app-asset-list',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LoadingSkeletonComponent],
+  host: { '(document:keydown.escape)': 'closeAssignModal()' },
   templateUrl: './asset-list.component.html',
   styleUrl: './asset-list.component.css'
 })
 export class AssetListComponent implements OnInit {
   private assetService = inject(AssetService);
+  private readonly usersApi = inject(UsersApi);
+  private readonly toast = inject(ToastService);
 
   assets: Asset[] = [];
   loading = false;
@@ -21,9 +28,14 @@ export class AssetListComponent implements OnInit {
   showAssignModal = false;
   selectedAsset: Asset | null = null;
   assignToId = '';
+  users: UserRow[] = [];
 
   ngOnInit(): void {
     this.loadAssets();
+    this.usersApi.list().then(
+      (users) => (this.users = users),
+      () => this.toast.error('Failed to load the people you can assign to')
+    );
   }
 
   loadAssets(): void {
@@ -57,11 +69,12 @@ export class AssetListComponent implements OnInit {
 
     this.assetService.assignAsset(this.selectedAsset.id, { user_id: this.assignToId }).subscribe({
       next: () => {
+        this.toast.success('Asset assigned');
         this.loadAssets();
         this.closeAssignModal();
       },
       error: () => {
-        alert('Failed to assign asset');
+        this.toast.error('Failed to assign the asset');
       }
     });
   }

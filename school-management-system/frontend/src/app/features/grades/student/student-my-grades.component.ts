@@ -11,25 +11,25 @@ import { StudentGradeRow } from '../data/grades.types';
   standalone: true,
   imports: [],
   template: `
-    <h2 class="page-title">My Grades</h2>
-    <p class="page-subtitle">Review marks and feedback published for your work.</p>
+    <h2 class="page-title">My grades</h2>
+    <p class="page-subtitle">Review marks and feedback published for your work</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
     @if (loading) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading grades</p>
-      <p class="page-state-text">Checking assignments and recorded scores.</p>
+      <p class="page-state-text">Checking assignments and recorded scores</p>
     </section>
 }
 
     @if (!loading && grades.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Assignment</th><th>Score</th><th>Feedback</th></tr></thead>
+        <thead><tr><th>Assignment</th><th>Score</th><th>Feedback</th></tr></thead>
         <tbody>
           @for (g of grades; track g) {
-<tr class="border-t"><td class="py-2">{{ assignmentTitle(g.assignment_id) }}</td><td>{{ g.score }}</td><td>{{ g.feedback || '-' }}</td></tr>
+<tr><td>{{ assignmentTitle(g.assignment_id) }}</td><td>{{ g.score }}</td><td>{{ g.feedback || '-' }}</td></tr>
 }
         </tbody>
       </table>
@@ -39,7 +39,7 @@ import { StudentGradeRow } from '../data/grades.types';
     @if (!loading && !error && !grades.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No grades yet</p>
-      <p class="page-state-text">Published grades and feedback will show up here.</p>
+      <p class="page-state-text">Published grades and feedback will show up here</p>
     </section>
 }
   `

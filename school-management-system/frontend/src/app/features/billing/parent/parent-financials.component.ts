@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms";
 import { InvoiceService, PaymentService } from "../data";
 import { Invoice } from "../data/invoice";
 import { Payment } from "../data/payment";
+import { ToastService } from "../../../core/services/toast.service";
 
 @Component({
   selector: "app-parent-financials",
@@ -14,8 +15,10 @@ import { Payment } from "../data/payment";
 export class ParentFinancialsComponent implements OnInit {
   invoiceService = inject(InvoiceService);
   paymentService = inject(PaymentService);
+  private readonly toast = inject(ToastService);
 
   activeTab: "invoices" | "payments" = "invoices";
+  error = "";
   
   invoices: Invoice[] = [];
   payments: Payment[] = [];
@@ -32,6 +35,7 @@ export class ParentFinancialsComponent implements OnInit {
   }
 
   loadData(append = false) {
+    this.error = "";
     if (this.activeTab === "invoices") {
       if (!append) {
         this.invoicePage = 1;
@@ -44,7 +48,7 @@ export class ParentFinancialsComponent implements OnInit {
           this.invoices = append ? [...this.invoices, ...data] : data;
           this.hasMoreInvoices = data.length === this.limit;
         },
-        error: (err) => console.error("Error fetching invoices", err)
+        error: () => (this.error = "Failed to load invoices")
       });
     } else {
       if (!append) {
@@ -58,7 +62,7 @@ export class ParentFinancialsComponent implements OnInit {
           this.payments = append ? [...this.payments, ...data] : data;
           this.hasMorePayments = data.length === this.limit;
         },
-        error: (err) => console.error("Error fetching payments", err)
+        error: () => (this.error = "Failed to load payments")
       });
     }
   }
@@ -108,12 +112,13 @@ export class ParentFinancialsComponent implements OnInit {
       .subscribe({
         next: () => {
           this.payingInvoiceId = null;
+          this.toast.success('Payment sent, awaiting confirmation');
           this.activeTab = 'payments';
           this.loadData();
         },
-        error: (error) => {
+        error: () => {
           this.payingInvoiceId = null;
-          console.error('Mock payment failed', error);
+          this.toast.error('The payment did not go through');
         }
       });
   }

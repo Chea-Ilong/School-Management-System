@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 
 import { Component, Input, OnInit, inject } from '@angular/core';
 import { CurrentUserApi } from '../../../core/services/current-user.api';
@@ -24,30 +25,30 @@ type ScheduleAudience = 'teacher' | 'student';
 
 const COPY = {
   teacher: {
-    subtitle: 'Review your weekly teaching schedule and upcoming school events in one place.',
+    subtitle: 'Review your weekly teaching schedule and upcoming school events in one place',
     loadingTitle: 'Loading your schedule',
-    loadingText: 'Collecting assigned class slots and visible events.',
-    emptyDay: 'No scheduled teaching blocks.',
+    loadingText: 'Collecting assigned class slots and visible events',
+    emptyDay: 'No lessons',
     emptyTitle: 'No timetable published yet',
-    emptyText: 'An administrator still needs to publish teaching slots for your assigned classes.'
+    emptyText: 'An administrator still needs to publish teaching slots for your assigned classes'
   },
   student: {
-    subtitle: 'See when your classes run and keep up with deadlines, meetings, and school events.',
+    subtitle: 'See when your classes run and keep up with deadlines, meetings, and school events',
     loadingTitle: 'Loading your calendar',
-    loadingText: 'Checking enrolled classes, weekly slots, and visible events.',
-    emptyDay: 'No lessons scheduled.',
+    loadingText: 'Checking enrolled classes, weekly slots, and visible events',
+    emptyDay: 'No lessons',
     emptyTitle: 'No timetable available yet',
-    emptyText: 'Your weekly class schedule will appear here once an administrator publishes it.'
+    emptyText: 'Your weekly class schedule will appear here once an administrator publishes it'
   }
 } as const;
 
 @Component({
   selector: 'app-schedule',
   standalone: true,
-  imports: [],
+  imports: [DatePipe],
   host: { class: 'block' },
   template: `
-    <h2 class="page-title">Calendar & Timetable</h2>
+    <h2 class="page-title">Calendar & timetable</h2>
     <p class="page-subtitle">{{ copy.subtitle }}</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
@@ -63,21 +64,21 @@ const COPY = {
 <div class="mt-4 grid gap-4 xl:grid-cols-[1.3fr,0.9fr]">
       <section class="app-card">
         <div class="flex items-center justify-between gap-3">
-          <h3 class="font-semibold">Weekly Timetable</h3>
-          <span class="page-toolbar-meta">{{ timetable.length }} lesson blocks</span>
+          <h3 class="section-title">Weekly timetable</h3>
+          <span class="page-toolbar-meta">{{ timetable.length }} lessons</span>
         </div>
 
         @if (timetable.length) {
 <div class="mt-4 grid gap-4 md:grid-cols-2">
           @for (day of dayOptions; track day) {
-<article class="rounded-3xl border border-black/10 p-4">
+<article class="app-panel">
             <h4 class="font-semibold">{{ day.label }}</h4>
             @if (entriesForDay(day.value).length) {
 <ul class="app-list mt-3">
               @for (row of entriesForDay(day.value); track row) {
 <li>
                 <div class="font-medium">{{ timeRange(row.start_time, row.end_time) }}</div>
-                <div class="page-toolbar-meta">{{ classSubjectLabel(row.class_subject_id) }}{{ row.room ? ' • ' + row.room : '' }}{{ row.period_label ? ' • ' + row.period_label : '' }}</div>
+                <div class="page-toolbar-meta">{{ classSubjectLabel(row.class_subject_id) }}{{ row.room ? ' · ' + row.room : '' }}{{ row.period_label ? ' · ' + row.period_label : '' }}</div>
               </li>
 }
             </ul>
@@ -85,9 +86,9 @@ const COPY = {
 @else {
 
               <p class="page-toolbar-meta mt-3">{{ copy.emptyDay }}</p>
-            
+
 }
-            
+
           </article>
 }
         </div>
@@ -98,30 +99,30 @@ const COPY = {
         <p class="page-state-title">{{ copy.emptyTitle }}</p>
         <p class="page-state-text">{{ copy.emptyText }}</p>
       </section>
-    
+
 }
       </section>
 
       <section class="app-card">
         <div class="flex items-center justify-between gap-3">
-          <h3 class="font-semibold">Upcoming Events</h3>
-          <span class="page-toolbar-meta">{{ events.length }} visible</span>
+          <h3 class="section-title">Upcoming events</h3>
+          <span class="page-toolbar-meta">{{ events.length }} events</span>
         </div>
         @if (events.length) {
 <ul class="app-list mt-4">
           @for (event of events; track event) {
 <li>
             <div class="font-medium">{{ event.title }}</div>
-            <div class="page-toolbar-meta">{{ event.event_type }} • {{ event.starts_at }} to {{ event.ends_at }}</div>
-            <div class="page-toolbar-meta">{{ event.location || 'No location' }} • {{ eventScope(event) }}</div>
+            <div class="page-toolbar-meta"><span class="capitalize">{{ event.event_type }}</span> · {{ event.starts_at | date: 'MMM d, h:mm a' }} to {{ event.ends_at | date: 'MMM d, h:mm a' }}</div>
+            <div class="page-toolbar-meta">{{ event.location || 'No location' }} · {{ eventScope(event) }}</div>
           </li>
 }
         </ul>
 }
 @else {
 
-      <p class="page-toolbar-meta mt-4">No calendar events are visible right now.</p>
-    
+      <p class="page-toolbar-meta mt-4">No events coming up</p>
+
 }
       </section>
     </div>
@@ -205,6 +206,6 @@ export class ScheduleComponent implements OnInit {
 
   eventScope(event: VisibleCalendarEventRow): string {
     const className = event.class_id ? this.classes.find((row) => row.id === event.class_id)?.class_name || event.class_id : 'All classes';
-    return `${event.target_role || 'All roles'} • ${className}`;
+    return `${event.target_role ? `${event.target_role}s` : 'Everyone'} · ${className}`;
   }
 }

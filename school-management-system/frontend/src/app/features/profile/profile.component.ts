@@ -13,42 +13,34 @@ interface ProfileUpdateData {
   selector: 'app-profile',
   standalone: true,
   imports: [FormsModule],
-  template: `
-    <h2 class="page-title">Profile & Settings</h2>
-    <p class="page-subtitle mb-6">Manage your account information.</p>
+  template: `    <h2 class="page-title">Profile & settings</h2>
+    <p class="page-subtitle">Your name is shown to other people in the school</p>
 
-    <div class="app-card max-w-lg">
-      <form (ngSubmit)="saveProfile()">
-        @if (error) {
-<p class="page-error mb-4">{{ error }}</p>
-}
-        @if (success) {
-<p class="text-green-600 font-medium mb-4">{{ success }}</p>
-}
-
-        <div class="mb-4">
-          <label class="block text-sm font-medium mb-1 text-gray-700">Role</label>
-          <input type="text" class="app-input w-full bg-gray-100 cursor-not-allowed uppercase" [value]="role" disabled />
-        </div>
-
-        <div class="mb-4">
-          <label class="block text-sm font-medium mb-1 text-gray-700">Email Address</label>
-          <input type="email" class="app-input w-full bg-gray-100 cursor-not-allowed" [value]="email" disabled />
-        </div>
-
-        <div class="mb-6">
-          <label class="block text-sm font-medium mb-1 text-gray-700">Full Name</label>
-          <input type="text" class="app-input w-full" [(ngModel)]="fullName" name="fullName" required />
-        </div>
-
-        <div class="flex justify-end gap-3 mt-6">
-          <button type="button" class="app-btn app-btn-secondary" (click)="resetForm()">Cancel</button>
-          <button type="submit" class="app-btn app-btn-primary" [disabled]="saving">
-            {{ saving ? 'Saving...' : 'Save Changes' }}
-          </button>
-        </div>
-      </form>
-    </div>
+    <form (ngSubmit)="saveProfile()" class="app-card mt-4 grid max-w-lg gap-4">
+      @if (error) {
+        <p class="page-error" role="alert">{{ error }}</p>
+      }
+      @if (success) {
+        <p class="page-success" role="status">{{ success }}</p>
+      }
+      <label class="field">
+        <span>Full name</span>
+        <input type="text" class="app-input" [(ngModel)]="fullName" name="fullName" autocomplete="name" required />
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" class="app-input" [value]="email" disabled />
+      </label>
+      <label class="field">
+        <span>Role</span>
+        <input type="text" class="app-input capitalize" [value]="role" disabled />
+      </label>
+      <p class="muted-text">Your email and role can't be changed here</p>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn-secondary" (click)="resetForm()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="saving">{{ saving ? 'Saving' : 'Save changes' }}</button>
+      </div>
+    </form>
   `
 })
 export class ProfileComponent implements OnInit {

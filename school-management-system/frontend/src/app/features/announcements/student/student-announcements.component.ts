@@ -9,18 +9,22 @@ import { AnnouncementRow } from '../data/announcements.types';
   imports: [],
   template: `
     <h2 class="page-title">Announcements</h2>
-    <p class="page-subtitle">Notices shared with students and campus-wide updates.</p>
+    <p class="page-subtitle">Notices shared with students and campus-wide updates</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
 
     <section class="app-stack mt-4">
       @for (a of announcements; track a) {
-<article class="app-card notice-card">
-        <h3 class="font-semibold">{{ a.title }}</h3>
-        <p class="muted-text mt-1">{{ a.content }}</p>
-        <p class="notice-meta">Target: {{ a.target_role || 'all' }}</p>
+<article class="app-card">
+        <h3 class="section-title">{{ a.title }}</h3>
+        <p class="mt-2 max-w-[72ch]">{{ a.content }}</p>
+        <p class="notice-meta">For <span class="capitalize">{{ a.target_role || 'everyone' }}</span></p>
       </article>
+} @empty {
+@if (loaded) {
+<p class="app-card page-state page-state-title">No announcements yet</p>
+}
 }
     </section>
   `
@@ -30,10 +34,12 @@ export class StudentAnnouncementsComponent implements OnInit {
 
   announcements: AnnouncementRow[] = [];
   error = '';
+  loaded = false;
 
   async ngOnInit(): Promise<void> {
     try {
       const all = await this.announcementsApi.list();
+      this.loaded = true;
       this.announcements = all.filter((a) => a.target_role === null || a.target_role === 'student');
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to load announcements';

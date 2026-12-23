@@ -4,6 +4,9 @@ import { FormsModule } from "@angular/forms";
 import { InvoiceService, PaymentService } from "../data";
 import { Invoice } from "../data/invoice";
 import { Payment } from "../data/payment";
+import { ToastService } from "../../../core/services/toast.service";
+import { UsersApi } from "../../users/data/users.api";
+import { UserRow } from "../../users/data/users.types";
 
 @Component({
   selector: "app-admin-financials",
@@ -14,8 +17,11 @@ import { Payment } from "../data/payment";
 export class AdminFinancialsComponent implements OnInit {
   invoiceService = inject(InvoiceService);
   paymentService = inject(PaymentService);
+  private readonly toast = inject(ToastService);
+  private readonly usersApi = inject(UsersApi);
 
   activeTab: "invoices" | "payments" = "invoices";
+  error = "";
   
   invoices: Invoice[] = [];
   payments: Payment[] = [];
@@ -37,12 +43,29 @@ export class AdminFinancialsComponent implements OnInit {
   };
 
   isCreatingInvoice = false;
+  billableUsers: UserRow[] = [];
 
   ngOnInit() {
     this.loadData();
+    void this.loadBillableUsers();
+  }
+
+  get canCreateInvoice(): boolean {
+    const { user_id, title, amount, due_date } = this.newInvoice;
+    return Boolean(user_id && title && amount && due_date);
+  }
+
+  private async loadBillableUsers(): Promise<void> {
+    try {
+      const users = await this.usersApi.list();
+      this.billableUsers = users.filter((user) => user.role === "student" || user.role === "parent");
+    } catch {
+      this.toast.error("Failed to load the people you can invoice");
+    }
   }
 
   loadData(append = false) {
+    this.error = "";
     if (this.activeTab === "invoices") {
       if (!append) {
         this.invoicePage = 1;
@@ -54,7 +77,7 @@ export class AdminFinancialsComponent implements OnInit {
           this.invoices = append ? [...this.invoices, ...data] : data;
           this.hasMoreInvoices = data.length === this.limit;
         },
-        error: (err) => console.error("Error fetching invoices", err)
+        error: () => (this.error = "Failed to load invoices")
       });
     } else {
       if (!append) {
@@ -67,7 +90,7 @@ export class AdminFinancialsComponent implements OnInit {
           this.payments = append ? [...this.payments, ...data] : data;
           this.hasMorePayments = data.length === this.limit;
         },
-        error: (err) => console.error("Error fetching payments", err)
+        error: () => (this.error = "Failed to load payments")
       });
     }
   }
@@ -88,7 +111,7 @@ export class AdminFinancialsComponent implements OnInit {
   }
 
   createInvoice() {
-    if (!this.newInvoice.user_id || !this.newInvoice.title || !this.newInvoice.amount || !this.newInvoice.due_date) {
+    if (!this.canCreateInvoice) {
       return;
     }
 
@@ -104,11 +127,12 @@ export class AdminFinancialsComponent implements OnInit {
           description: '',
           status: 'pending'
         };
+        this.toast.success('Invoice created');
         this.switchTab('invoices');
       },
-      error: (error) => {
+      error: () => {
         this.isCreatingInvoice = false;
-        console.error('Error creating invoice', error);
+        this.toast.error('Failed to create the invoice');
       }
     });
   }

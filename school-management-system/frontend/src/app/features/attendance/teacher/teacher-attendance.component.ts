@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,39 +13,51 @@ import { StudentSummaryRow } from '../../students/data/students.types';
 @Component({
   selector: 'app-teacher-attendance',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [DatePipe, ReactiveFormsModule],
   template: `
     <h2 class="page-title">Attendance</h2>
-    <p class="page-subtitle">Record attendance and keep a clean daily register.</p>
+    <p class="page-subtitle">Record attendance for one student at a time</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
     @if (loading && !attendance.length) {
 <section class="app-card page-state">
       <p class="page-state-title">Loading attendance workspace</p>
-      <p class="page-state-text">Checking your assigned classes, students, and attendance history.</p>
+      <p class="page-state-text">Checking your assigned classes, students, and attendance history</p>
     </section>
 }
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
-      <select formControlName="student_id" class="app-input"><option value="">Student</option>@for (s of students; track s) {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-4 md:grid-cols-5">
+      <label class="field">
+        <span>Student</span>
+        <select formControlName="student_id" class="app-input"><option value="">Choose a student</option>@for (s of students; track s) {
 <option [value]="s.id">{{ s.student_code }}</option>
 }</select>
-      <select formControlName="class_id" class="app-input"><option value="">Class</option>@for (c of classes; track c) {
+      </label>
+      <label class="field">
+        <span>Class</span>
+        <select formControlName="class_id" class="app-input"><option value="">Choose a class</option>@for (c of classes; track c) {
 <option [value]="c.id">{{ c.class_name }}</option>
 }</select>
-      <input type="date" formControlName="date" class="app-input" />
-      <select formControlName="status" class="app-input"><option value="present">present</option><option value="absent">absent</option><option value="late">late</option></select>
+      </label>
+      <label class="field">
+        <span>Date</span>
+        <input type="date" formControlName="date" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Status</span>
+        <select formControlName="status" class="app-input"><option value="present">Present</option><option value="absent">Absent</option><option value="late">Late</option></select>
+      </label>
       <button class="btn-primary" [disabled]="form.invalid || loading">Mark</button>
     </form>
 
     @if (attendance.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
+        <thead><tr><th>Date</th><th>Student</th><th>Class</th><th>Status</th></tr></thead>
         <tbody>
           @for (a of attendance; track a) {
-<tr class="border-t"><td class="py-2">{{ a.date }}</td><td>{{ studentCode(a.student_id) }}</td><td>{{ className(a.class_id) }}</td><td><span class="status-pill">{{ a.status }}</span></td></tr>
+<tr><td>{{ a.date | date: 'MMM d, y' }}</td><td>{{ studentCode(a.student_id) }}</td><td>{{ className(a.class_id) }}</td><td><span class="status" [attr.data-status]="a.status">{{ a.status }}</span></td></tr>
 }
         </tbody>
       </table>
@@ -54,7 +67,7 @@ import { StudentSummaryRow } from '../../students/data/students.types';
     @if (!loading && !error && !attendance.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No attendance entries yet</p>
-      <p class="page-state-text">Use the form above to record the first attendance entry for one of your classes.</p>
+      <p class="page-state-text">Use the form above to record the first attendance entry for one of your classes</p>
     </section>
 }
   `

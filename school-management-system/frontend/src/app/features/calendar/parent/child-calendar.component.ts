@@ -10,8 +10,8 @@ import { ChildRecordsPage } from '../../parents/components/child-records-page';
   standalone: true,
   imports: [CommonModule, ChildPickerComponent],
   template: `
-    <h2 class="page-title">Child Calendar Events</h2>
-    <p class="page-subtitle mb-4">View academic and school calendar events.</p>
+    <h2 class="page-title">Child calendar events</h2>
+    <p class="page-subtitle">View academic and school calendar events</p>
 
     <app-child-picker [students]="students" [selectedId]="selectedStudentId" (selectedIdChange)="selectStudent($event)" />
 
@@ -21,24 +21,24 @@ import { ChildRecordsPage } from '../../parents/components/child-records-page';
 
     @if (loading) {
 <section class="app-card page-state">
-      <p class="page-state-text">Loading...</p>
+      <p class="page-state-text">Loading</p>
     </section>
 }
 
     @if (!loading && records.length) {
 <section class="app-card app-table-wrap">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500 text-sm"><th>Event</th><th>Type</th><th>Starts</th><th>Ends</th></tr></thead>
+        <thead><tr><th>Event</th><th>Type</th><th>Starts</th><th>Ends</th></tr></thead>
         <tbody>
           @for (item of records; track item) {
-<tr class="border-t">
-            <td class="py-2">
+<tr>
+            <td>
               <div class="font-medium">{{ item.title }}</div>
-              <div class="text-xs text-gray-500">{{ item.description }}</div>
+              <div class="text-mute">{{ item.description }}</div>
             </td>
-            <td><span class="status-pill text-xs capitalize">{{ item.event_type }}</span></td>
-            <td class="text-sm whitespace-nowrap">{{ item.starts_at | date:'medium' }}</td>
-            <td class="text-sm whitespace-nowrap">{{ item.ends_at | date:'medium' }}</td>
+            <td><span class="capitalize">{{ item.event_type }}</span></td>
+            <td class="whitespace-nowrap">{{ item.starts_at | date: 'MMM d, y, h:mm a' }}</td>
+            <td class="whitespace-nowrap">{{ item.ends_at | date: 'MMM d, y, h:mm a' }}</td>
           </tr>
 }
         </tbody>

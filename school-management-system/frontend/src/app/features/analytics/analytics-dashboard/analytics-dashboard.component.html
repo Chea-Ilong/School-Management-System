@@ -1,122 +1,125 @@
-<h2 class="page-title">Analytics Dashboard</h2>
-<p class="page-subtitle">Track trends with date range and class/subject filters.</p>
+<h2 class="page-title">Analytics</h2>
+<p class="page-subtitle">Attendance, coursework and revenue for the dates and classes you choose</p>
 
-<section class="app-card mt-4">
-  <div class="grid gap-3 md:grid-cols-5">
+@if (error) {
+  <p class="page-error" role="alert">{{ error }}</p>
+}
+
+<section class="app-card mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-[1fr,1fr,1fr,1fr,auto]">
+  <label class="field">
+    <span>Class</span>
     <select class="app-input" [(ngModel)]="selectedClassId">
-      <option value="">All Classes</option>
+      <option value="">All classes</option>
       @for (classRow of classes; track classRow.id) {
         <option [value]="classRow.id">{{ classRow.class_name }}</option>
       }
     </select>
+  </label>
+  <label class="field">
+    <span>Subject</span>
     <select class="app-input" [(ngModel)]="selectedSubjectId">
-      <option value="">All Subjects</option>
+      <option value="">All subjects</option>
       @for (subjectRow of subjects; track subjectRow.id) {
         <option [value]="subjectRow.id">{{ subjectRow.subject_name }}</option>
       }
     </select>
+  </label>
+  <label class="field">
+    <span>From</span>
     <input class="app-input" type="date" [(ngModel)]="startDate" />
+  </label>
+  <label class="field">
+    <span>To</span>
     <input class="app-input" type="date" [(ngModel)]="endDate" />
-    <div class="flex gap-2">
-      <button class="btn-primary" (click)="applyFilters()">Apply</button>
-      <button class="btn-secondary" (click)="resetFilters()">Reset</button>
-    </div>
-  </div>
-
-  <div class="mt-3 flex justify-end">
-    <button class="btn-secondary" (click)="exportCsv()">Export CSV</button>
+  </label>
+  <div class="flex flex-wrap items-end gap-2">
+    <button type="button" class="btn-primary" [disabled]="loading" (click)="applyFilters()">Apply</button>
+    <button type="button" class="btn-secondary" [disabled]="loading" (click)="resetFilters()">Reset</button>
+    <button type="button" class="btn-secondary" (click)="exportCsv()">Export CSV</button>
   </div>
 </section>
 
-<section class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-  <div class="app-kpi">
-    <p class="app-kpi-label">Today Attendance</p>
+<section class="mt-4 grid gap-4 sm:grid-cols-3">
+  <article class="app-kpi">
+    <p class="app-kpi-label">Attendance today</p>
     <p class="app-kpi-value">{{ attendanceSummary.today_attendance_rate }}%</p>
-    <p class="app-kpi-note">{{ attendanceSummary.records_today }} records today</p>
-  </div>
-  <div class="app-kpi">
-    <p class="app-kpi-label">Weekly Attendance</p>
+    <p class="app-kpi-note">{{ attendanceSummary.records_today }} records</p>
+  </article>
+  <article class="app-kpi">
+    <p class="app-kpi-label">Attendance this week</p>
     <p class="app-kpi-value">{{ attendanceSummary.weekly_attendance_rate }}%</p>
-    <p class="app-kpi-note">{{ attendanceSummary.records_week }} records this week</p>
-  </div>
-  <div class="app-kpi">
-    <p class="app-kpi-label">Overall Attendance</p>
+    <p class="app-kpi-note">{{ attendanceSummary.records_week }} records</p>
+  </article>
+  <article class="app-kpi">
+    <p class="app-kpi-label">Attendance overall</p>
     <p class="app-kpi-value">{{ attendanceSummary.overall_attendance_rate }}%</p>
-    <p class="app-kpi-note">Current filter range</p>
-  </div>
+    <p class="app-kpi-note">For the chosen filters</p>
+  </article>
 </section>
 
-<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
-  <div class="app-card lg:col-span-2">
-    <h3 class="text-lg font-semibold mb-3">Attendance Trends</h3>
-    <div class="h-72">
-      <canvas baseChart [data]="attendanceChartData" [options]="attendanceChartOptions" [type]="attendanceChartType"></canvas>
+<div class="mt-4 grid gap-4 lg:grid-cols-6">
+  <section class="app-card min-w-0 lg:col-span-6">
+    <h3 class="section-title mb-4">Attendance by day</h3>
+    <div class="relative h-80">
+      <canvas baseChart role="img" aria-label="Students present and absent each day" type="line" [data]="attendanceChart" [options]="attendanceOptions"></canvas>
     </div>
-  </div>
-
-  <div class="app-card">
-    <h3 class="text-lg font-semibold mb-3">Grade Distribution</h3>
-    <div class="h-72">
-      <canvas baseChart [data]="gradeChartData" [options]="gradeChartOptions" [type]="gradeChartType"></canvas>
+  </section>
+  <section class="app-card min-w-0 lg:col-span-4">
+    <h3 class="section-title mb-4">Grade distribution</h3>
+    <div class="relative h-60">
+      <canvas baseChart role="img" aria-label="Number of students in each grade band" type="bar" [data]="gradeChart" [options]="barOptions"></canvas>
     </div>
-  </div>
-
-  <div class="app-card">
-    <h3 class="text-lg font-semibold mb-3">Enrollment Trends</h3>
-    <div class="h-72">
-      <canvas baseChart [data]="enrollmentChartData" [options]="enrollmentChartOptions" [type]="enrollmentChartType"></canvas>
+  </section>
+  <section class="app-card min-w-0 lg:col-span-2">
+    <h3 class="section-title mb-4">Coursework</h3>
+    <div class="grid gap-6">
+      <div>
+        <div class="app-row"><span>Assignments submitted</span><span class="font-semibold tabular-nums">{{ assignments.share }}%</span></div>
+        <div class="meter" [style.--share.%]="assignments.share"><div></div></div>
+        <p class="mt-2 text-mute">{{ assignments.submitted }} of {{ assignments.assigned }}</p>
+      </div>
+      <div>
+        <div class="app-row"><span>Average quiz score</span><span class="font-semibold tabular-nums">{{ quizzes.average }}%</span></div>
+        <div class="meter" [style.--share.%]="quizzes.average"><div></div></div>
+      </div>
+      <div>
+        <div class="app-row"><span>Quiz pass rate</span><span class="font-semibold tabular-nums">{{ quizzes.passRate }}%</span></div>
+        <div class="meter" [style.--share.%]="quizzes.passRate"><div></div></div>
+      </div>
     </div>
-  </div>
-
-  <div class="app-card">
-    <h3 class="text-lg font-semibold mb-3">Assignment Completion</h3>
-    <div class="h-72">
-      <canvas baseChart [data]="assignmentChartData" [options]="assignmentChartOptions" [type]="assignmentChartType"></canvas>
+  </section>
+  <section class="app-card min-w-0 lg:col-span-3">
+    <h3 class="section-title mb-4">New enrollments</h3>
+    <div class="relative h-60">
+      <canvas baseChart role="img" aria-label="New enrollments each month" type="bar" [data]="enrollmentChart" [options]="barOptions"></canvas>
     </div>
-  </div>
-
-  <div class="app-card">
-    <h3 class="text-lg font-semibold mb-3">Quiz Performance</h3>
-    <div class="h-72">
-      <canvas baseChart [data]="quizChartData" [options]="quizChartOptions" [type]="quizChartType"></canvas>
+  </section>
+  <section class="app-card min-w-0 lg:col-span-3">
+    <h3 class="section-title mb-4">Monthly revenue</h3>
+    <div class="relative h-60">
+      <canvas baseChart role="img" aria-label="Revenue each month" type="bar" [data]="revenueChart" [options]="barOptions"></canvas>
     </div>
-  </div>
-
-  <div class="app-card md:col-span-2 lg:col-span-3">
-    <h3 class="text-lg font-semibold mb-3">Monthly Revenue</h3>
-    <div class="h-72 max-w-md mx-auto">
-      <canvas baseChart [data]="revenueChartData" [options]="revenueChartOptions" [type]="revenueChartType"></canvas>
-    </div>
-  </div>
-
-  <div class="app-card md:col-span-2 lg:col-span-3">
-    <h3 class="text-lg font-semibold mb-3">Top Performing Students</h3>
-    <div class="app-table-wrap">
-      @if (topStudents.length) {
-      <table class="app-table">
-        <thead>
-          <tr>
-            <th>Student Code</th>
-            <th>Name</th>
-            <th>Average Score</th>
-            <th>Graded Items</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (student of topStudents; track student.student_id) {
-          <tr>
-            <td>{{ student.student_code }}</td>
-            <td>{{ student.full_name }}</td>
-            <td>{{ student.avg_score }}%</td>
-            <td>{{ student.graded_items }}</td>
-          </tr>
-          }
-        </tbody>
-      </table>
-      }
-      @else {
-        <p class="page-state-text">No student performance data for current filters.</p>
-      }
-    </div>
-  </div>
-</section>
+  </section>
+  <section class="app-card app-table-wrap lg:col-span-6">
+    <h3 class="section-title mb-4">Top performing students</h3>
+    @if (topStudents.length) {
+    <table class="app-table">
+      <thead>
+        <tr><th>Name</th><th>Student code</th><th class="num">Average score</th><th class="num">Graded items</th></tr>
+      </thead>
+      <tbody>
+        @for (student of topStudents; track student.student_id) {
+        <tr>
+          <td class="font-medium">{{ student.full_name }}</td>
+          <td>{{ student.student_code }}</td>
+          <td class="num">{{ student.avg_score }}%</td>
+          <td class="num">{{ student.graded_items }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+    } @else {
+      <p class="text-mute">No graded work for these filters</p>
+    }
+  </section>
+</div>

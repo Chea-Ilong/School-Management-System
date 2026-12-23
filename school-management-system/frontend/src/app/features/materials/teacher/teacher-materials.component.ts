@@ -16,8 +16,8 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
   standalone: true,
   imports: [ReactiveFormsModule],
   template: `
-    <h2 class="page-title">Course Materials</h2>
-    <p class="page-subtitle">Publish lesson links, reading packs, or reference material for your assigned classes.</p>
+    <h2 class="page-title">Course materials</h2>
+    <p class="page-subtitle">Publish lesson links, reading packs, or reference material for your assigned classes</p>
     @if (error) {
 <p class="page-error">{{ error }}</p>
 }
@@ -25,31 +25,46 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 <p class="page-success">{{ success }}</p>
 }
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-3 md:grid-cols-5">
-      <select formControlName="class_subject_id" class="app-input">
-        <option value="">Class Subject</option>
-        @for (cs of classSubjects; track cs) {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="app-card mt-4 grid gap-4 md:grid-cols-3">
+      <label class="field">
+        <span>Class and subject</span>
+        <select formControlName="class_subject_id" class="app-input">
+          <option value="">Choose a class and subject</option>
+          @for (cs of classSubjects; track cs) {
 <option [value]="cs.id">{{ className(cs.class_id) }} - {{ subjectName(cs.subject_id) }}</option>
 }
-      </select>
-      <input formControlName="title" placeholder="Title" class="app-input" />
-      <input formControlName="description" placeholder="Description" class="app-input" />
-      <input formControlName="resource_url" placeholder="Resource URL" class="app-input" />
-      <input type="file" multiple (change)="onFilesSelected($event)" class="app-input" />
+        </select>
+      </label>
+      <label class="field">
+        <span>Title</span>
+        <input formControlName="title" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Description</span>
+        <input formControlName="description" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Link</span>
+        <input formControlName="resource_url" class="app-input" />
+      </label>
+      <label class="field">
+        <span>Files (optional)</span>
+        <input type="file" multiple (change)="onFilesSelected($event)" class="app-input" />
+      </label>
       <button class="btn-primary" [disabled]="form.invalid || loading">Publish</button>
     </form>
     @if (selectedFiles.length) {
-<p class="page-toolbar-meta mt-2">{{ selectedFiles.length }} file(s) selected for upload</p>
+<p class="page-toolbar-meta mt-2">Files selected: {{ selectedFiles.length }}</p>
 }
 
     @if (materials.length) {
 <section class="app-card app-table-wrap mt-4">
       <table class="app-table">
-        <thead><tr class="text-left text-gray-500"><th>Title</th><th>Class</th><th>Subject</th><th>Links</th><th>Files</th></tr></thead>
+        <thead><tr><th>Title</th><th>Class</th><th>Subject</th><th>Links</th><th>Files</th></tr></thead>
         <tbody>
           @for (material of materials; track material) {
-<tr class="border-t">
-            <td class="py-2">{{ material.title }}</td>
+<tr>
+            <td>{{ material.title }}</td>
             <td>{{ materialClass(material.class_subject_id) }}</td>
             <td>{{ materialSubject(material.class_subject_id) }}</td>
             <td>
@@ -71,7 +86,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
 @else {
 -
 }
-              
+
             </td>
           </tr>
 }
@@ -83,7 +98,7 @@ import { SubjectRow } from '../../subjects/data/subjects.types';
     @if (!loading && !error && !materials.length) {
 <section class="app-card page-state">
       <p class="page-state-title">No course materials yet</p>
-      <p class="page-state-text">Publish links or study notes so students can access them from their portal.</p>
+      <p class="page-state-text">Publish links or study notes so students can access them from their portal</p>
     </section>
 }
   `

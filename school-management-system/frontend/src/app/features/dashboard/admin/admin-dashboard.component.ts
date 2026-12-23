@@ -14,8 +14,8 @@ import { UserRow } from '../../users/data/users.types';
   standalone: true,
   imports: [],
   template: `
-    <h2 class="page-title">Admin Dashboard</h2>
-    <p class="page-subtitle">Monitor school operations and recent activity at a glance.</p>
+    <h2 class="page-title">Admin dashboard</h2>
+    <p class="page-subtitle">Monitor school operations and recent activity at a glance</p>
 
     @if (error) {
       <p class="page-error">{{ error }}</p>
@@ -23,46 +23,53 @@ import { UserRow } from '../../users/data/users.types';
     @if (loading) {
     <section class="app-card page-state">
       <p class="page-state-title">Loading operations overview</p>
-      <p class="page-state-text">Collecting people, classes, and announcement activity.</p>
+      <p class="page-state-text">Collecting people, classes, and announcement activity</p>
     </section>
     }
 
     @if (!loading && !error) {
-    <div class="mt-4 grid gap-4 md:grid-cols-4">
-      <article class="app-kpi"><p class="app-kpi-label">Students</p><p class="app-kpi-value">{{ studentsCount }}</p><p class="app-kpi-note">{{ unlinkedStudentUsers }} student users still need profiles</p></article>
-      <article class="app-kpi"><p class="app-kpi-label">Teachers</p><p class="app-kpi-value">{{ teachersCount }}</p><p class="app-kpi-note">{{ unlinkedTeacherUsers }} teacher users still need profiles</p></article>
-      <article class="app-kpi"><p class="app-kpi-label">Classes</p><p class="app-kpi-value">{{ classesCount }}</p><p class="app-kpi-note">{{ classesCount ? 'Schedules are configured' : 'Create the first class' }}</p></article>
-      <article class="app-kpi"><p class="app-kpi-label">Announcements</p><p class="app-kpi-value">{{ announcementsCount }}</p><p class="app-kpi-note">{{ recentAnnouncements.length }} recent items shown below</p></article>
+    <div class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <article class="app-kpi">
+        <p class="app-kpi-label">Students</p>
+        <p class="app-kpi-value">{{ studentsCount }}</p>
+        @if (unlinkedStudentUsers) { <p class="app-kpi-note">{{ unlinkedStudentUsers }} without a profile</p> }
+      </article>
+      <article class="app-kpi">
+        <p class="app-kpi-label">Teachers</p>
+        <p class="app-kpi-value">{{ teachersCount }}</p>
+        @if (unlinkedTeacherUsers) { <p class="app-kpi-note">{{ unlinkedTeacherUsers }} without a profile</p> }
+      </article>
+      <article class="app-kpi">
+        <p class="app-kpi-label">Classes</p>
+        <p class="app-kpi-value">{{ classesCount }}</p>
+        @if (!classesCount) { <p class="app-kpi-note">Create the first class</p> }
+      </article>
+      <article class="app-kpi">
+        <p class="app-kpi-label">Announcements</p>
+        <p class="app-kpi-value">{{ announcementsCount }}</p>
+      </article>
     </div>
-    }
 
-    @if (!loading && !error) {
-    <div class="mt-6 grid gap-4 md:grid-cols-2">
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
       <section class="app-card">
-        <h3 class="font-semibold">Recent Students</h3>
-        @if (recentStudents.length) {
+        <h3 class="section-title">Recent students</h3>
         <ul class="app-list">
           @for (s of recentStudents; track s.id) {
-            <li>{{ s.student_code }} - {{ s.user_id }}</li>
+            <li class="app-row"><span class="font-medium">{{ userName(s.user_id) }}</span><span class="text-mute">{{ s.student_code }}</span></li>
+          } @empty {
+            <li class="text-mute">No student profiles yet</li>
           }
         </ul>
-        }
-        @else {
-        <p class="page-toolbar-meta">No student profiles have been created yet.</p>
-        }
       </section>
       <section class="app-card">
-        <h3 class="font-semibold">Recent Announcements</h3>
-        @if (recentAnnouncements.length) {
+        <h3 class="section-title">Recent announcements</h3>
         <ul class="app-list">
           @for (a of recentAnnouncements; track a.id) {
-            <li>{{ a.title }} - {{ a.target_role || 'all' }}</li>
+            <li class="app-row"><span class="font-medium">{{ a.title }}</span><span class="capitalize text-mute">{{ a.target_role ? a.target_role + 's' : 'Everyone' }}</span></li>
+          } @empty {
+            <li class="text-mute">No announcements yet</li>
           }
         </ul>
-        }
-        @else {
-        <p class="page-toolbar-meta">No announcements have been published yet.</p>
-        }
       </section>
     </div>
     }
@@ -81,6 +88,7 @@ export class AdminDashboardComponent implements OnInit {
   announcementsCount = 0;
   recentStudents: StudentRow[] = [];
   recentAnnouncements: AnnouncementRow[] = [];
+  private users: UserRow[] = [];
   unlinkedStudentUsers = 0;
   unlinkedTeacherUsers = 0;
   error = '';
@@ -96,6 +104,7 @@ export class AdminDashboardComponent implements OnInit {
         this.usersApi.list()
       ]);
 
+      this.users = users;
       this.studentsCount = students.length;
       this.teachersCount = teachers.length;
       this.classesCount = classes.length;
@@ -109,6 +118,10 @@ export class AdminDashboardComponent implements OnInit {
     } finally {
       this.loading = false;
     }
+  }
+
+  userName(userId: string): string {
+    return this.users.find((user) => user.id === userId)?.full_name || 'Unnamed student';
   }
 
   private countUnlinkedUsers(users: UserRow[], linkedUserIds: string[], role: UserRow['role']): number {

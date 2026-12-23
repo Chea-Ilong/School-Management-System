@@ -2,17 +2,28 @@ import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { LeaveService, LeaveRequest } from '../../data';
+import { SessionService } from '../../../../core/services/session.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { LoadingSkeletonComponent } from '../../../../shared/components/loading-skeleton/loading-skeleton.component';
+import { StudentsApi } from '../../../students/data/students.api';
 
 @Component({
   selector: 'app-leave-queue',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, LoadingSkeletonComponent],
+  host: { '(document:keydown.escape)': 'closeRejectModal()' },
   templateUrl: './leave-queue.component.html',
   styleUrls: ['./leave-queue.component.css']
 })
 export class LeaveQueueComponent implements OnInit {
   private readonly leaveService = inject(LeaveService);
-  
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly toast = inject(ToastService);
+
+  // The API only lets admins review; teachers get a read-only list.
+  readonly canReview = inject(SessionService).role === 'admin';
+
+  private studentCodes = new Map<string, string>();
   leaveRequests: LeaveRequest[] = [];
   loading = true;
   error = '';
@@ -21,6 +32,16 @@ export class LeaveQueueComponent implements OnInit {
 
   ngOnInit() {
     this.loadLeaveRequests();
+    // Labels only: without them the queue still works and shows a generic name.
+    this.studentsApi.listSummaries().then(
+      (students) => (this.studentCodes = new Map(students.map((row) => [row.id, row.student_code]))),
+      () => undefined
+    );
+  }
+
+  requesterLabel(request: LeaveRequest): string {
+    if (!request.student_id) return 'Staff request';
+    return this.studentCodes.get(request.student_id) || 'Student';
   }
 
   loadLeaveRequests() {
@@ -30,24 +51,23 @@ export class LeaveQueueComponent implements OnInit {
         this.leaveRequests = data;
         this.loading = false;
       },
-      error: (err) => {
-        console.error(err);
-        this.error = 'Failed to load leave requests.';
+      error: () => {
+        this.error = 'Failed to load leave requests';
         this.loading = false;
       }
     });
   }
 
   approveLeave(id: string) {
-    if (!confirm('Are you sure you want to approve this leave request?')) return;
+    if (!confirm('Approve this leave request?')) return;
     
     this.leaveService.updateLeaveRequest(id, { status: 'approved' }).subscribe({
       next: () => {
+        this.toast.success('Leave request approved');
         this.loadLeaveRequests();
       },
-      error: (err) => {
-        console.error(err);
-        alert('Failed to approve leave request.');
+      error: () => {
+        this.toast.error('Failed to approve the leave request');
       }
     });
   }
@@ -71,12 +91,12 @@ export class LeaveQueueComponent implements OnInit {
       review_comment: this.rejectionReason
     }).subscribe({
       next: () => {
+        this.toast.success('Leave request rejected');
         this.closeRejectModal();
         this.loadLeaveRequests();
       },
-      error: (err) => {
-        console.error(err);
-        alert('Failed to reject leave request.');
+      error: () => {
+        this.toast.error('Failed to reject the leave request');
       }
     });
   }
