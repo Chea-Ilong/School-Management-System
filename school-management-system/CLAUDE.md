@@ -17,7 +17,7 @@ Two-package monorepo (no workspace tooling — install/run each side separately)
 ```bash
 npm run dev            # nodemon src/server.js
 npm start              # node src/server.js
-npm test               # node --test  (251 tests, no network needed — Supabase is stubbed)
+npm test               # node --test  (252 tests, no network needed — Supabase is stubbed)
 npm run seed           # node scripts/seed.mjs — writes demo data to the live Supabase project
 npm run load:test      # concurrency load profile against a running server
 ```

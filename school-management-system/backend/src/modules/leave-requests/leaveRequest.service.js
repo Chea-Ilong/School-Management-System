@@ -2,6 +2,7 @@ import { accessService } from '../../shared/access/access.service.js';
 import { attendanceModel } from '../attendance/attendance.model.js';
 import { enrollmentModel } from '../enrollments/enrollment.model.js';
 import { leaveRequestModel } from './leaveRequest.model.js';
+import { paginateRows } from '../../shared/utils/pagination.js';
 
 const enumerateDates = (startDate, endDate) => {
   const result = [];
@@ -23,17 +24,20 @@ export const leaveRequestService = {
     const enrollments = classIds.length ? await enrollmentModel.getByClassIds(classIds) : [];
     const studentIds = [...new Set(enrollments.map((row) => row.student_id).filter(Boolean))];
 
-    const own = await leaveRequestModel.getAll({ ...filters, user_id: appUser.id });
-    if (!studentIds.length) return own;
+    // Two queries are merged, so paging happens after the merge rather than in either one.
+    const { page, limit, ...unpaged } = filters;
+    const own = await leaveRequestModel.getAll({ ...unpaged, user_id: appUser.id });
+    if (!studentIds.length) return paginateRows(own, { page, limit });
 
     const fromStudents = await leaveRequestModel.getByStudentIds(studentIds, filters.status);
 
     const seen = new Set();
-    return [...own, ...fromStudents].filter((row) => {
+    const merged = [...own, ...fromStudents].filter((row) => {
       if (seen.has(row.id)) return false;
       seen.add(row.id);
       return true;
     });
+    return paginateRows(merged, { page, limit });
   },
 
   // Marks each day of an approved leave as excused in the student's current class.

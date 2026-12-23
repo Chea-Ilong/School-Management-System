@@ -34,7 +34,7 @@ import { ChildQuiz } from '../data/quizzes.types';
 <tr class="border-t">
             <td class="py-2 font-medium">{{ item.title }}</td>
             <td class="text-sm">{{ item.available_from ? (item.available_from | date) : 'Open immediately' }}</td>
-            <td class="text-sm">{{ item.available_until ? (item.available_until | date) : 'No deadline' }}</td>
+            <td class="text-sm">{{ item.due_date ? (item.due_date | date) : 'No deadline' }}</td>
             <td class="text-sm">{{ item.time_limit_minutes ? item.time_limit_minutes + ' min' : 'No limit' }}</td>
           </tr>
 }

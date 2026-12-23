@@ -91,6 +91,6 @@ export interface ChildQuiz {
   id: string;
   title: string;
   available_from?: string;
-  available_until?: string;
+  due_date?: string | null;
   time_limit_minutes?: number;
 }

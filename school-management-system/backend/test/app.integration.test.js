@@ -1996,3 +1996,34 @@ test('generated OpenAPI spec documents the scoped billing and review contracts',
   assert.match(spec.paths['/api/analytics/monthly-revenue'].get.description, /Admin only/);
   assert.ok(spec.paths['/api/parents/{parentId}/students'], 'the new admin route is discoverable');
 });
+
+test('GET /api/leave-requests pages a teacher list that merges own and student requests', async () => {
+  const { accessService } = await import('../src/shared/access/access.service.js');
+  const { enrollmentModel: enrollments } = await import('../src/modules/enrollments/enrollment.model.js');
+
+  const row = (id) => ({ id, status: 'pending' });
+  const own = [row('own-1'), row('shared')];
+
+  await withStubs(
+    [
+      [accessService, 'getTeacherProfile', async () => ({ id: 'teacher-1' })],
+      [accessService, 'getTeacherClassIds', async () => ['class-1']],
+      [enrollments, 'getByClassIds', async () => [{ student_id: 'stu-1' }]],
+      // Same contract as the real model: an envelope only when page and limit are present.
+      [leaveModel, 'getAll', async ({ page, limit }) => (page && limit ? { rows: own, meta: {} } : own)],
+      [leaveModel, 'getByStudentIds', async () => [row('shared'), row('stu-a'), row('stu-b')]]
+    ],
+    async () => {
+      currentAppUser = { ...STUDENT_APP_USER, role: 'teacher' };
+      const get = (query) => request(app).get(`/api/leave-requests${query}`).set('Authorization', 'Bearer token');
+
+      const paged = await get('?page=2&limit=3');
+      assert.equal(paged.status, 200);
+      assert.deepEqual(paged.body.data.rows.map((item) => item.id), ['stu-b']);
+      assert.deepEqual(paged.body.data.meta, { page: 2, limit: 3, total: 4, totalPages: 2 });
+
+      const all = await get('');
+      assert.deepEqual(all.body.data.map((item) => item.id), ['own-1', 'shared', 'stu-a', 'stu-b']);
+    }
+  );
+});

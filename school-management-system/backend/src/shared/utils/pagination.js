@@ -27,6 +27,20 @@ export const mapPaginatedRows = async (result, transform) => {
   return transform(Array.isArray(result) ? result : []);
 };
 
+// Pages a list assembled in memory, answering in the same shapes as _base.model.getAll:
+// the bare array unless both page and limit are given.
+export const paginateRows = (rows, filters = {}) => {
+  const page = Number.parseInt(filters.page, 10);
+  const requestedLimit = Number.parseInt(filters.limit, 10);
+  if (!(page > 0 && requestedLimit > 0)) return rows;
+
+  const limit = Math.min(requestedLimit, MAX_LIMIT);
+  return {
+    rows: rows.slice((page - 1) * limit, page * limit),
+    meta: { page, limit, total: rows.length, totalPages: Math.max(1, Math.ceil(rows.length / limit)) }
+  };
+};
+
 export const getPagination = (req, options = {}) => {
   const { defaultSortBy = 'created_at', allowedSortBy = null, defaultLimit = DEFAULT_LIMIT } = options;
   const page = parseInt(req.query.page, 10) > 0 ? parseInt(req.query.page, 10) : 1;

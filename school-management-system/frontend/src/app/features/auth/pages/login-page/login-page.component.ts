@@ -64,9 +64,8 @@ export class LoginPageComponent {
 
     try {
       await this.authService.login(this.form.getRawValue() as { email: string; password: string });
-      const role = this.sessionService.role;
-      const path = role === 'admin' ? '/admin' : role === 'teacher' ? '/teacher' : '/student';
-      await this.router.navigateByUrl(path);
+      // Every role's home is its own path; the role guard rejects any other.
+      await this.router.navigateByUrl(`/${this.sessionService.role}`);
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Login failed';
     } finally {
