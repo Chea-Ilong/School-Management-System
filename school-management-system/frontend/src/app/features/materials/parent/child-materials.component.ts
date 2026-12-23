@@ -1,28 +1,19 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
 import { MaterialsApi } from '../data/materials.api';
 import { ChildMaterial } from '../data/materials.types';
-import { ParentsApi } from '../../parents/data/parents.api';
-import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
+import { ChildPickerComponent } from '../../parents/components/child-picker.component';
+import { ChildRecordsPage } from '../../parents/components/child-records-page';
 
 @Component({
   selector: 'app-child-materials',
   standalone: true,
-  imports: [FormsModule],
+  imports: [ChildPickerComponent],
   template: `
     <h2 class="page-title">Child Materials</h2>
     <p class="page-subtitle mb-4">View course materials and resources.</p>
 
-    <div class="mb-6 bg-brand-surface p-4 rounded border flex items-center gap-4">
-      <label class="font-bold text-gray-700">Student:</label>
-      <select class="app-input flex-1 max-w-xs" [(ngModel)]="selectedStudentId" (change)="loadData()">
-        <option value="" disabled>-- Select a Child --</option>
-        @for (s of students; track s) {
-<option [value]="s.id">{{ s.users?.full_name || 'Student' }}</option>
-}
-      </select>
-    </div>
+    <app-child-picker [students]="students" [selectedId]="selectedStudentId" (selectedIdChange)="selectStudent($event)" />
 
     @if (error) {
 <p class="page-error">{{ error }}</p>
@@ -67,37 +58,11 @@ import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
 }
   `
 })
-export class ChildMaterialsComponent implements OnInit {
-  private readonly parentsApi = inject(ParentsApi);
+export class ChildMaterialsComponent extends ChildRecordsPage<ChildMaterial> {
   private readonly materialsApi = inject(MaterialsApi);
-  students: ParentLinkedStudentRow[] = [];
-  selectedStudentId = '';
-  records: ChildMaterial[] = [];
-  loading = false;
-  error = '';
+  protected readonly loadErrorMessage = 'Failed to load materials';
 
-  async ngOnInit(): Promise<void> {
-    try {
-      this.students = await this.parentsApi.listMyChildren();
-      if (this.students.length > 0) {
-        this.selectedStudentId = this.students[0].id;
-        await this.loadData();
-      }
-    } catch (e: unknown) {
-      this.error = e instanceof Error ? e.message : 'Failed to load students';
-    }
-  }
-
-  async loadData() {
-    if (!this.selectedStudentId) return;
-    try {
-      this.loading = true;
-      this.error = '';
-      this.records = await this.materialsApi.listForChild(this.selectedStudentId);
-    } catch (e: unknown) {
-      this.error = e instanceof Error ? e.message : 'Failed to load materials';
-    } finally {
-      this.loading = false;
-    }
+  protected fetchRecords(studentId: string): Promise<ChildMaterial[]> {
+    return this.materialsApi.listForChild(studentId);
   }
 }
