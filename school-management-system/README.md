@@ -30,7 +30,7 @@ Angular Frontend
 Express Backend
   -> auth middleware
   -> role/access checks
-  -> controllers/services/models
+  -> feature modules (controllers/services/models)
 
 Supabase
   -> Auth for login/session identity

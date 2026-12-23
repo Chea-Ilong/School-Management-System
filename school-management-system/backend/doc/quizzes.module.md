@@ -2,7 +2,7 @@
 
 Quiz authoring, student attempts, automatic scoring, manual review of written answers, and a
 reusable question bank. Three route groups share one domain and one service
-(`src/services/quiz.service.js`), which is where all the scoring logic lives.
+(`src/modules/quizzes/quiz.service.js`), which is where all the scoring logic lives.
 
 This is the most logic-heavy module in the backend: it is the only one that computes a
 score, the only one that must hide fields from a role, and the only one whose input is
@@ -268,11 +268,11 @@ non-null `correct_option`. An `essay` row is unconstrained.
 
 | File | Responsibility |
 | --- | --- |
-| `src/services/quiz.service.js` | Normalisation, sanitising, `scoreQuizAttempt`, `applyManualReview` |
-| `src/controllers/quiz.controller.js` | Authoring, role-scoped reads, sanitising |
-| `src/controllers/quizAttempt.controller.js` | Submission gating, review |
-| `src/controllers/quizBankQuestion.controller.js` | Bank CRUD |
-| `src/validators/index.js` | `quizCreateRules`, `quizSubmitRules`, `quizAttemptReviewRules`, `quizBankQuestionCreateRules` |
+| `src/modules/quizzes/quiz.service.js` | Normalisation, sanitising, `scoreQuizAttempt`, `applyManualReview` |
+| `src/modules/quizzes/quiz.controller.js` | Authoring, role-scoped reads, sanitising |
+| `src/modules/quizzes/quizAttempt.controller.js` | Submission gating, review |
+| `src/modules/quizzes/quizBankQuestion.controller.js` | Bank CRUD |
+| `src/modules/quizzes/quiz.validators.js` | `quizCreateRules`, `quizSubmitRules`, `quizAttemptReviewRules`, `quizBankQuestionCreateRules` |
 
 ---
 

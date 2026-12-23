@@ -145,11 +145,12 @@ expected behaviour, not a bug.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/reportCard.routes.js` | Routes; `/transcript/:studentId` before `/:id` |
-| `src/controllers/reportCard.controller.js` | Generation, hydration, publishing, transcript |
-| `src/models/reportCard.model.js` | `getByStudentId`, `getByClassIds`, `getByNaturalKey` |
-| `src/models/reportCardEntry.model.js` | `getByReportCardIds`, `replaceForReportCard` |
-| `src/validators/index.js` | `reportCardGenerateRules`, `reportCardPublishRules`, `studentTranscriptRules` |
+| `src/modules/report-cards/reportCard.routes.js` | Routes; `/transcript/:studentId` before `/:id` |
+| `src/modules/report-cards/reportCard.controller.js` | Generation, hydration, publishing, transcript |
+| `src/modules/report-cards/reportCard.model.js` | `getByStudentId`, `getByClassIds`, `getByNaturalKey` |
+| `src/modules/report-cards/reportCardEntry.model.js` | `getByReportCardIds`, `replaceForReportCard` |
+| `src/modules/report-cards/reportCard.validators.js` | `reportCardGenerateRules`, `reportCardPublishRules` |
+| `src/shared/validation/rules.js` | `studentTranscriptRules` |
 
 ---
 

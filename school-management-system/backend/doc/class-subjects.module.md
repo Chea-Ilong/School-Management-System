@@ -118,10 +118,10 @@ first preserves the content.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/classSubject.routes.js` | Routes |
-| `src/controllers/classSubject.controller.js` | Role-branching list |
-| `src/models/classSubject.model.js` | `getByTeacherId`, `getByClassIds` |
-| `src/services/access.service.js` | The `ensure*ClassSubjectAccess` family |
+| `src/modules/class-subjects/classSubject.routes.js` | Routes |
+| `src/modules/class-subjects/classSubject.controller.js` | Role-branching list |
+| `src/modules/class-subjects/classSubject.model.js` | `getByTeacherId`, `getByClassIds` |
+| `src/shared/access/access.service.js` | The `ensure*ClassSubjectAccess` family |
 
 ---
 

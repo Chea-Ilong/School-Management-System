@@ -111,10 +111,10 @@ content they relate to.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/enrollment.routes.js` | Routes |
-| `src/controllers/enrollment.controller.js` | Role-branching list |
-| `src/models/enrollment.model.js` | `getByStudentId`, `getByClassIds`, `isStudentEnrolledInClass` |
-| `src/validators/index.js` | `enrollmentCreateRules` |
+| `src/modules/enrollments/enrollment.routes.js` | Routes |
+| `src/modules/enrollments/enrollment.controller.js` | Role-branching list |
+| `src/modules/enrollments/enrollment.model.js` | `getByStudentId`, `getByClassIds`, `isStudentEnrolledInClass` |
+| `src/modules/enrollments/enrollment.validators.js` | `enrollmentCreateRules` |
 
 ---
 

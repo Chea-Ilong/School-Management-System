@@ -94,10 +94,10 @@ Table `calendar_events`:
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/calendarEvent.routes.js` | Routes |
-| `src/controllers/calendarEvent.controller.js` | Visibility resolution |
-| `src/models/calendarEvent.model.js` | `getVisible` |
-| `src/validators/index.js` | `calendarEventCreateRules`, `calendarEventUpdateRules` |
+| `src/modules/calendar-events/calendarEvent.routes.js` | Routes |
+| `src/modules/calendar-events/calendarEvent.controller.js` | Visibility resolution |
+| `src/modules/calendar-events/calendarEvent.model.js` | `getVisible` |
+| `src/modules/calendar-events/calendarEvent.validators.js` | `calendarEventCreateRules`, `calendarEventUpdateRules` |
 
 ---
 

@@ -123,7 +123,7 @@ field can be changed here — email and password changes go through
 
 ## How every other request authenticates
 
-`requireAuth` (`src/middlewares/auth.middleware.js`) runs on essentially every route:
+`requireAuth` (`src/shared/middlewares/auth.middleware.js`) runs on essentially every route:
 
 ```
 Authorization: Bearer <token>
@@ -180,11 +180,11 @@ at the database level guarantees the auth account still exists.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/auth.routes.js` | Route definitions; login is the only public route |
-| `src/controllers/auth.controller.js` | Login, logout, me, profile |
-| `src/middlewares/auth.middleware.js` | `requireAuth`, app-user resolution and cache |
-| `src/config/supabaseClient.js` | `supabaseAnon` (login) vs `supabaseAdmin` (everything else) |
-| `src/validators/index.js` | `authLoginRules` |
+| `src/modules/auth/auth.routes.js` | Route definitions; login is the only public route |
+| `src/modules/auth/auth.controller.js` | Login, logout, me, profile |
+| `src/shared/middlewares/auth.middleware.js` | `requireAuth`, app-user resolution and cache |
+| `src/shared/config/supabaseClient.js` | `supabaseAnon` (login) vs `supabaseAdmin` (everything else) |
+| `src/modules/auth/auth.validators.js` | `authLoginRules` |
 
 ---
 

@@ -17,7 +17,7 @@ Two-package monorepo (no workspace tooling — install/run each side separately)
 ```bash
 npm run dev            # nodemon src/server.js
 npm start              # node src/server.js
-npm test               # node --test  (72 tests, no network needed — Supabase is stubbed)
+npm test               # node --test  (251 tests, no network needed — Supabase is stubbed)
 npm run seed           # node scripts/seed.mjs — writes demo data to the live Supabase project
 npm run load:test      # concurrency load profile against a running server
 ```
@@ -29,7 +29,7 @@ node --test test/filterRows.test.js
 node --test --test-name-pattern="quiz"
 ```
 
-Requires `backend/.env` (copy from `.env.example`). `src/config/env.js` throws at import time if `SUPABASE_URL`, `SUPABASE_ANON_KEY`, or `SUPABASE_SERVICE_ROLE_KEY` are missing — tests set fake values themselves, so `npm test` works without a real project.
+Requires `backend/.env` (copy from `.env.example`). `src/shared/config/env.js` throws at import time if `SUPABASE_URL`, `SUPABASE_ANON_KEY`, or `SUPABASE_SERVICE_ROLE_KEY` are missing — tests set fake values themselves, so `npm test` works without a real project.
 
 ### Frontend (`cd frontend`)
 
@@ -50,23 +50,27 @@ npm run test:e2e       # playwright; auto-starts backend + frontend via webServe
 
 `db/schema.sql` defines no RLS policies, and every model call goes through `supabaseAdmin` (service-role key). **The database enforces nothing.** All scoping lives in Express, in three layers:
 
-1. `requireAuth` (`middlewares/auth.middleware.js`) — validates the Supabase bearer token, then resolves the matching `public.users` row onto `req.appUser` (cached 60s in-process, disabled when `NODE_ENV=test`). Supabase-auth network timeouts are mapped to `503`, not `401`.
-2. `requireRole('admin', 'teacher', ...)` (`middlewares/role.middleware.js`) — coarse role gate, applied per-route in `routes/*.routes.js`.
-3. `accessService` (`services/access.service.js`) — the row-level layer. Controllers call it to resolve the caller's teacher/student/parent profile and assert relationship access (`ensureTeacherHasClassSubjectAccess`, `ensureParentHasStudentAccess`, `ensureStudentOwnsRecord`, …). It throws `HttpError` with the right status.
+1. `requireAuth` (`shared/middlewares/auth.middleware.js`) — validates the Supabase bearer token, then resolves the matching `public.users` row onto `req.appUser` (cached 60s in-process, disabled when `NODE_ENV=test`). Supabase-auth network timeouts are mapped to `503`, not `401`.
+2. `requireRole('admin', 'teacher', ...)` (`shared/middlewares/role.middleware.js`) — coarse role gate, applied per-route in `modules/*/*.routes.js`.
+3. `accessService` (`shared/access/access.service.js`) — the row-level layer. Controllers call it to resolve the caller's teacher/student/parent profile and assert relationship access (`ensureTeacherHasClassSubjectAccess`, `ensureParentHasStudentAccess`, `ensureStudentOwnsRecord`, …). It throws `HttpError` with the right status.
 
 Any new endpoint touching student-scoped data must go through layer 3 — a `requireRole` check alone leaks other students' rows.
 
 The trap to watch for: a controller that spreads `createCrudController(...)` inherits `getById`/`update`/`remove`/`create` handlers that consult `req.appUser` nowhere. Mounting one of those on a route gated only by `requireRole('admin','parent','student','teacher')` hands every authenticated user object-level access to the whole table. If you spread the base controller, either override the single-row handlers with an `accessService` check or keep them on admin-only routes. `accessService` already provides `getBillingScopeUserIds`, `ensureCanAccessInvoice`/`Payment`, `ensureOwnsNotification`, `ensureIsConversationParticipant` and `ensureCanAccessLeaveRequest` for this.
 
+### Backend layout
+
+`src/modules/<feature>/` holds everything one feature owns (`*.routes.js`, `*.controller.js`, `*.service.js`, `*.model.js`, `*.validators.js`, `*.openapi.js`); `src/shared/` holds what several features use. A module may import another module's models and services, never its controllers; the exception is a route file mounting a nested read (`/students/:id/attendance`). Controllers do not touch `supabaseAdmin` — queries belong in models.
+
 ### Backend request flow
 
-`routes → controllers → models → supabaseAdmin`, with `services/` for cross-domain logic (`quiz.service.js` scoring/sanitizing, `storage.service.js` uploads + signed URLs, `notification.service.js` fan-out, `auditLog.service.js`).
+`routes → controllers → models → supabaseAdmin`, with `*.service.js` files for cross-domain logic (`quiz.service.js` scoring/sanitizing, `storage.service.js` uploads + signed URLs, `notification.service.js` fan-out, `auditLog.service.js`).
 
-- **List endpoints branch by role in the controller**, not the model. The admin branch passes `req.query` straight to `model.getAll` (which turns unknown query keys into `.eq()` filters — see `models/_base.model.js`); non-admin branches fetch a pre-scoped row set by ID list, then apply `filterRows(rows, req.query)` in memory. `assignment.controller.js` is the canonical example. Both paths skip the same `RESERVED_FILTER_KEYS` (`page`, `limit`, `sortBy`, `sortOrder`, `cursor`, `q`) — keep the two lists in sync or a pagination param becomes a column predicate and silently empties the result.
-- **Models** are `createCrudModel('table')` spread into an object plus hand-written `getByXIds` helpers. Trivial tables skip a file entirely and live in `models/crudModels.js`.
+- **List endpoints branch by role in the controller**, not the model. The admin branch passes `req.query` straight to `model.getAll` (which turns unknown query keys into `.eq()` filters — see `shared/crud/_base.model.js`); non-admin branches fetch a pre-scoped row set by ID list, then apply `filterRows(rows, req.query)` in memory. `assignment.controller.js` is the canonical example. Both paths skip the same `RESERVED_FILTER_KEYS` (`page`, `limit`, `sortBy`, `sortOrder`, `cursor`, `q`) — keep the two lists in sync or a pagination param becomes a column predicate and silently empties the result.
+- **Models** are `createCrudModel('table')` spread into an object plus hand-written `getByXIds` helpers.
 - **Pagination is opt-in**: `getAll` returns a bare array unless both `page` and `limit` are present, in which case it returns `{ rows, meta }`. Frontend code must handle both shapes, and any controller that post-processes the result (attaching files, hydrating, filtering) must go through `mapPaginatedRows` from `utils/pagination.js` rather than calling `.map` on it directly.
 - **Responses** are always `{ success, data, message? }` via `utils/apiResponse.js`. Errors go through `next(error)` → `errorHandler`, which runs `normalizeError` (`utils/httpError.js`) to map Postgres/PostgREST codes to HTTP status (`PGRST116`→404, `23505`→409, `23503`→400, schema-cache misses→503 with an "apply schema.sql" hint). Stack traces are opt-in: they are included only when `NODE_ENV` is explicitly `development` or `test`, so an unset value stays safe.
-- **Validation** is `express-validator` rule arrays exported from `validators/index.js`, each wrapped with the `validate` middleware and inserted in the route chain. Validation only checks shape — it never establishes ownership, so a rule array is not a substitute for an `accessService` check.
+- **Validation** is `express-validator` rule arrays exported from each module's `*.validators.js` (shared rules are in `shared/validation/rules.js`), each wrapped with the `validate` middleware and inserted in the route chain. Validation only checks shape — it never establishes ownership, so a rule array is not a substitute for an `accessService` check.
 
 ### Cross-cutting middleware (order matters, see `src/app.js`)
 
@@ -78,15 +82,16 @@ Rate limiting is keyed by client IP. It deliberately does **not** key on the tok
 
 ### OpenAPI docs are generated, not hand-written
 
-`src/docs/openapi.js` runs `express-list-endpoints` over the live app, so a newly mounted router appears in `/api/docs` automatically with a `GenericRecord` body. To get real contracts, add entries keyed by `"METHOD /api/path/{id}"` to `REQUEST_SCHEMA_OVERRIDES`, `RESPONSE_SCHEMA_OVERRIDES`, `MULTIPART_REQUEST_SCHEMA_OVERRIDES`, and the example maps, plus the component schema itself. Per-endpoint role documentation goes in `ROLE_NOTES_BY_OPERATION` (exact `"METHOD /path"` keys, checked first) rather than `ROLE_NOTES_BY_PREFIX`, which matches by `startsWith` and so cannot distinguish an admin-only write from a role-scoped read on the same path. Keep route mounts centralized in `app.js` or discovery misses them.
+`src/shared/docs/openapi.js` runs `express-list-endpoints` over the live app, so a newly mounted router appears in `/api/docs` automatically with a `GenericRecord` body. To get real contracts, add entries keyed by `"METHOD /api/path/{id}"` to the module's `*.openapi.js` (`requestSchemas`, `responseSchemas`, `multipartRequestSchemas`, the example maps, and `schemas`); a new module's file must be listed in `shared/docs/moduleDocs.js`. Per-endpoint role documentation goes in `roleNotesByOperation` (exact `"METHOD /path"` keys, checked first) rather than `roleNotesByPrefix`, which matches by `startsWith` and so cannot distinguish an admin-only write from a role-scoped read on the same path. Keep route mounts centralized in `app.js` or discovery misses them.
 
 ### Frontend
 
-Standalone components bootstrapped in `main.ts`; no NgModules except `analytics/`. Routing is `app.routes.ts` → one lazy `*.routes.ts` per role, each gated by `authGuard` + `roleGuard` reading `data: { roles: [...] }`.
+Standalone components bootstrapped in `main.ts`; no NgModules. Routing is `app.routes.ts` → one lazy `routes/<role>.routes.ts` per role, each gated by `authGuard` + `roleGuard` reading `data: { roles: [...] }`.
 
 - `SessionService` holds `{ token, appUser }` in an Angular signal mirrored to `localStorage`; `authInterceptor` attaches the bearer token and, on any non-login 401, clears the session/cache and redirects to `/auth/login`.
 - `ApiService` wraps HttpClient with a 15s TTL read-through cache plus in-flight request dedupe (`RequestCacheService`); **any** POST/PUT/DELETE clears the entire cache. Pass `{ noCache: true }` for reads that must be fresh.
-- Each role has its own `features/<role>/services/<role>-api.service.ts` holding both the endpoint methods and the row DTOs, unwrapping `{success,data}` via `unwrapApiResponse` with `TTL_SHORT/MEDIUM/LONG` constants. These DTOs are duplicated across roles by design-drift, not intent (see `docs/ponytail-audit.md`).
+- Code is grouped by feature: `features/<feature>/data/` holds the API class (`<feature>.api.ts`, extending `FeatureApi`, which unwraps `{success,data}`) and row types (`<feature>.types.ts`); `admin/`, `teacher/`, `student/` and `parent/` hold that feature's pages per role. Where a role sees fewer columns, its type is derived with `Omit`/`Pick` and it has its own API method.
+- Parent pages that list one child's records extend `ChildRecordsPage` (`features/parents/components/`).
 - Sidebar navigation is data-driven from `core/layout/sidebar/sidebar.config.ts` (`SIDEBAR_GROUPS` keyed by role) — a new page needs an entry there plus the route.
 
 ## Working notes
@@ -95,4 +100,3 @@ Standalone components bootstrapped in `main.ts`; no NgModules except `analytics/
 - Uploads use multer memory storage (max 5 files, `MAX_UPLOAD_BYTES`); `storage.service.js` lazily creates the Supabase bucket on first upload and serves files as 1-hour signed URLs.
 - `npm run seed` writes to whatever Supabase project `.env` points at. Demo credentials are listed in the root `README.md`.
 - Node v25 is installed locally and Angular warns about it; it works for dev but is not a supported target.
-- `frontend/src/app/core/layout/sidebar/sidebar.component.ts.rej` is a stale failed-patch artifact (the Analytics link it adds is already present in `sidebar.config.ts`) — safe to delete.

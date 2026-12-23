@@ -85,9 +85,9 @@ create table library_fines (
 
 ### Backend API (MVP)
 Suggested new route modules:
-- `backend/src/routes/libraryBook.routes.js`
-- `backend/src/routes/libraryLoan.routes.js`
-- `backend/src/routes/libraryFine.routes.js`
+- `backend/src/modules/library/libraryBook.routes.js`
+- `backend/src/modules/library/libraryLoan.routes.js`
+- `backend/src/modules/library/libraryFine.routes.js`
 
 Key endpoints:
 - `GET /library/books`, `POST /library/books`, `PUT /library/books/:id`
@@ -206,10 +206,10 @@ create table alumni_document_requests (
 
 ### Backend API (MVP)
 Suggested new routes:
-- `backend/src/routes/alumniProfile.routes.js`
-- `backend/src/routes/alumniEvent.routes.js`
-- `backend/src/routes/alumniDonation.routes.js`
-- `backend/src/routes/alumniDocumentRequest.routes.js`
+- `backend/src/modules/alumni/alumniProfile.routes.js`
+- `backend/src/modules/alumni/alumniEvent.routes.js`
+- `backend/src/modules/alumni/alumniDonation.routes.js`
+- `backend/src/modules/alumni/alumniDocumentRequest.routes.js`
 
 Key endpoints:
 - Profiles: `GET/PUT /alumni/me`, `GET /alumni/directory` (admin)

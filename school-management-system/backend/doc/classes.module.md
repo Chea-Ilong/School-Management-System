@@ -106,10 +106,10 @@ class-targeted notice silently becomes school-wide rather than disappearing.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/class.routes.js` | Routes |
-| `src/controllers/class.controller.js` | Role-branching list |
-| `src/models/class.model.js` | `getByIds` |
-| `src/validators/index.js` | `classCreateRules`, `classUpdateRules` |
+| `src/modules/classes/class.routes.js` | Routes |
+| `src/modules/classes/class.controller.js` | Role-branching list |
+| `src/modules/classes/class.model.js` | `getByIds` |
+| `src/modules/classes/class.validators.js` | `classCreateRules`, `classUpdateRules` |
 
 ---
 

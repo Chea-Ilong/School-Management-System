@@ -104,10 +104,10 @@ The middleware itself never returns an error to the client; logging failures are
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/auditLog.routes.js` | Admin-only read route |
-| `src/middlewares/audit.middleware.js` | Capture, timing, dispatch |
-| `src/services/auditLog.service.js` | Persistence |
-| `src/controllers/auditLog.controller.js` | List with filters |
+| `src/modules/audit-logs/auditLog.routes.js` | Admin-only read route |
+| `src/shared/middlewares/audit.middleware.js` | Capture, timing, dispatch |
+| `src/modules/audit-logs/auditLog.service.js` | Persistence |
+| `src/modules/audit-logs/auditLog.controller.js` | List with filters |
 
 ---
 

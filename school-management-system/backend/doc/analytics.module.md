@@ -93,8 +93,9 @@ from `schema.sql` alone can therefore be missing them, and the affected endpoint
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/analytics.routes.js` | Routes; router-level gate plus the admin-only revenue override |
-| `src/controllers/analytics.controller.js` | Aggregation, `getScopedClassIds`, `applyClassScope` |
+| `src/modules/analytics/analytics.routes.js` | Routes; router-level gate plus the admin-only revenue override |
+| `src/modules/analytics/analytics.controller.js` | Aggregation, `getScopedClassIds` |
+| `src/modules/analytics/analytics.model.js` | Queries, `applyClassScope` |
 
 ---
 

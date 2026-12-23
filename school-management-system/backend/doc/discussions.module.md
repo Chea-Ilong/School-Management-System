@@ -129,11 +129,11 @@ parents cannot participate.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/discussion.routes.js` | Routes |
-| `src/controllers/discussion.controller.js` | Scoped list, thread and message creation, lock |
-| `src/models/discussionThread.model.js` | `getByClassSubjectIds` |
-| `src/models/discussionMessage.model.js` | `getByThreadId` |
-| `src/validators/index.js` | `discussionThreadCreateRules`, `discussionMessageCreateRules`, `discussionThreadLockRules` |
+| `src/modules/discussions/discussion.routes.js` | Routes |
+| `src/modules/discussions/discussion.controller.js` | Scoped list, thread and message creation, lock |
+| `src/modules/discussions/discussionThread.model.js` | `getByClassSubjectIds` |
+| `src/modules/discussions/discussionMessage.model.js` | `getByThreadId` |
+| `src/modules/discussions/discussion.validators.js` | `discussionThreadCreateRules`, `discussionMessageCreateRules`, `discussionThreadLockRules` |
 
 ---
 

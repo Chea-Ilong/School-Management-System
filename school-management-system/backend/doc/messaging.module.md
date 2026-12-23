@@ -197,9 +197,10 @@ message, unlike in most other modules.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/directMessage.routes.js` | Routes; `/contacts` and `/thread/:userId` before `/:id` |
-| `src/controllers/directMessage.controller.js` | `findOrCreateConversation`, `normalizeMessages`, participant checks |
-| `src/services/access.service.js` | `ensureIsConversationParticipant` |
+| `src/modules/messaging/directMessage.routes.js` | Routes; `/contacts` and `/thread/:userId` before `/:id` |
+| `src/modules/messaging/directMessage.controller.js` | Thread and contact reads, sending, participant checks |
+| `src/modules/messaging/messaging.service.js` | `findOrCreateConversation` |
+| `src/shared/access/access.service.js` | `ensureIsConversationParticipant` |
 
 ---
 

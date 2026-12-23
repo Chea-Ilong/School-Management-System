@@ -119,10 +119,10 @@ the student sees a notification of type `academic`.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/grade.routes.js` | Routes |
-| `src/controllers/grade.controller.js` | Role-branching list, `getByStudentId`, ownership checks |
-| `src/models/grade.model.js` | `getByStudentId` and assignment joins |
-| `src/validators/index.js` | `gradeCreateRules`, `gradeUpdateRules` |
+| `src/modules/grades/grade.routes.js` | Routes |
+| `src/modules/grades/grade.controller.js` | Role-branching list, `getByStudentId`, ownership checks |
+| `src/modules/grades/grade.model.js` | `getByStudentId` and assignment joins |
+| `src/modules/grades/grade.validators.js` | `gradeCreateRules`, `gradeUpdateRules` |
 
 ---
 

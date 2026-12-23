@@ -31,9 +31,9 @@ Steps 2 and 3 run **before** the routers and therefore before `requireAuth`.
 
 | Layer | Where | Enforces |
 | --- | --- | --- |
-| `requireAuth` | `middlewares/auth.middleware.js` | Valid bearer token; resolves `req.appUser` |
-| `requireRole(...)` | `middlewares/role.middleware.js` | Caller's role is in the allowed list |
-| `accessService` | `services/access.service.js` | The row actually belongs to this caller |
+| `requireAuth` | `shared/middlewares/auth.middleware.js` | Valid bearer token; resolves `req.appUser` |
+| `requireRole(...)` | `shared/middlewares/role.middleware.js` | Caller's role is in the allowed list |
+| `accessService` | `shared/access/access.service.js` | The row actually belongs to this caller |
 
 `requireAuth` validates the token with Supabase, then loads the matching `public.users`
 row. That lookup is cached in-process for 60 seconds (disabled when `NODE_ENV=test`) and is
@@ -58,8 +58,8 @@ Available row-level helpers: `ensureAppUserCanAccessStudent`,
 
 ## Validation
 
-`express-validator` rule arrays exported from `src/validators/index.js`, each wrapped by
-`withValidation` (which appends the `validate` middleware) and inserted into the route
+`express-validator` rule arrays exported from each module's `<name>.validators.js`, each wrapped by
+`withValidation` from `src/shared/validation/rules.js` (which appends the `validate` middleware) and inserted into the route
 chain. Failures return **400** with the offending fields under `data` as
 `[{ field, message }]`.
 
@@ -75,16 +75,16 @@ substitute for an `accessService` check.
   sync**, or a pagination parameter becomes a column predicate and silently empties results.
 - **Pagination is opt-in.** `getAll` returns a bare array unless *both* `page` and `limit`
   are supplied, in which case it returns `{ rows, meta }`. Any controller that
-  post-processes the result must go through `mapPaginatedRows` from `utils/pagination.js`
+  post-processes the result must go through `mapPaginatedRows` from `shared/utils/pagination.js`
   rather than calling `.map` on it directly.
 
 ## Response and error contract
 
-Success: `{ success: true, data, message? }` via `utils/apiResponse.js`.
+Success: `{ success: true, data, message? }` via `shared/utils/apiResponse.js`.
 Failure: `{ success: false, message, data? }`.
 
 Controllers call `next(error)`; `errorHandler` runs `normalizeError`
-(`utils/httpError.js`), which maps database codes to HTTP status:
+(`shared/utils/httpError.js`), which maps database codes to HTTP status:
 
 | Code | Status |
 | --- | --- |
@@ -103,7 +103,7 @@ An unset `NODE_ENV` keeps them off.
 
 ## Response cache
 
-`middlewares/responseCache.middleware.js`. Keyed on method + URL + `Authorization` header,
+`shared/middlewares/responseCache.middleware.js`. Keyed on method + URL + `Authorization` header,
 applied only to an explicit path allowlist, TTL `RESPONSE_CACHE_TTL_MS` (default 10s).
 
 A non-GET evicts every cached entry whose path is a prefix of the mutated path, so
@@ -130,7 +130,7 @@ Set `TRUST_PROXY=true` behind a load balancer, or every client appears to share 
 
 ## Uploads
 
-`middlewares/upload.middleware.js` — multer, memory storage, max 5 files,
+`shared/middlewares/upload.middleware.js` — multer, memory storage, max 5 files,
 `MAX_UPLOAD_BYTES` (default 10 MB). `storage.service.js` sanitises the filename, writes to
 the Supabase bucket, records a row in `uploaded_files`, and returns one-hour signed URLs.
 Buckets are created lazily on first successful upload.
@@ -139,14 +139,14 @@ Used by [Materials](materials.module.md) and [Submissions](submissions.module.md
 
 ## Generated OpenAPI
 
-`src/docs/openapi.js` runs `express-list-endpoints` over the live app, so a newly mounted
+`src/shared/docs/openapi.js` runs `express-list-endpoints` over the live app, so a newly mounted
 router appears at `/api/docs` automatically with a `GenericRecord` body. For a real
-contract, add entries keyed `"METHOD /api/path/{id}"` to `REQUEST_SCHEMA_OVERRIDES`,
-`RESPONSE_SCHEMA_OVERRIDES`, `MULTIPART_REQUEST_SCHEMA_OVERRIDES` and the example maps,
-plus the component schema.
+contract, add entries keyed `"METHOD /api/path/{id}"` to the module's own `<name>.openapi.js`
+(`requestSchemas`, `responseSchemas`, `multipartRequestSchemas`, the example maps, and the
+component `schemas`), and list a new module's file in `src/shared/docs/moduleDocs.js`.
 
-Per-endpoint role documentation belongs in `ROLE_NOTES_BY_OPERATION` (exact keys, checked
-first), not `ROLE_NOTES_BY_PREFIX`, which matches by `startsWith` and cannot distinguish an
+Per-endpoint role documentation belongs in `roleNotesByOperation` (exact keys, checked
+first), not `roleNotesByPrefix`, which matches by `startsWith` and cannot distinguish an
 admin-only write from a role-scoped read on the same path.
 
 ## Environment
@@ -159,7 +159,7 @@ Optional: `PORT`, `CLIENT_URL`, `TRUST_PROXY`, `STORAGE_*_BUCKET`, `MAX_UPLOAD_B
 
 ## Resilience
 
-`config/supabaseClient.js` wraps `fetch` with `resilientFetch`, which retries twice on
+`shared/config/supabaseClient.js` wraps `fetch` with `resilientFetch`, which retries twice on
 408/425/429/5xx and network errors — **for idempotent methods only**. `POST`, `PATCH` and
 `DELETE` are never replayed, because a write that timed out may already have been
 committed.

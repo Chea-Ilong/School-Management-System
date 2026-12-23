@@ -10,3 +10,5 @@ delete: Remove default "service should be created" specs that only test Angular 
 yagni: Remove duplicate `requireRole('admin')` calls inside routes already guarded by `router.use(requireAuth, requireRole('admin'))`. Replacement: keep the router-level guard. [backend/src/routes/user.routes.js]
 
 net: -700 lines, -1 deps possible.
+
+> Note: this audit predates the feature-module refactor (branch `refactor/feature-modules`), so its paths are the old ones.

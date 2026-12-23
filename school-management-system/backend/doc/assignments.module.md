@@ -138,10 +138,10 @@ fire-and-forget: the notification failure is logged and the 201 is still returne
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/assignment.routes.js` | Routes |
-| `src/controllers/assignment.controller.js` | Role-branching list, ownership stamping and re-checking |
-| `src/models/assignment.model.js` | `getByClassSubjectIds` |
-| `src/validators/index.js` | `assignmentCreateRules`, `assignmentUpdateRules` |
+| `src/modules/assignments/assignment.routes.js` | Routes |
+| `src/modules/assignments/assignment.controller.js` | Role-branching list, ownership stamping and re-checking |
+| `src/modules/assignments/assignment.model.js` | `getByClassSubjectIds` |
+| `src/modules/assignments/assignment.validators.js` | `assignmentCreateRules`, `assignmentUpdateRules` |
 
 ---
 

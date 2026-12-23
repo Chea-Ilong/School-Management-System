@@ -54,14 +54,8 @@ backend/
 ├── scripts/
 │   └── seed.mjs
 ├── src/
-│   ├── config/
-│   ├── controllers/
-│   ├── middlewares/
-│   ├── models/
-│   ├── routes/
-│   ├── services/
-│   ├── utils/
-│   ├── validators/
+│   ├── modules/            # one folder per feature
+│   ├── shared/             # code used by several modules
 │   ├── app.js
 │   └── server.js
 ├── test/
@@ -70,12 +64,20 @@ backend/
 ```
 
 Key folders:
-- `src/routes`: endpoint registration and middleware composition
-- `src/controllers`: request/response orchestration
-- `src/models`: database access helpers
-- `src/services`: business logic and cross-domain helpers
-- `src/middlewares`: auth, role, validation, cache, error handling
-- `src/validators`: schema-based request validation
+- `src/modules/<feature>`: everything one feature owns, e.g. `modules/quizzes/`
+  - `*.routes.js`: endpoint registration and middleware composition
+  - `*.controller.js`: request/response orchestration
+  - `*.service.js`: business logic
+  - `*.model.js`: database access
+  - `*.validators.js`: request validation rules
+  - `*.openapi.js`: the feature's OpenAPI contracts
+- `src/shared/access`: row-level permission checks, kept in one file for every feature
+- `src/shared/crud`: base model and controller
+- `src/shared/middlewares`: auth, role, validation, cache, error handling
+- `src/shared/{config,docs,storage,utils,validation}`: environment, spec generation, uploads, helpers
+
+A module may import another module's models and services, but not its controllers. The exception
+is a route file mounting a nested read, such as `GET /students/:id/attendance`.
 
 ## Environment Configuration
 
@@ -214,7 +216,7 @@ How to use Swagger UI effectively:
 
 OpenAPI contract maintenance guidance:
 - Keep route mounts centralized in `src/app.js` so discovery stays complete.
-- Update validator/schema mappings when adding new request fields.
+- Update the module's `*.validators.js` and `*.openapi.js` when adding request fields; register a new module's file in `src/shared/docs/moduleDocs.js`.
 - Add examples for new modules to keep docs executable for QA and frontend teams.
 - Re-run backend tests after docs changes to ensure spec generation remains safe.
 
@@ -299,7 +301,7 @@ Implemented controls:
 
 Because `db/schema.sql` defines no row-level-security policies and every query runs on the
 Supabase service-role client, **all** authorization lives in application code. Any endpoint
-returning or mutating a user-owned row needs a row-level check in `services/access.service.js`
+returning or mutating a user-owned row needs a row-level check in `shared/access/access.service.js`
 in addition to its `requireRole` gate — a role gate alone leaks other users' rows.
 
 Rate limiting is keyed on client IP. It cannot key on the caller's identity, because the
@@ -330,7 +332,7 @@ npm test
 Run targeted OpenAPI check (optional):
 
 ```bash
-node --input-type=module -e "import app from './src/app.js'; import { generateOpenApiSpec } from './src/docs/openapi.js'; const spec = generateOpenApiSpec(app); console.log(Object.keys(spec.paths).length);"
+node --input-type=module -e "import app from './src/app.js'; import { generateOpenApiSpec } from './src/shared/docs/openapi.js'; const spec = generateOpenApiSpec(app); console.log(Object.keys(spec.paths).length);"
 ```
 
 Coverage focus includes:

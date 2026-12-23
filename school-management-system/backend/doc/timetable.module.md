@@ -124,10 +124,10 @@ class-subjects. Timetable conflict detection is not implemented at any layer.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/timetableEntry.routes.js` | Routes |
-| `src/controllers/timetableEntry.controller.js` | Role-branching list |
-| `src/models/timetableEntry.model.js` | `getByClassSubjectIds` |
-| `src/validators/index.js` | `timetableEntryCreateRules`, `timetableEntryUpdateRules` |
+| `src/modules/timetable/timetableEntry.routes.js` | Routes |
+| `src/modules/timetable/timetableEntry.controller.js` | Role-branching list |
+| `src/modules/timetable/timetableEntry.model.js` | `getByClassSubjectIds` |
+| `src/modules/timetable/timetableEntry.validators.js` | `timetableEntryCreateRules`, `timetableEntryUpdateRules` |
 
 ---
 

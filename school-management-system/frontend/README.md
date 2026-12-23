@@ -41,12 +41,12 @@ frontend/
 │   └── generate-app-config.mjs
 ├── src/
 │   ├── app/
-│   │   ├── analytics/
-│   │   ├── components/
 │   │   ├── core/
-│   │   ├── features/
-│   │   │   ├── admin/
-│   │   │   ├── assets/
+│   │   ├── features/       # one folder per feature
+│   │   ├── routes/         # one route file per role
+│   │   ├── shared/
+│   │   └── app.routes.ts
+│   ├── assets/
 │   │   │   ├── auth/
 │   │   │   ├── billing/
 │   │   │   ├── leaves/
@@ -68,8 +68,11 @@ frontend/
 
 Key folders:
 - `src/app/core`: auth, API client, interceptors, shell/layout, shared application services
-- `src/app/features`: role-specific and domain-specific feature modules
-- `src/app/analytics`: analytics dashboard pages/services
+- `src/app/features/<feature>`: one feature, e.g. `features/quizzes/`
+  - `data/`: its API class and row types
+  - `admin/`, `teacher/`, `student/`, `parent/`: its pages for each role
+  - `components/`: pieces shared by those pages
+- `src/app/routes`: the admin, teacher, student and parent route files
 - `src/app/shared`: reusable components/models/utilities
 
 ## Runtime Configuration
@@ -118,24 +121,24 @@ Default behavior:
 - Role-based sidebar and layout shell
 - Global notification bell integration
 
-### 2) Admin Workspace (`features/admin`)
+### 2) Admin Workspace (`routes/admin.routes.ts`)
 - School operations and management pages
 - User/teacher/student administrative screens
 - Class/subject oversight and governance workflows
 - Access paths to analytics and financial modules
 
-### 3) Teacher Workspace (`features/teacher`)
+### 3) Teacher Workspace (`routes/teacher.routes.ts`)
 - Attendance and grading workflows
 - Assignment and material publication
 - Quiz-related teaching operations
 - Classroom reports and class-linked task views
 
-### 4) Student Workspace (`features/student`)
+### 4) Student Workspace (`routes/student.routes.ts`)
 - Assignment and quiz participation workflows
 - Material consumption and submission interactions
 - Attendance/grade/report visibility
 
-### 5) Parent Workspace (`features/parent`)
+### 5) Parent Workspace (`routes/parent.routes.ts`)
 - Child-linked tracking views
 - Attendance and grade monitoring
 - Financial visibility through billing integrations
@@ -158,7 +161,7 @@ Default behavior:
 - Asset listing screens
 - Asset lifecycle UI for assignment/return operations
 
-### 10) Analytics Module (`analytics/`)
+### 10) Analytics Module (`features/analytics`)
 - KPI cards and trend charts
 - Attendance/grade/finance analytics views
 - Chart.js-based visual reporting

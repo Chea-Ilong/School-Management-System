@@ -110,10 +110,10 @@ fans out notifications to the audience.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/announcement.routes.js` | Routes |
-| `src/controllers/announcement.controller.js` | Visibility resolution, `posted_by` stamping |
-| `src/models/announcement.model.js` | `getVisible` |
-| `src/validators/index.js` | `announcementCreateRules`, `announcementUpdateRules` |
+| `src/modules/announcements/announcement.routes.js` | Routes |
+| `src/modules/announcements/announcement.controller.js` | Visibility resolution, `posted_by` stamping |
+| `src/modules/announcements/announcement.model.js` | `getVisible` |
+| `src/modules/announcements/announcement.validators.js` | `announcementCreateRules`, `announcementUpdateRules` |
 
 ---
 

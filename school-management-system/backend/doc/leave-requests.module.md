@@ -159,10 +159,11 @@ Table `leave_requests`:
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/leaveRequest.routes.js` | Routes; `PUT` is admin-only |
-| `src/controllers/leaveRequest.controller.js` | Scoped list, guarded create, review whitelist, `patchExcusedAttendance` |
-| `src/services/access.service.js` | `ensureCanAccessLeaveRequest`, `ensureCanFileLeaveForStudent` |
-| `src/validators/index.js` | `leaveRequestCreateRules` |
+| `src/modules/leave-requests/leaveRequest.routes.js` | Routes; `PUT` is admin-only |
+| `src/modules/leave-requests/leaveRequest.controller.js` | Scoped list, guarded create, review whitelist |
+| `src/modules/leave-requests/leaveRequest.service.js` | `listForTeacher`, `excuseAttendance` |
+| `src/shared/access/access.service.js` | `ensureCanAccessLeaveRequest`, `ensureCanFileLeaveForStudent` |
+| `src/modules/leave-requests/leaveRequest.validators.js` | `leaveRequestCreateRules` |
 
 ---
 

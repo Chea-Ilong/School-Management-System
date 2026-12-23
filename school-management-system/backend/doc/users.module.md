@@ -120,10 +120,10 @@ portal endpoint 403s. That is the single most common "the account is broken" rep
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/user.routes.js` | Routes; router-level admin gate |
-| `src/controllers/user.controller.js` | Provisioning, rollback, auth mirroring, field whitelist |
-| `src/models/crudModels.js` | `userModel` — generic CRUD over `users` |
-| `src/validators/index.js` | `userCreateRules`, `userUpdateRules` |
+| `src/modules/users/user.routes.js` | Routes; router-level admin gate |
+| `src/modules/users/user.controller.js` | Provisioning, rollback, auth mirroring, field whitelist |
+| `src/modules/users/user.model.js` | `userModel` — generic CRUD over `users` |
+| `src/modules/users/user.validators.js` | `userCreateRules`, `userUpdateRules` |
 
 ---
 

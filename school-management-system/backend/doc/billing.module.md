@@ -212,10 +212,11 @@ requests are never retried (see [Platform](platform.module.md)).
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/invoice.routes.js`, `src/routes/payment.routes.js` | Routes; admin paths registered before `/:id` |
-| `src/controllers/invoice.controller.js` | Scoped list, admin and parent views |
-| `src/controllers/payment.controller.js` | Scoped list, field whitelist, `syncInvoiceStatus` |
-| `src/services/access.service.js` | `getBillingScopeUserIds`, `ensureCanAccessInvoice`, `ensureCanAccessPayment` |
+| `src/modules/billing/invoice.routes.js`, `src/modules/billing/payment.routes.js` | Routes; admin paths registered before `/:id` |
+| `src/modules/billing/invoice.controller.js` | Scoped list, admin and parent views |
+| `src/modules/billing/payment.controller.js` | Scoped list, field whitelist |
+| `src/modules/billing/payment.service.js` | `syncInvoiceStatus` |
+| `src/shared/access/access.service.js` | `getBillingScopeUserIds`, `ensureCanAccessInvoice`, `ensureCanAccessPayment` |
 
 ---
 

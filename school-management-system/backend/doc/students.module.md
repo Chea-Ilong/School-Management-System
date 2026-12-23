@@ -146,11 +146,11 @@ with it.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/student.routes.js` | Routes; subresources declared before `/:id` |
-| `src/controllers/student.controller.js` | Role-branching list, scoped reads |
-| `src/models/student.model.js` | `getByUserId`, `getByClassIds` (enrollment join, de-duplicated) |
-| `src/services/access.service.js` | `ensureAppUserCanAccessStudent`, `ensureStudentOwnsRecord` |
-| `src/validators/index.js` | `studentCreateRules`, `studentUpdateRules` |
+| `src/modules/students/student.routes.js` | Routes; subresources declared before `/:id` |
+| `src/modules/students/student.controller.js` | Role-branching list, scoped reads |
+| `src/modules/students/student.model.js` | `getByUserId`, `getByClassIds` (enrollment join, de-duplicated) |
+| `src/shared/access/access.service.js` | `ensureAppUserCanAccessStudent`, `ensureStudentOwnsRecord` |
+| `src/modules/students/student.validators.js` | `studentCreateRules`, `studentUpdateRules` |
 
 ---
 

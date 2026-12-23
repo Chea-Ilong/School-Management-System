@@ -141,9 +141,9 @@ simultaneously.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/asset.routes.js` | Routes; router-level admin gate |
-| `src/controllers/asset.controller.js` | CRUD plus `assignAsset` |
-| `src/models/crudModels.js` | Generic CRUD models |
+| `src/modules/assets/asset.routes.js` | Routes; router-level admin gate |
+| `src/modules/assets/asset.controller.js` | CRUD plus `assignAsset` |
+| `src/modules/assets/asset.model.js` | Generic CRUD models |
 
 ---
 

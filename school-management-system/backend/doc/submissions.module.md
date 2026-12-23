@@ -153,11 +153,11 @@ A submission can be graded while still `submitted`.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/submission.routes.js` | Routes, multer, upload error handler |
-| `src/controllers/submission.controller.js` | `save` upsert, `attachFiles`, role-branching list |
-| `src/models/submission.model.js` | `getByAssignmentIds`, `getByStudentId`, `getByAssignmentAndStudent` |
-| `src/services/storage.service.js` | Upload, signed URLs, listing by entity |
-| `src/middlewares/upload.middleware.js` | Memory storage, size and count limits |
+| `src/modules/submissions/submission.routes.js` | Routes, multer, upload error handler |
+| `src/modules/submissions/submission.controller.js` | `save` upsert, `attachFiles`, role-branching list |
+| `src/modules/submissions/submission.model.js` | `getByAssignmentIds`, `getByStudentId`, `getByAssignmentAndStudent` |
+| `src/shared/storage/storage.service.js` | Upload, signed URLs, listing by entity |
+| `src/shared/middlewares/upload.middleware.js` | Memory storage, size and count limits |
 
 ---
 

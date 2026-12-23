@@ -165,11 +165,12 @@ parent can see.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/parent.routes.js` | Routes; `/:parentId/students` before the literal `/students` group |
-| `src/controllers/parent.controller.js` | Admin management plus the nine portal readers |
-| `src/models/studentParent.model.js` | `getStudentsByParentId`, `removeByCompositeKey` |
-| `src/services/access.service.js` | `getParentProfile`, `ensureParentHasStudentAccess` |
-| `src/validators/index.js` | `parentCreateRules`, `studentParentLinkRules`, `studentTranscriptRules` |
+| `src/modules/parents/parent.routes.js` | Routes; `/:parentId/students` before the literal `/students` group |
+| `src/modules/parents/parent.controller.js` | Admin management plus the nine portal readers |
+| `src/modules/parents/studentParent.model.js` | `getStudentsByParentId`, `removeByCompositeKey` |
+| `src/shared/access/access.service.js` | `getParentProfile`, `ensureParentHasStudentAccess` |
+| `src/modules/parents/parent.validators.js` | `parentCreateRules`, `studentParentLinkRules` |
+| `src/shared/validation/rules.js` | `studentTranscriptRules` |
 
 ---
 

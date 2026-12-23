@@ -67,10 +67,10 @@ with different codes (for example a subject taught at two levels).
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/subject.routes.js` | Routes |
-| `src/controllers/subject.controller.js` | Generic CRUD |
-| `src/models/crudModels.js` | `subjectModel` |
-| `src/validators/index.js` | `subjectCreateRules`, `subjectUpdateRules` |
+| `src/modules/subjects/subject.routes.js` | Routes |
+| `src/modules/subjects/subject.controller.js` | Generic CRUD |
+| `src/modules/subjects/subject.model.js` | `subjectModel` |
+| `src/modules/subjects/subject.validators.js` | `subjectCreateRules`, `subjectUpdateRules` |
 
 ---
 

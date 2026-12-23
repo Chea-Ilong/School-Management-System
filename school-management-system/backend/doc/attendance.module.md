@@ -222,11 +222,11 @@ fire-and-forget: a notification failure is logged and never fails the attendance
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/attendance.routes.js` | Route definitions and role gates |
-| `src/controllers/attendance.controller.js` | Role-branching list, `marked_by` stamping, `getByStudentId` |
-| `src/models/attendance.model.js` | `getByStudentId`, class-scoped queries |
-| `src/validators/index.js` | `attendanceCreateRules`, `attendanceUpdateRules` |
-| `src/services/access.service.js` | `getTeacherClassIds`, `ensureStudentBelongsToClass` |
+| `src/modules/attendance/attendance.routes.js` | Route definitions and role gates |
+| `src/modules/attendance/attendance.controller.js` | Role-branching list, `marked_by` stamping, `getByStudentId` |
+| `src/modules/attendance/attendance.model.js` | `getByStudentId`, class-scoped queries |
+| `src/modules/attendance/attendance.validators.js` | `attendanceCreateRules`, `attendanceUpdateRules` |
+| `src/shared/access/access.service.js` | `getTeacherClassIds`, `ensureStudentBelongsToClass` |
 
 ---
 

@@ -113,11 +113,11 @@ while leaving the content they authored in place with a null author.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/teacher.routes.js` | Routes |
-| `src/controllers/teacher.controller.js` | CRUD |
-| `src/models/teacher.model.js` | `getByUserId` |
-| `src/services/access.service.js` | `getTeacherProfile`, `getTeacherClassIds`, `ensureTeacherHas*Access` |
-| `src/validators/index.js` | `teacherCreateRules`, `teacherUpdateRules` |
+| `src/modules/teachers/teacher.routes.js` | Routes |
+| `src/modules/teachers/teacher.controller.js` | CRUD |
+| `src/modules/teachers/teacher.model.js` | `getByUserId` |
+| `src/shared/access/access.service.js` | `getTeacherProfile`, `getTeacherClassIds`, `ensureTeacherHas*Access` |
+| `src/modules/teachers/teacher.validators.js` | `teacherCreateRules`, `teacherUpdateRules` |
 
 ---
 

@@ -121,10 +121,10 @@ Table `notifications`:
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/notification.routes.js` | Routes; `/read-all` before `/:id` |
-| `src/controllers/notification.controller.js` | Scoped list, ownership checks, field narrowing, `readAll` |
-| `src/services/notification.service.js` | Recipient resolution and dispatch |
-| `src/services/access.service.js` | `ensureOwnsNotification` |
+| `src/modules/notifications/notification.routes.js` | Routes; `/read-all` before `/:id` |
+| `src/modules/notifications/notification.controller.js` | Scoped list, ownership checks, field narrowing, `readAll` |
+| `src/modules/notifications/notification.service.js` | Recipient resolution and dispatch |
+| `src/shared/access/access.service.js` | `ensureOwnsNotification` |
 
 ---
 

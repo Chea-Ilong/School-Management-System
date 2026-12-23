@@ -107,10 +107,10 @@ Attachments live in `uploaded_files` with `entity_type = 'material'`.
 
 | File | Responsibility |
 | --- | --- |
-| `src/routes/material.routes.js` | Routes, multer, upload error handler |
-| `src/controllers/material.controller.js` | Role-branching list, `attachFiles`, delete-with-storage |
-| `src/models/material.model.js` | `getByClassSubjectIds` |
-| `src/services/storage.service.js` | Storage, signed URLs, `deleteFilesByEntity` |
+| `src/modules/materials/material.routes.js` | Routes, multer, upload error handler |
+| `src/modules/materials/material.controller.js` | Role-branching list, `attachFiles`, delete-with-storage |
+| `src/modules/materials/material.model.js` | `getByClassSubjectIds` |
+| `src/shared/storage/storage.service.js` | Storage, signed URLs, `deleteFilesByEntity` |
 
 ---
 
