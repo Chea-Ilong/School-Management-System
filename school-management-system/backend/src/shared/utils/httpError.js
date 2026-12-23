@@ -9,6 +9,12 @@ export class HttpError extends Error {
 
 export const createHttpError = (statusCode, message, data = null) => new HttpError(statusCode, message, data);
 
+// For models whose callers report a failed query as a 400 with the database message,
+// instead of letting normalizeError map the raw code.
+export const assertQuerySucceeded = (error) => {
+  if (error) throw new HttpError(400, error.message);
+};
+
 export const normalizeError = (error) => {
   if (error instanceof HttpError) return error;
 

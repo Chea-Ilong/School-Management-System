@@ -32,5 +32,17 @@ export const enrollmentModel = {
 
     if (error) throw error;
     return Boolean(data?.id);
+  },
+
+  async getLatestClassId(studentId) {
+    const { data, error } = await supabaseAdmin
+      .from('enrollments')
+      .select('class_id')
+      .eq('student_id', studentId)
+      .order('enrolled_at', { ascending: false })
+      .limit(1);
+
+    if (error) throw error;
+    return data?.[0]?.class_id ?? null;
   }
 };

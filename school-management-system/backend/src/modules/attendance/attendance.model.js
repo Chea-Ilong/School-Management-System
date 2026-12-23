@@ -27,5 +27,24 @@ export const attendanceModel = {
 
     if (error) throw error;
     return data;
+  },
+
+  // Overwrites the day's record if one exists, otherwise adds it.
+  async markExcused({ studentId, classId, date }) {
+    const { data: existing } = await supabaseAdmin
+      .from('attendance')
+      .select('id')
+      .eq('student_id', studentId)
+      .eq('class_id', classId)
+      .eq('date', date)
+      .maybeSingle();
+
+    const excused = { status: 'excused', marked_by: null };
+    const { error } = existing?.id
+      ? await supabaseAdmin.from('attendance').update(excused).eq('id', existing.id)
+      : await supabaseAdmin
+          .from('attendance')
+          .insert({ student_id: studentId, class_id: classId, date, ...excused });
+    if (error) throw error;
   }
 };

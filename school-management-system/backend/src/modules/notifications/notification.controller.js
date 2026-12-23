@@ -1,8 +1,7 @@
 import { createCrudController } from '../../shared/crud/_crud.controller.js';
 import { notificationModel } from './notification.model.js';
-import { getPagination } from '../../shared/utils/pagination.js';
+import { getPagination, toCursorPage } from '../../shared/utils/pagination.js';
 import { success } from '../../shared/utils/apiResponse.js';
-import { supabaseAdmin } from '../../shared/config/supabaseClient.js';
 import { accessService } from '../../shared/access/access.service.js';
 
 const baseController = createCrudController(notificationModel, {
@@ -14,42 +13,22 @@ export const notificationController = {
 	...baseController,
 	list: async (req, res, next) => {
 		try {
-			const { limit, offset, cursor, sortBy, sortOrder } = getPagination(req, {
+			const pagination = getPagination(req, {
 				defaultSortBy: 'created_at',
 				allowedSortBy: ['created_at', 'read_at']
 			});
-			let query = supabaseAdmin.from('notifications').select('*', { count: 'exact' });
+			const { user_id: userId, is_read: isRead } = req.query;
 
-			if (req.appUser?.role !== 'admin') {
-				query = query.eq('user_id', req.appUser.id);
-			}
+			const page = await notificationModel.getPage(
+				{
+					recipientId: req.appUser.role === 'admin' ? null : req.appUser.id,
+					userId,
+					isRead: isRead === 'true' || isRead === 'false' ? isRead === 'true' : null
+				},
+				pagination
+			);
 
-			if (req.query.user_id) {
-				query = query.eq('user_id', req.query.user_id);
-			}
-
-			if (req.query.is_read === 'true' || req.query.is_read === 'false') {
-				query = query.eq('is_read', req.query.is_read === 'true');
-			}
-
-			if (cursor) {
-				query = query.lt('created_at', cursor);
-			}
-
-			query = query.order(sortBy, { ascending: sortOrder === 'asc' }).range(offset, offset + limit - 1);
-
-			const { data, count, error } = await query;
-			if (error) {
-				throw error;
-			}
-
-			return success(res, {
-				data,
-				count,
-				page: Math.floor(offset / limit) + 1,
-				limit,
-				nextCursor: data.length > 0 ? data[data.length - 1].created_at : null
-			});
+			return success(res, toCursorPage(page, pagination));
 		} catch (error) {
 			return next(error);
 		}
@@ -93,15 +72,7 @@ export const notificationController = {
 	},
 	readAll: async (req, res, next) => {
 		try {
-			const { error } = await supabaseAdmin
-				.from('notifications')
-				.update({ is_read: true, read_at: new Date().toISOString() })
-				.eq('user_id', req.appUser.id)
-				.eq('is_read', false);
-
-			if (error) {
-				throw error;
-			}
+			await notificationModel.markAllRead(req.appUser.id);
 			return success(res, null, 'All notifications marked as read', 200);
 		} catch (error) {
 			return next(error);

@@ -45,3 +45,17 @@ export const getPagination = (req, options = {}) => {
     sortOrder
   };
 };
+
+// Envelope used by the offset-paginated lists that return rows under `data`.
+export const toOffsetPage = ({ data, count }, { offset, limit }) => ({
+  data,
+  count,
+  page: Math.floor(offset / limit) + 1,
+  limit
+});
+
+// Same envelope plus the created_at cursor for the next request.
+export const toCursorPage = (result, pagination) => ({
+  ...toOffsetPage(result, pagination),
+  nextCursor: result.data.length > 0 ? result.data[result.data.length - 1].created_at : null
+});

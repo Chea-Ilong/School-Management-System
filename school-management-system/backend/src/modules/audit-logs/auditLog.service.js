@@ -1,4 +1,4 @@
-import { supabaseAdmin } from '../../shared/config/supabaseClient.js';
+import { auditLogModel } from './auditLog.model.js';
 
 const SENSITIVE_KEYS = new Set([
   'password',
@@ -29,14 +29,9 @@ const sanitizeValue = (value) => {
 
 export const auditLogService = {
   async log(entry) {
-    const payload = {
+    await auditLogModel.create({
       ...entry,
       metadata: sanitizeValue(entry.metadata || {})
-    };
-
-    const { error } = await supabaseAdmin.from('audit_logs').insert(payload);
-    if (error) {
-      throw error;
-    }
+    });
   }
 };
