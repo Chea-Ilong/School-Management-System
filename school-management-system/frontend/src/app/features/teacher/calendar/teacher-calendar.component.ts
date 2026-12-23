@@ -1,13 +1,14 @@
 
 import { Component, OnInit, inject } from '@angular/core';
-import {
-  CalendarEventRow,
-  ClassRow,
-  ClassSubjectRow,
-  SubjectRow,
-  TeacherApiService,
-  TimetableEntryRow
-} from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { CalendarApi } from '../../calendar/data/calendar.api';
+import { TimetableEntryRow, VisibleCalendarEventRow } from '../../calendar/data/calendar.types';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 const DAY_OPTIONS = [
   { value: 1, label: 'Monday' },
@@ -110,7 +111,11 @@ const DAY_OPTIONS = [
   `
 })
 export class TeacherCalendarComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly calendarApi = inject(CalendarApi);
 
   readonly dayOptions = DAY_OPTIONS;
 
@@ -118,7 +123,7 @@ export class TeacherCalendarComponent implements OnInit {
   classes: ClassRow[] = [];
   subjects: SubjectRow[] = [];
   timetable: TimetableEntryRow[] = [];
-  events: CalendarEventRow[] = [];
+  events: VisibleCalendarEventRow[] = [];
   error = '';
   loading = true;
 
@@ -126,7 +131,7 @@ export class TeacherCalendarComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       const teacherId = me.profile?.id || '';
       if (!teacherId) {
         this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
@@ -134,11 +139,11 @@ export class TeacherCalendarComponent implements OnInit {
       }
 
       const [classSubjects, classes, subjects, timetable, events] = await Promise.all([
-        this.api.listClassSubjects(teacherId),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listTimetable(),
-        this.api.listCalendarEvents()
+        this.classSubjectsApi.listByTeacher(teacherId),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.calendarApi.listTimetable(),
+        this.calendarApi.listVisibleEvents()
       ]);
 
       this.classSubjects = classSubjects;
@@ -172,7 +177,7 @@ export class TeacherCalendarComponent implements OnInit {
     return `${start.slice(0, 5)} - ${end.slice(0, 5)}`;
   }
 
-  eventScope(event: CalendarEventRow): string {
+  eventScope(event: VisibleCalendarEventRow): string {
     const className = event.class_id ? this.classes.find((row) => row.id === event.class_id)?.class_name || event.class_id : 'All classes';
     return `${event.target_role || 'All roles'} • ${className}`;
   }

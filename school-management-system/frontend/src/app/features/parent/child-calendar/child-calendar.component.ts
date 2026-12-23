@@ -1,7 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ParentApiService, ParentStudentCalendarEvent, ParentStudentRow } from '../services/parent-api.service';
+import { CalendarApi } from '../../calendar/data/calendar.api';
+import { ChildCalendarEvent } from '../../calendar/data/calendar.types';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
 
 @Component({
   selector: 'app-child-calendar',
@@ -60,16 +63,17 @@ import { ParentApiService, ParentStudentCalendarEvent, ParentStudentRow } from '
   `
 })
 export class ChildCalendarComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
-  students: ParentStudentRow[] = [];
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly calendarApi = inject(CalendarApi);
+  students: ParentLinkedStudentRow[] = [];
   selectedStudentId = '';
-  records: ParentStudentCalendarEvent[] = [];
+  records: ChildCalendarEvent[] = [];
   loading = false;
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       if (this.students.length > 0) {
         this.selectedStudentId = this.students[0].id;
         await this.loadData();
@@ -84,7 +88,7 @@ export class ChildCalendarComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      this.records = await this.api.getStudentCalendarEvents(this.selectedStudentId);
+      this.records = await this.calendarApi.listEventsForChild(this.selectedStudentId);
     } catch (e: unknown) {
       this.error = e instanceof Error ? e.message : 'Failed to load calendar events';
     } finally {

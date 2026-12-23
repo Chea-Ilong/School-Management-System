@@ -2,7 +2,14 @@ import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService, ClassRow, ClassSubjectRow, SubjectRow, TeacherRow } from '../services/admin-api.service';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
+import { TeachersApi } from '../../teachers/data/teachers.api';
+import { TeacherRow } from '../../teachers/data/teachers.types';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { ToastService } from '../../../core/services/toast.service';
 
@@ -97,7 +104,10 @@ import { ToastService } from '../../../core/services/toast.service';
   `
 })
 export class AdminClassSubjectsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly teachersApi = inject(TeachersApi);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
@@ -131,10 +141,10 @@ export class AdminClassSubjectsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const [classSubjectResponse, classes, subjects, teachers] = await Promise.all([
-        this.api.listClassSubjectsPaged(page, this.limit),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listTeachers()
+        this.classSubjectsApi.listPage(page, this.limit),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.teachersApi.list()
       ]);
       this.page = classSubjectResponse.meta.page;
       this.limit = classSubjectResponse.meta.limit;
@@ -160,7 +170,7 @@ export class AdminClassSubjectsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createClassSubject({
+      await this.classSubjectsApi.create({
         class_id: payload.class_id as string,
         subject_id: payload.subject_id as string,
         teacher_id: payload.teacher_id as string
@@ -184,7 +194,7 @@ export class AdminClassSubjectsComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.deleteClassSubject(id);
+      await this.classSubjectsApi.remove(id);
       await this.load(this.page);
       this.success = 'Teaching assignment removed.';
       this.toast.success(this.success);

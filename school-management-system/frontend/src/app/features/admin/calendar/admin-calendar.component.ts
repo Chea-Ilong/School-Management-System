@@ -1,14 +1,14 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  AdminApiService,
-  CalendarEventRow,
-  ClassRow,
-  ClassSubjectRow,
-  SubjectRow,
-  TimetableEntryRow
-} from '../services/admin-api.service';
+import { CalendarApi } from '../../calendar/data/calendar.api';
+import { CalendarEventRow, TimetableEntryRow } from '../../calendar/data/calendar.types';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 const DAY_OPTIONS = [
   { value: 1, label: 'Monday' },
@@ -165,7 +165,10 @@ const EVENT_TYPES: CalendarEventRow['event_type'][] = ['class', 'exam', 'meeting
   `
 })
 export class AdminCalendarComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly calendarApi = inject(CalendarApi);
   private readonly fb = inject(FormBuilder);
 
   readonly dayOptions = DAY_OPTIONS;
@@ -209,11 +212,11 @@ export class AdminCalendarComponent implements OnInit {
       this.loading = true;
       this.error = '';
       const [classes, subjects, classSubjects, timetable, events] = await Promise.all([
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listClassSubjects(),
-        this.api.listTimetable(),
-        this.api.listCalendarEvents()
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.classSubjectsApi.list(),
+        this.calendarApi.listTimetable(),
+        this.calendarApi.listEvents()
       ]);
 
       this.classes = classes;
@@ -238,7 +241,7 @@ export class AdminCalendarComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.timetableForm.getRawValue();
-      await this.api.createTimetable({
+      await this.calendarApi.createTimetableEntry({
         class_subject_id: payload.class_subject_id as string,
         day_of_week: Number(payload.day_of_week),
         start_time: payload.start_time as string,
@@ -266,7 +269,7 @@ export class AdminCalendarComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.eventForm.getRawValue();
-      await this.api.createCalendarEvent({
+      await this.calendarApi.createEvent({
         title: payload.title as string,
         description: payload.description || null,
         event_type: payload.event_type as CalendarEventRow['event_type'],
@@ -290,7 +293,7 @@ export class AdminCalendarComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.deleteTimetable(id);
+      await this.calendarApi.removeTimetableEntry(id);
       await this.load();
       this.success = 'Timetable slot removed.';
     } catch (error) {
@@ -302,7 +305,7 @@ export class AdminCalendarComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.deleteCalendarEvent(id);
+      await this.calendarApi.removeEvent(id);
       await this.load();
       this.success = 'Calendar event removed.';
     } catch (error) {

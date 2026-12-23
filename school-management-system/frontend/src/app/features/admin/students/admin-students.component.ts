@@ -2,7 +2,10 @@ import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService, StudentRow, UserRow } from '../services/admin-api.service';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentRow } from '../../students/data/students.types';
+import { UsersApi } from '../../users/data/users.api';
+import { UserRow } from '../../users/data/users.types';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { ToastService } from '../../../core/services/toast.service';
 
@@ -79,7 +82,8 @@ import { ToastService } from '../../../core/services/toast.service';
   `
 })
 export class AdminStudentsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly usersApi = inject(UsersApi);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
@@ -113,7 +117,7 @@ export class AdminStudentsComponent implements OnInit {
       this.loading = true;
       this.error = '';
       this.success = '';
-      const [studentResponse, users] = await Promise.all([this.api.listStudentsPaged(page, this.limit), this.api.listUsers()]);
+      const [studentResponse, users] = await Promise.all([this.studentsApi.listPage(page, this.limit), this.usersApi.list()]);
       this.page = studentResponse.meta.page;
       this.limit = studentResponse.meta.limit;
       this.total = studentResponse.meta.total;
@@ -136,7 +140,7 @@ export class AdminStudentsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createStudent({
+      await this.studentsApi.create({
         user_id: payload.user_id as string,
         student_code: payload.student_code as string
       });
@@ -159,7 +163,7 @@ export class AdminStudentsComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.deleteStudent(id);
+      await this.studentsApi.remove(id);
       await this.load(this.page);
       this.success = 'Student profile removed.';
       this.toast.success(this.success);

@@ -2,7 +2,10 @@ import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService, TeacherRow, UserRow } from '../services/admin-api.service';
+import { TeachersApi } from '../../teachers/data/teachers.api';
+import { TeacherRow } from '../../teachers/data/teachers.types';
+import { UsersApi } from '../../users/data/users.api';
+import { UserRow } from '../../users/data/users.types';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { ToastService } from '../../../core/services/toast.service';
 
@@ -81,7 +84,8 @@ import { ToastService } from '../../../core/services/toast.service';
   `
 })
 export class AdminTeachersComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly teachersApi = inject(TeachersApi);
+  private readonly usersApi = inject(UsersApi);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
@@ -116,7 +120,7 @@ export class AdminTeachersComponent implements OnInit {
       this.loading = true;
       this.error = '';
       this.success = '';
-      const [teacherResponse, users] = await Promise.all([this.api.listTeachersPaged(page, this.limit), this.api.listUsers()]);
+      const [teacherResponse, users] = await Promise.all([this.teachersApi.listPage(page, this.limit), this.usersApi.list()]);
       this.page = teacherResponse.meta.page;
       this.limit = teacherResponse.meta.limit;
       this.total = teacherResponse.meta.total;
@@ -139,7 +143,7 @@ export class AdminTeachersComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createTeacher({
+      await this.teachersApi.create({
         user_id: payload.user_id as string,
         teacher_code: payload.teacher_code as string,
         specialization: payload.specialization || null
@@ -163,7 +167,7 @@ export class AdminTeachersComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.deleteTeacher(id);
+      await this.teachersApi.remove(id);
       await this.load(this.page);
       this.success = 'Teacher profile removed.';
       this.toast.success(this.success);

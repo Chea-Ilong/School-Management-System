@@ -1,7 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ClassRow, StudentRow, TeacherApiService, AttendanceRow } from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { AttendanceApi } from '../../attendance/data/attendance.api';
+import { AttendanceRow } from '../../attendance/data/attendance.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentSummaryRow } from '../../students/data/students.types';
 
 @Component({
   selector: 'app-teacher-attendance',
@@ -54,12 +60,15 @@ import { ClassRow, StudentRow, TeacherApiService, AttendanceRow } from '../servi
   `
 })
 export class TeacherAttendanceComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly attendanceApi = inject(AttendanceApi);
   private readonly fb = inject(FormBuilder);
 
   teacherId = '';
   classes: ClassRow[] = [];
-  students: StudentRow[] = [];
+  students: StudentSummaryRow[] = [];
   attendance: AttendanceRow[] = [];
   error = '';
   loading = false;
@@ -78,7 +87,7 @@ export class TeacherAttendanceComponent implements OnInit {
   async load(): Promise<void> {
     try {
       this.error = '';
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       this.teacherId = me.profile?.id || '';
       if (!this.teacherId) {
         this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
@@ -86,9 +95,9 @@ export class TeacherAttendanceComponent implements OnInit {
       }
 
       const [classes, students, attendance] = await Promise.all([
-        this.api.listClasses(),
-        this.api.listStudents(),
-        this.api.listAttendance(this.teacherId)
+        this.classesApi.list(),
+        this.studentsApi.listSummaries(),
+        this.attendanceApi.listMarkedBy(this.teacherId)
       ]);
 
       this.classes = classes;
@@ -108,7 +117,7 @@ export class TeacherAttendanceComponent implements OnInit {
       this.loading = true;
       this.error = '';
       const payload = this.form.getRawValue();
-      await this.api.createAttendance({
+      await this.attendanceApi.create({
         student_id: payload.student_id as string,
         class_id: payload.class_id as string,
         date: payload.date as string,

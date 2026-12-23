@@ -1,6 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { AdminApiService, AnnouncementRow, StudentRow, UserRow } from '../services/admin-api.service';
+import { AnnouncementsApi } from '../../announcements/data/announcements.api';
+import { AnnouncementRow } from '../../announcements/data/announcements.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentRow } from '../../students/data/students.types';
+import { TeachersApi } from '../../teachers/data/teachers.api';
+import { UsersApi } from '../../users/data/users.api';
+import { UserRow } from '../../users/data/users.types';
 
 @Component({
   selector: 'app-admin-dashboard',
@@ -62,7 +69,11 @@ import { AdminApiService, AnnouncementRow, StudentRow, UserRow } from '../servic
   `
 })
 export class AdminDashboardComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly teachersApi = inject(TeachersApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly announcementsApi = inject(AnnouncementsApi);
+  private readonly usersApi = inject(UsersApi);
 
   studentsCount = 0;
   teachersCount = 0;
@@ -78,11 +89,11 @@ export class AdminDashboardComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     try {
       const [students, teachers, classes, announcements, users] = await Promise.all([
-        this.api.listStudents(),
-        this.api.listTeachers(),
-        this.api.listClasses(),
-        this.api.listAnnouncements(),
-        this.api.listUsers()
+        this.studentsApi.list(),
+        this.teachersApi.list(),
+        this.classesApi.list(),
+        this.announcementsApi.list(),
+        this.usersApi.list()
       ]);
 
       this.studentsCount = students.length;

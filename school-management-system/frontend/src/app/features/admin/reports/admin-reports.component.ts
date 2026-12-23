@@ -1,14 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  AdminApiService,
-  ClassRow,
-  ClassSubjectRow,
-  ReportCardRow,
-  StudentRow,
-  SubjectRow
-} from '../services/admin-api.service';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { ReportCardsApi } from '../../report-cards/data/report-cards.api';
+import { ReportCardRow } from '../../report-cards/data/report-cards.types';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentRow } from '../../students/data/students.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-admin-reports',
@@ -97,7 +99,11 @@ import {
   `
 })
 export class AdminReportsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly reportCardsApi = inject(ReportCardsApi);
   private readonly fb = inject(FormBuilder);
 
   students: StudentRow[] = [];
@@ -128,11 +134,11 @@ export class AdminReportsComponent implements OnInit {
       this.loading = true;
       this.error = '';
       const [students, classes, classSubjects, subjects, cards] = await Promise.all([
-        this.api.listStudents(),
-        this.api.listClasses(),
-        this.api.listClassSubjects(),
-        this.api.listSubjects(),
-        this.api.listReportCards()
+        this.studentsApi.list(),
+        this.classesApi.list(),
+        this.classSubjectsApi.list(),
+        this.subjectsApi.list(),
+        this.reportCardsApi.list()
       ]);
       this.students = students;
       this.classes = classes;
@@ -157,7 +163,7 @@ export class AdminReportsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.generateReportCard({
+      await this.reportCardsApi.generate({
         student_id: payload.student_id as string,
         class_id: payload.class_id as string,
         term_label: payload.term_label as string,
@@ -178,7 +184,7 @@ export class AdminReportsComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      await this.api.publishReportCard(id);
+      await this.reportCardsApi.publish(id);
       await this.load();
       this.success = 'Report card published.';
     } catch (error) {
@@ -190,7 +196,7 @@ export class AdminReportsComponent implements OnInit {
 
   async viewTranscript(studentId: string): Promise<void> {
     try {
-      this.transcript = await this.api.getTranscript(studentId);
+      this.transcript = await this.reportCardsApi.getTranscript(studentId);
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to load transcript';
     }

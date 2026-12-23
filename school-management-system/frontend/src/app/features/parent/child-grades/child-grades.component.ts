@@ -1,7 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { ParentApiService, ParentStudentRow, ParentStudentGrade } from '../services/parent-api.service';
+import { GradesApi } from '../../grades/data/grades.api';
+import { ChildGrade } from '../../grades/data/grades.types';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
 
 @Component({
   selector: 'app-child-grades',
@@ -56,16 +59,17 @@ import { ParentApiService, ParentStudentRow, ParentStudentGrade } from '../servi
   `
 })
 export class ChildGradesComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
-  students: ParentStudentRow[] = [];
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly gradesApi = inject(GradesApi);
+  students: ParentLinkedStudentRow[] = [];
   selectedStudentId = '';
-  records: ParentStudentGrade[] = [];
+  records: ChildGrade[] = [];
   loading = false;
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       if (this.students.length > 0) {
         this.selectedStudentId = this.students[0].id;
         await this.loadData();
@@ -80,7 +84,7 @@ export class ChildGradesComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      this.records = await this.api.getStudentGrades(this.selectedStudentId);
+      this.records = await this.gradesApi.listForChild(this.selectedStudentId);
     } catch (e: unknown) {
       this.error = e instanceof Error ? e.message : 'Failed to load grades';
     } finally {

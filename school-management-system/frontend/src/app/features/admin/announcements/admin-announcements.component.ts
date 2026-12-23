@@ -2,7 +2,8 @@ import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService, AnnouncementRow } from '../services/admin-api.service';
+import { AnnouncementsApi } from '../../announcements/data/announcements.api';
+import { AnnouncementRow } from '../../announcements/data/announcements.types';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { ToastService } from '../../../core/services/toast.service';
 
@@ -92,7 +93,7 @@ import { ToastService } from '../../../core/services/toast.service';
   `
 })
 export class AdminAnnouncementsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly announcementsApi = inject(AnnouncementsApi);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
@@ -123,7 +124,7 @@ export class AdminAnnouncementsComponent implements OnInit {
       this.loading = true;
       this.error = '';
       this.success = '';
-      const response = await this.api.listAnnouncementsPaged(page, this.limit);
+      const response = await this.announcementsApi.listPage(page, this.limit);
       this.page = response.meta.page;
       this.limit = response.meta.limit;
       this.total = response.meta.total;
@@ -145,7 +146,7 @@ export class AdminAnnouncementsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createAnnouncement({
+      await this.announcementsApi.create({
         title: payload.title as string,
         content: payload.content as string,
         target_role: payload.target_role
@@ -169,7 +170,7 @@ export class AdminAnnouncementsComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.deleteAnnouncement(id);
+      await this.announcementsApi.remove(id);
       await this.load(this.page);
       this.success = 'Announcement deleted.';
       this.toast.success(this.success);

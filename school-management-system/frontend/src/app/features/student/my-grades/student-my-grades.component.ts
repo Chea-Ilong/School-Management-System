@@ -1,6 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { AssignmentRow, GradeRow, StudentApiService } from '../services/student-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { AssignmentsApi } from '../../assignments/data/assignments.api';
+import { StudentAssignmentRow } from '../../assignments/data/assignments.types';
+import { GradesApi } from '../../grades/data/grades.api';
+import { StudentGradeRow } from '../../grades/data/grades.types';
 
 @Component({
   selector: 'app-student-my-grades',
@@ -41,16 +45,18 @@ import { AssignmentRow, GradeRow, StudentApiService } from '../services/student-
   `
 })
 export class StudentMyGradesComponent implements OnInit {
-  private readonly api = inject(StudentApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly gradesApi = inject(GradesApi);
+  private readonly assignmentsApi = inject(AssignmentsApi);
 
-  grades: GradeRow[] = [];
-  assignments: AssignmentRow[] = [];
+  grades: StudentGradeRow[] = [];
+  assignments: StudentAssignmentRow[] = [];
   error = '';
   loading = true;
 
   async ngOnInit(): Promise<void> {
     try {
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       const studentId = me.profile?.id;
       if (!studentId) {
         this.error = 'Your student profile is not linked yet. Ask an administrator to finish your setup.';
@@ -58,8 +64,8 @@ export class StudentMyGradesComponent implements OnInit {
       }
 
       const [grades, assignments] = await Promise.all([
-        this.api.listGrades(studentId),
-        this.api.listAssignments()
+        this.gradesApi.listForStudent(studentId),
+        this.assignmentsApi.listForCurrentStudent()
       ]);
 
       this.grades = grades;

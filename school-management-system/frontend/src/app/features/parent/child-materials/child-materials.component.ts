@@ -1,7 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { ParentApiService, ParentStudentMaterial, ParentStudentRow } from '../services/parent-api.service';
+import { MaterialsApi } from '../../materials/data/materials.api';
+import { ChildMaterial } from '../../materials/data/materials.types';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
 
 @Component({
   selector: 'app-child-materials',
@@ -65,16 +68,17 @@ import { ParentApiService, ParentStudentMaterial, ParentStudentRow } from '../se
   `
 })
 export class ChildMaterialsComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
-  students: ParentStudentRow[] = [];
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly materialsApi = inject(MaterialsApi);
+  students: ParentLinkedStudentRow[] = [];
   selectedStudentId = '';
-  records: ParentStudentMaterial[] = [];
+  records: ChildMaterial[] = [];
   loading = false;
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       if (this.students.length > 0) {
         this.selectedStudentId = this.students[0].id;
         await this.loadData();
@@ -89,7 +93,7 @@ export class ChildMaterialsComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      this.records = await this.api.getStudentMaterials(this.selectedStudentId);
+      this.records = await this.materialsApi.listForChild(this.selectedStudentId);
     } catch (e: unknown) {
       this.error = e instanceof Error ? e.message : 'Failed to load materials';
     } finally {

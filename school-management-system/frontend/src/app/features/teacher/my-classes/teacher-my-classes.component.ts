@@ -1,6 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { ClassRow, ClassSubjectRow, SubjectRow, TeacherApiService } from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-teacher-my-classes',
@@ -44,7 +50,10 @@ import { ClassRow, ClassSubjectRow, SubjectRow, TeacherApiService } from '../ser
   `
 })
 export class TeacherMyClassesComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
 
   rows: ClassSubjectRow[] = [];
   classes: ClassRow[] = [];
@@ -54,7 +63,7 @@ export class TeacherMyClassesComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       const teacherId = me.profile?.id;
       if (!teacherId) {
         this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
@@ -62,9 +71,9 @@ export class TeacherMyClassesComponent implements OnInit {
       }
 
       const [rows, classes, subjects] = await Promise.all([
-        this.api.listClassSubjects(teacherId),
-        this.api.listClasses(),
-        this.api.listSubjects()
+        this.classSubjectsApi.listByTeacher(teacherId),
+        this.classesApi.list(),
+        this.subjectsApi.list()
       ]);
 
       this.rows = rows;

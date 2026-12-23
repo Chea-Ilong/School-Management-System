@@ -1,13 +1,14 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  AdminApiService,
-  ClassRow,
-  ClassSubjectRow,
-  DiscussionThreadRow,
-  SubjectRow
-} from '../services/admin-api.service';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { DiscussionsApi } from '../../discussions/data/discussions.api';
+import { DiscussionThreadRow } from '../../discussions/data/discussions.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-admin-discussions',
@@ -83,7 +84,10 @@ import {
   `
 })
 export class AdminDiscussionsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly discussionsApi = inject(DiscussionsApi);
   private readonly fb = inject(FormBuilder);
 
   classes: ClassRow[] = [];
@@ -110,10 +114,10 @@ export class AdminDiscussionsComponent implements OnInit {
     try {
       this.loading = true;
       const [classes, subjects, classSubjects, threads] = await Promise.all([
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listClassSubjects(),
-        this.api.listDiscussions()
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.classSubjectsApi.list(),
+        this.discussionsApi.list()
       ]);
       this.classes = classes;
       this.subjects = subjects;
@@ -134,7 +138,7 @@ export class AdminDiscussionsComponent implements OnInit {
     try {
       this.loading = true;
       const payload = this.form.getRawValue();
-      await this.api.createDiscussionThread({
+      await this.discussionsApi.createThread({
         class_subject_id: payload.class_subject_id as string,
         title: payload.title as string,
         body: (payload.body || null) as string | null
@@ -151,7 +155,7 @@ export class AdminDiscussionsComponent implements OnInit {
 
   async openThread(id: string): Promise<void> {
     try {
-      this.selectedThread = await this.api.getDiscussion(id);
+      this.selectedThread = await this.discussionsApi.getThread(id);
       this.replyMessage = '';
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to open thread';
@@ -164,7 +168,7 @@ export class AdminDiscussionsComponent implements OnInit {
     }
 
     try {
-      await this.api.createDiscussionMessage(this.selectedThread.id, this.replyMessage.trim());
+      await this.discussionsApi.createMessage(this.selectedThread.id, this.replyMessage.trim());
       await this.openThread(this.selectedThread.id);
       await this.load();
       this.replyMessage = '';
@@ -179,7 +183,7 @@ export class AdminDiscussionsComponent implements OnInit {
     }
 
     try {
-      await this.api.setDiscussionLocked(this.selectedThread.id, !this.selectedThread.locked);
+      await this.discussionsApi.setLocked(this.selectedThread.id, !this.selectedThread.locked);
       await this.openThread(this.selectedThread.id);
       await this.load();
     } catch (error) {

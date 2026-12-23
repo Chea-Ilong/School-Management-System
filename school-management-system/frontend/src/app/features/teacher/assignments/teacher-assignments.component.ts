@@ -1,7 +1,17 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AssignmentRow, ClassRow, ClassSubjectRow, StudentRow, SubjectRow, SubmissionRow, TeacherApiService } from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { AssignmentsApi } from '../../assignments/data/assignments.api';
+import { AssignmentRow, SubmissionRow } from '../../assignments/data/assignments.types';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentSummaryRow } from '../../students/data/students.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-teacher-assignments',
@@ -103,14 +113,19 @@ import { AssignmentRow, ClassRow, ClassSubjectRow, StudentRow, SubjectRow, Submi
   `
 })
 export class TeacherAssignmentsComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly assignmentsApi = inject(AssignmentsApi);
   private readonly fb = inject(FormBuilder);
 
   teacherId = '';
   classSubjects: ClassSubjectRow[] = [];
   classes: ClassRow[] = [];
   subjects: SubjectRow[] = [];
-  students: StudentRow[] = [];
+  students: StudentSummaryRow[] = [];
   assignments: AssignmentRow[] = [];
   submissions: SubmissionRow[] = [];
   error = '';
@@ -132,7 +147,7 @@ export class TeacherAssignmentsComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       this.teacherId = me.profile?.id || '';
       if (!this.teacherId) {
         this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
@@ -140,12 +155,12 @@ export class TeacherAssignmentsComponent implements OnInit {
       }
 
       const [classSubjects, classes, subjects, students, assignments, submissions] = await Promise.all([
-        this.api.listClassSubjects(this.teacherId),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listStudents(),
-        this.api.listAssignments(this.teacherId),
-        this.api.listSubmissions()
+        this.classSubjectsApi.listByTeacher(this.teacherId),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.studentsApi.listSummaries(),
+        this.assignmentsApi.listByTeacher(this.teacherId),
+        this.assignmentsApi.listSubmissions()
       ]);
 
       this.classSubjects = classSubjects;
@@ -169,7 +184,7 @@ export class TeacherAssignmentsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createAssignment({
+      await this.assignmentsApi.create({
         class_subject_id: payload.class_subject_id as string,
         title: payload.title as string,
         description: (payload.description || null) as string | null,

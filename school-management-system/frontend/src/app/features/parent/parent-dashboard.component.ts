@@ -1,6 +1,11 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ParentApiService, ParentStudentRow, ParentStudentAttendance, ParentStudentGrade } from './services/parent-api.service';
+import { AttendanceApi } from '../attendance/data/attendance.api';
+import { ChildAttendance } from '../attendance/data/attendance.types';
+import { GradesApi } from '../grades/data/grades.api';
+import { ChildGrade } from '../grades/data/grades.types';
+import { ParentsApi } from '../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../parents/data/parents.types';
 
 @Component({
   selector: 'app-parent-dashboard',
@@ -85,25 +90,27 @@ import { ParentApiService, ParentStudentRow, ParentStudentAttendance, ParentStud
   `
 })
 export class ParentDashboardComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly gradesApi = inject(GradesApi);
+  private readonly attendanceApi = inject(AttendanceApi);
 
   loading = true;
   error = '';
-  students: ParentStudentRow[] = [];
-  studentGrades: Record<string, ParentStudentGrade[]> = {};
-  studentAttendance: Record<string, ParentStudentAttendance[]> = {};
+  students: ParentLinkedStudentRow[] = [];
+  studentGrades: Record<string, ChildGrade[]> = {};
+  studentAttendance: Record<string, ChildAttendance[]> = {};
 
   async ngOnInit(): Promise<void> {
     try {
       this.loading = true;
       this.error = '';
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       
       // Load data for all students concurrently
       await Promise.all(this.students.map(async s => {
          const [grades, attendance] = await Promise.all([
-            this.api.getStudentGrades(s.id),
-            this.api.getStudentAttendance(s.id)
+            this.gradesApi.listForChild(s.id),
+            this.attendanceApi.listForChild(s.id)
          ]);
          this.studentGrades[s.id] = grades;
          this.studentAttendance[s.id] = attendance;

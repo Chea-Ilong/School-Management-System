@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { AnnouncementRow, TeacherApiService } from '../services/teacher-api.service';
+import { AnnouncementsApi } from '../../announcements/data/announcements.api';
+import { AnnouncementRow } from '../../announcements/data/announcements.types';
 
 @Component({
   selector: 'app-teacher-announcements',
@@ -25,14 +26,14 @@ import { AnnouncementRow, TeacherApiService } from '../services/teacher-api.serv
   `
 })
 export class TeacherAnnouncementsComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly announcementsApi = inject(AnnouncementsApi);
 
   announcements: AnnouncementRow[] = [];
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      const all = await this.api.listAnnouncements();
+      const all = await this.announcementsApi.list();
       this.announcements = all.filter((a) => a.target_role === null || a.target_role === 'teacher');
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to load announcements';

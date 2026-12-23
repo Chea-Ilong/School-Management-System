@@ -1,6 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { TeacherApiService } from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { AssignmentsApi } from '../../assignments/data/assignments.api';
+import { AttendanceApi } from '../../attendance/data/attendance.api';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
 
 @Component({
   selector: 'app-teacher-dashboard',
@@ -29,7 +32,10 @@ import { TeacherApiService } from '../services/teacher-api.service';
   `
 })
 export class TeacherDashboardComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly assignmentsApi = inject(AssignmentsApi);
+  private readonly attendanceApi = inject(AttendanceApi);
 
   assignedClasses = 0;
   assignments = 0;
@@ -39,7 +45,7 @@ export class TeacherDashboardComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       const teacherId = me.profile?.id;
       if (!teacherId) {
         this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
@@ -47,9 +53,9 @@ export class TeacherDashboardComponent implements OnInit {
       }
 
       const [classSubjects, assignments, attendance] = await Promise.all([
-        this.api.listClassSubjects(teacherId),
-        this.api.listAssignments(teacherId),
-        this.api.listAttendance(teacherId)
+        this.classSubjectsApi.listByTeacher(teacherId),
+        this.assignmentsApi.listByTeacher(teacherId),
+        this.attendanceApi.listMarkedBy(teacherId)
       ]);
 
       this.assignedClasses = new Set(classSubjects.map((x) => x.class_id)).size;

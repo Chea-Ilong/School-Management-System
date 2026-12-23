@@ -1,12 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import {
-  ClassRow,
-  ClassSubjectRow,
-  ReportCardRow,
-  StudentApiService,
-  SubjectRow
-} from '../services/student-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { ReportCardsApi } from '../../report-cards/data/report-cards.api';
+import { ReportCardSummaryRow } from '../../report-cards/data/report-cards.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-student-reports',
@@ -40,13 +42,17 @@ import {
   `
 })
 export class StudentReportsComponent implements OnInit {
-  private readonly api = inject(StudentApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly reportCardsApi = inject(ReportCardsApi);
 
   studentId = '';
   classes: ClassRow[] = [];
   classSubjects: ClassSubjectRow[] = [];
   subjects: SubjectRow[] = [];
-  cards: ReportCardRow[] = [];
+  cards: ReportCardSummaryRow[] = [];
   error = '';
 
   async ngOnInit(): Promise<void> {
@@ -55,13 +61,13 @@ export class StudentReportsComponent implements OnInit {
 
   async load(): Promise<void> {
     try {
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       this.studentId = me.profile?.id || '';
       const [classes, classSubjects, subjects, cards] = await Promise.all([
-        this.api.listClasses(),
-        this.api.listClassSubjects(),
-        this.api.listSubjects(),
-        this.api.listReportCards()
+        this.classesApi.list(),
+        this.classSubjectsApi.list(),
+        this.subjectsApi.list(),
+        this.reportCardsApi.listSummaries()
       ]);
       this.classes = classes;
       this.classSubjects = classSubjects;

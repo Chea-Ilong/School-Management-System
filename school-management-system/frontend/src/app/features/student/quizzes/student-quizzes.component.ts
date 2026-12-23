@@ -1,14 +1,13 @@
 
 import { Component, OnInit, inject } from '@angular/core';
-import {
-  ClassRow,
-  ClassSubjectRow,
-  QuizAttemptAnswerRow,
-  QuizAttemptRow,
-  QuizRow,
-  StudentApiService,
-  SubjectRow
-} from '../services/student-api.service';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { QuizzesApi } from '../../quizzes/data/quizzes.api';
+import { StudentQuizAttemptAnswerRow, StudentQuizAttemptRow, StudentQuizRow } from '../../quizzes/data/quizzes.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-student-quizzes',
@@ -118,14 +117,17 @@ No attempts yet
   `
 })
 export class StudentQuizzesComponent implements OnInit {
-  private readonly api = inject(StudentApiService);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly quizzesApi = inject(QuizzesApi);
 
   classSubjects: ClassSubjectRow[] = [];
   classes: ClassRow[] = [];
   subjects: SubjectRow[] = [];
-  quizzes: QuizRow[] = [];
-  attempts: QuizAttemptRow[] = [];
-  activeQuiz: QuizRow | null = null;
+  quizzes: StudentQuizRow[] = [];
+  attempts: StudentQuizAttemptRow[] = [];
+  activeQuiz: StudentQuizRow | null = null;
   answers: Record<string, number | string> = {};
   error = '';
   success = '';
@@ -140,11 +142,11 @@ export class StudentQuizzesComponent implements OnInit {
     try {
       this.loading = true;
       const [classSubjects, classes, subjects, quizzes, attempts] = await Promise.all([
-        this.api.listClassSubjects(),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listQuizzes(),
-        this.api.listQuizAttempts()
+        this.classSubjectsApi.list(),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.quizzesApi.listForCurrentStudent(),
+        this.quizzesApi.listOwnAttempts()
       ]);
       this.classSubjects = classSubjects;
       this.classes = classes;
@@ -158,19 +160,19 @@ export class StudentQuizzesComponent implements OnInit {
     }
   }
 
-  attemptsForQuiz(quizId: string): QuizAttemptRow[] {
+  attemptsForQuiz(quizId: string): StudentQuizAttemptRow[] {
     return this.attempts.filter((attempt) => attempt.quiz_id === quizId).sort((a, b) => b.attempt_number - a.attempt_number);
   }
 
-  latestAttempt(quizId: string): QuizAttemptRow | undefined {
+  latestAttempt(quizId: string): StudentQuizAttemptRow | undefined {
     return this.attemptsForQuiz(quizId)[0];
   }
 
-  remainingAttempts(quiz: QuizRow): number {
+  remainingAttempts(quiz: StudentQuizRow): number {
     return Math.max(quiz.attempt_limit - this.attemptsForQuiz(quiz.id).length, 0);
   }
 
-  openQuiz(quiz: QuizRow): void {
+  openQuiz(quiz: StudentQuizRow): void {
     this.activeQuiz = quiz;
     this.answers = {};
     this.error = '';
@@ -218,12 +220,12 @@ export class StudentQuizzesComponent implements OnInit {
       this.submitting = true;
       this.error = '';
       this.success = '';
-      const payload: QuizAttemptAnswerRow[] = this.activeQuiz.questions.map((question) => ({
+      const payload: StudentQuizAttemptAnswerRow[] = this.activeQuiz.questions.map((question) => ({
         question_id: question.id,
         selected_option: question.question_type === 'multiple_choice' ? Number(this.answers[question.id]) : null,
         response_text: question.question_type === 'essay' ? String(this.answers[question.id] || '') : null
       }));
-      await this.api.submitQuizAttempt(this.activeQuiz.id, payload);
+      await this.quizzesApi.submitAttempt(this.activeQuiz.id, payload);
       await this.load();
       this.success = 'Quiz attempt submitted.';
     } catch (error) {

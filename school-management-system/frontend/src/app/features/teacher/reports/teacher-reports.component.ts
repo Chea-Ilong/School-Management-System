@@ -1,13 +1,16 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import {
-  ClassRow,
-  ClassSubjectRow,
-  ReportCardRow,
-  StudentRow,
-  SubjectRow,
-  TeacherApiService
-} from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { ReportCardsApi } from '../../report-cards/data/report-cards.api';
+import { ReportCardSummaryRow } from '../../report-cards/data/report-cards.types';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentSummaryRow } from '../../students/data/students.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-teacher-reports',
@@ -64,15 +67,20 @@ import {
   `
 })
 export class TeacherReportsComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly reportCardsApi = inject(ReportCardsApi);
 
   teacherId = '';
-  students: StudentRow[] = [];
+  students: StudentSummaryRow[] = [];
   classes: ClassRow[] = [];
   classSubjects: ClassSubjectRow[] = [];
   subjects: SubjectRow[] = [];
-  cards: ReportCardRow[] = [];
-  transcript: ReportCardRow[] = [];
+  cards: ReportCardSummaryRow[] = [];
+  transcript: ReportCardSummaryRow[] = [];
   error = '';
 
   async ngOnInit(): Promise<void> {
@@ -81,14 +89,14 @@ export class TeacherReportsComponent implements OnInit {
 
   async load(): Promise<void> {
     try {
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       this.teacherId = me.profile?.id || '';
       const [students, classes, classSubjects, subjects, cards] = await Promise.all([
-        this.api.listStudents(),
-        this.api.listClasses(),
-        this.api.listClassSubjects(this.teacherId),
-        this.api.listSubjects(),
-        this.api.listReportCards()
+        this.studentsApi.listSummaries(),
+        this.classesApi.list(),
+        this.classSubjectsApi.listByTeacher(this.teacherId),
+        this.subjectsApi.list(),
+        this.reportCardsApi.listSummaries()
       ]);
       this.students = students;
       this.classes = classes;
@@ -102,7 +110,7 @@ export class TeacherReportsComponent implements OnInit {
 
   async viewTranscript(studentId: string): Promise<void> {
     try {
-      this.transcript = await this.api.getTranscript(studentId);
+      this.transcript = await this.reportCardsApi.getTranscriptSummaries(studentId);
     } catch (error) {
       this.error = error instanceof Error ? error.message : 'Failed to load transcript';
     }

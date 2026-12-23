@@ -1,17 +1,17 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  ClassRow,
-  ClassSubjectRow,
-  QuizAttemptRow,
-  QuizBankQuestionRow,
-  QuizQuestionRow,
-  QuizRow,
-  StudentRow,
-  SubjectRow,
-  TeacherApiService
-} from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { QuizzesApi } from '../../quizzes/data/quizzes.api';
+import { QuizAttemptRow, QuizBankQuestionRow, QuizQuestionRow, QuizRow } from '../../quizzes/data/quizzes.types';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentSummaryRow } from '../../students/data/students.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 interface QuizDraftQuestion {
   prompt: string;
@@ -236,14 +236,19 @@ interface QuizDraftQuestion {
   `
 })
 export class TeacherQuizzesComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly quizzesApi = inject(QuizzesApi);
   private readonly fb = inject(FormBuilder);
 
   teacherId = '';
   classSubjects: ClassSubjectRow[] = [];
   classes: ClassRow[] = [];
   subjects: SubjectRow[] = [];
-  students: StudentRow[] = [];
+  students: StudentSummaryRow[] = [];
   quizzes: QuizRow[] = [];
   attempts: QuizAttemptRow[] = [];
   bankQuestions: QuizBankQuestionRow[] = [];
@@ -286,7 +291,7 @@ export class TeacherQuizzesComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       this.teacherId = me.profile?.id || '';
       if (!this.teacherId) {
         this.error = 'Your teacher profile is not linked yet.';
@@ -294,13 +299,13 @@ export class TeacherQuizzesComponent implements OnInit {
       }
 
       const [classSubjects, classes, subjects, students, quizzes, attempts, bankQuestions] = await Promise.all([
-        this.api.listClassSubjects(this.teacherId),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listStudents(),
-        this.api.listQuizzes(),
-        this.api.listQuizAttempts(),
-        this.api.listQuizBankQuestions()
+        this.classSubjectsApi.listByTeacher(this.teacherId),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.studentsApi.listSummaries(),
+        this.quizzesApi.list(),
+        this.quizzesApi.listAttempts(),
+        this.quizzesApi.listBankQuestions()
       ]);
       this.classSubjects = classSubjects;
       this.classes = classes;
@@ -379,7 +384,7 @@ export class TeacherQuizzesComponent implements OnInit {
 
     try {
       const payload = this.bankForm.getRawValue();
-      await this.api.createQuizBankQuestion({
+      await this.quizzesApi.createBankQuestion({
         class_subject_id: (payload.class_subject_id || null) as string | null,
         prompt: payload.prompt as string,
         question_type: payload.question_type as 'multiple_choice' | 'essay',
@@ -406,7 +411,7 @@ export class TeacherQuizzesComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createQuiz({
+      await this.quizzesApi.create({
         class_subject_id: payload.class_subject_id as string,
         title: payload.title as string,
         description: (payload.description || null) as string | null,
@@ -469,7 +474,7 @@ export class TeacherQuizzesComponent implements OnInit {
     }
 
     try {
-      await this.api.reviewQuizAttempt(this.activeAttempt.id, {
+      await this.quizzesApi.reviewAttempt(this.activeAttempt.id, {
         reviews: this.activeQuiz.questions
           .filter((question) => question.question_type === 'essay')
           .map((question) => ({

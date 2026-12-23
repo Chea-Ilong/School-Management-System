@@ -1,7 +1,13 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AssignmentRow, GradeRow, StudentRow, TeacherApiService } from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { AssignmentsApi } from '../../assignments/data/assignments.api';
+import { AssignmentRow } from '../../assignments/data/assignments.types';
+import { GradesApi } from '../../grades/data/grades.api';
+import { GradeRow } from '../../grades/data/grades.types';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentSummaryRow } from '../../students/data/students.types';
 
 @Component({
   selector: 'app-teacher-grades',
@@ -54,12 +60,15 @@ import { AssignmentRow, GradeRow, StudentRow, TeacherApiService } from '../servi
   `
 })
 export class TeacherGradesComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly assignmentsApi = inject(AssignmentsApi);
+  private readonly studentsApi = inject(StudentsApi);
+  private readonly gradesApi = inject(GradesApi);
   private readonly fb = inject(FormBuilder);
 
   teacherId = '';
   assignments: AssignmentRow[] = [];
-  students: StudentRow[] = [];
+  students: StudentSummaryRow[] = [];
   grades: GradeRow[] = [];
   error = '';
   loading = false;
@@ -78,7 +87,7 @@ export class TeacherGradesComponent implements OnInit {
   async load(): Promise<void> {
     try {
       this.error = '';
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       this.teacherId = me.profile?.id || '';
       if (!this.teacherId) {
         this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
@@ -86,9 +95,9 @@ export class TeacherGradesComponent implements OnInit {
       }
 
       const [assignments, students, grades] = await Promise.all([
-        this.api.listAssignments(this.teacherId),
-        this.api.listStudents(),
-        this.api.listGrades(this.teacherId)
+        this.assignmentsApi.listByTeacher(this.teacherId),
+        this.studentsApi.listSummaries(),
+        this.gradesApi.listByTeacher(this.teacherId)
       ]);
 
       this.assignments = assignments;
@@ -107,7 +116,7 @@ export class TeacherGradesComponent implements OnInit {
     try {
       this.loading = true;
       const payload = this.form.getRawValue();
-      await this.api.createGrade({
+      await this.gradesApi.create({
         assignment_id: payload.assignment_id as string,
         student_id: payload.student_id as string,
         score: Number(payload.score),

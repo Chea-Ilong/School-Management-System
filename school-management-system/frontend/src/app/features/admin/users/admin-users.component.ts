@@ -2,7 +2,8 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService, UserRow } from '../services/admin-api.service';
+import { UsersApi } from '../../users/data/users.api';
+import { UserRow } from '../../users/data/users.types';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { ToastService } from '../../../core/services/toast.service';
 
@@ -92,7 +93,7 @@ import { ToastService } from '../../../core/services/toast.service';
   `
 })
 export class AdminUsersComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly usersApi = inject(UsersApi);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
@@ -124,7 +125,7 @@ export class AdminUsersComponent implements OnInit {
       this.loading = true;
       this.error = '';
       this.success = '';
-      const response = await this.api.listUsersPaged(page, this.limit);
+      const response = await this.usersApi.listPage(page, this.limit);
       this.page = response.meta.page;
       this.limit = response.meta.limit;
       this.total = response.meta.total;
@@ -151,7 +152,7 @@ export class AdminUsersComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createUser({
+      await this.usersApi.create({
         full_name: payload.full_name as string,
         email: payload.email as string,
         role: payload.role as UserRow['role'],

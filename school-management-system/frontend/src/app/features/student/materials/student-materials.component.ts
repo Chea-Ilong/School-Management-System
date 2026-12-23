@@ -1,6 +1,13 @@
 
 import { Component, OnInit, inject } from '@angular/core';
-import { ClassRow, ClassSubjectRow, MaterialRow, StudentApiService, SubjectRow } from '../services/student-api.service';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { MaterialsApi } from '../../materials/data/materials.api';
+import { StudentMaterialRow } from '../../materials/data/materials.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-student-materials',
@@ -66,22 +73,25 @@ import { ClassRow, ClassSubjectRow, MaterialRow, StudentApiService, SubjectRow }
   `
 })
 export class StudentMaterialsComponent implements OnInit {
-  private readonly api = inject(StudentApiService);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly materialsApi = inject(MaterialsApi);
 
   classSubjects: ClassSubjectRow[] = [];
   classes: ClassRow[] = [];
   subjects: SubjectRow[] = [];
-  materials: MaterialRow[] = [];
+  materials: StudentMaterialRow[] = [];
   error = '';
   loading = true;
 
   async ngOnInit(): Promise<void> {
     try {
       const [classSubjects, classes, subjects, materials] = await Promise.all([
-        this.api.listClassSubjects(),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listMaterials()
+        this.classSubjectsApi.list(),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.materialsApi.listForCurrentStudent()
       ]);
 
       this.classSubjects = classSubjects;

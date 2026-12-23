@@ -1,7 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { ParentApiService, ParentStudentReportCard, ParentStudentRow } from '../services/parent-api.service';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
+import { ReportCardsApi } from '../../report-cards/data/report-cards.api';
+import { ChildReportCard } from '../../report-cards/data/report-cards.types';
 import jsPDF from 'jspdf';
 
 @Component({
@@ -58,16 +61,17 @@ import jsPDF from 'jspdf';
   `
 })
 export class ChildReportCardsComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
-  students: ParentStudentRow[] = [];
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly reportCardsApi = inject(ReportCardsApi);
+  students: ParentLinkedStudentRow[] = [];
   selectedStudentId = '';
-  records: ParentStudentReportCard[] = [];
+  records: ChildReportCard[] = [];
   loading = false;
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       if (this.students.length > 0) {
         this.selectedStudentId = this.students[0].id;
         await this.loadData();
@@ -82,7 +86,7 @@ export class ChildReportCardsComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      const rows = await this.api.getStudentReportCards(this.selectedStudentId);
+      const rows = await this.reportCardsApi.listForChild(this.selectedStudentId);
       this.records = rows.filter(r => r.status === 'published');
     } catch (e: unknown) {
       this.error = e instanceof Error ? e.message : 'Failed to load report cards';
@@ -91,7 +95,7 @@ export class ChildReportCardsComponent implements OnInit {
     }
   }
 
-  downloadPdf(record: ParentStudentReportCard): void {
+  downloadPdf(record: ChildReportCard): void {
     const student = this.students.find((row) => row.id === this.selectedStudentId);
     const studentName = student?.users?.full_name || 'Student';
 

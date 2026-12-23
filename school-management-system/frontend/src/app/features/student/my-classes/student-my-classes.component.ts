@@ -1,6 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { ClassRow, EnrollmentRow, StudentApiService } from '../services/student-api.service';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { EnrollmentsApi } from '../../enrollments/data/enrollments.api';
+import { EnrollmentRow } from '../../enrollments/data/enrollments.types';
 
 @Component({
   selector: 'app-student-my-classes',
@@ -41,7 +44,8 @@ import { ClassRow, EnrollmentRow, StudentApiService } from '../services/student-
   `
 })
 export class StudentMyClassesComponent implements OnInit {
-  private readonly api = inject(StudentApiService);
+  private readonly enrollmentsApi = inject(EnrollmentsApi);
+  private readonly classesApi = inject(ClassesApi);
 
   enrollments: EnrollmentRow[] = [];
   classes: ClassRow[] = [];
@@ -50,7 +54,7 @@ export class StudentMyClassesComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const [enrollments, classes] = await Promise.all([this.api.listEnrollments(), this.api.listClasses()]);
+      const [enrollments, classes] = await Promise.all([this.enrollmentsApi.list(), this.classesApi.list()]);
       this.enrollments = enrollments;
       this.classes = classes;
     } catch (error) {

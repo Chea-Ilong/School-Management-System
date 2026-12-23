@@ -1,7 +1,16 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AssignmentRow, ClassRow, ClassSubjectRow, EnrollmentRow, StudentApiService, SubjectRow, SubmissionRow } from '../services/student-api.service';
+import { AssignmentsApi } from '../../assignments/data/assignments.api';
+import { StudentAssignmentRow, SubmissionRow } from '../../assignments/data/assignments.types';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { EnrollmentsApi } from '../../enrollments/data/enrollments.api';
+import { EnrollmentRow } from '../../enrollments/data/enrollments.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-student-my-assignments',
@@ -83,16 +92,20 @@ import { AssignmentRow, ClassRow, ClassSubjectRow, EnrollmentRow, StudentApiServ
   `
 })
 export class StudentMyAssignmentsComponent implements OnInit {
-  private readonly api = inject(StudentApiService);
+  private readonly enrollmentsApi = inject(EnrollmentsApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly assignmentsApi = inject(AssignmentsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
   private readonly fb = inject(FormBuilder);
 
   enrollments: EnrollmentRow[] = [];
   classSubjects: ClassSubjectRow[] = [];
-  assignments: AssignmentRow[] = [];
+  assignments: StudentAssignmentRow[] = [];
   classes: ClassRow[] = [];
   subjects: SubjectRow[] = [];
   submissions: SubmissionRow[] = [];
-  filteredAssignments: AssignmentRow[] = [];
+  filteredAssignments: StudentAssignmentRow[] = [];
   selectedFiles: File[] = [];
   error = '';
   success = '';
@@ -113,12 +126,12 @@ export class StudentMyAssignmentsComponent implements OnInit {
       this.loading = true;
       this.error = '';
       const [enrollments, classSubjects, assignments, classes, subjects, submissions] = await Promise.all([
-        this.api.listEnrollments(),
-        this.api.listClassSubjects(),
-        this.api.listAssignments(),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listSubmissions()
+        this.enrollmentsApi.list(),
+        this.classSubjectsApi.list(),
+        this.assignmentsApi.listForCurrentStudent(),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.assignmentsApi.listSubmissions()
       ]);
 
       this.enrollments = enrollments;
@@ -157,7 +170,7 @@ export class StudentMyAssignmentsComponent implements OnInit {
       if (payload.submission_url) formData.append('submission_url', payload.submission_url);
       this.selectedFiles.forEach((file) => formData.append('files', file));
 
-      await this.api.saveSubmission(formData);
+      await this.assignmentsApi.saveSubmission(formData);
       this.form.reset({ assignment_id: '', submission_url: '', submission_text: '' });
       this.selectedFiles = [];
       await this.load();

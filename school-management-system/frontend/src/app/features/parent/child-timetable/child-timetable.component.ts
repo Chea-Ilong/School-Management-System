@@ -1,7 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { ParentApiService, ParentStudentRow, ParentStudentTimetableEntry } from '../services/parent-api.service';
+import { CalendarApi } from '../../calendar/data/calendar.api';
+import { ChildTimetableEntry } from '../../calendar/data/calendar.types';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
 
 @Component({
   selector: 'app-child-timetable',
@@ -57,16 +60,17 @@ import { ParentApiService, ParentStudentRow, ParentStudentTimetableEntry } from 
   `
 })
 export class ChildTimetableComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
-  students: ParentStudentRow[] = [];
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly calendarApi = inject(CalendarApi);
+  students: ParentLinkedStudentRow[] = [];
   selectedStudentId = '';
-  records: ParentStudentTimetableEntry[] = [];
+  records: ChildTimetableEntry[] = [];
   loading = false;
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       if (this.students.length > 0) {
         this.selectedStudentId = this.students[0].id;
         await this.loadData();
@@ -81,7 +85,7 @@ export class ChildTimetableComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      this.records = await this.api.getStudentTimetable(this.selectedStudentId);
+      this.records = await this.calendarApi.listTimetableForChild(this.selectedStudentId);
     } catch (e: unknown) {
       this.error = e instanceof Error ? e.message : 'Failed to load timetable entries';
     } finally {

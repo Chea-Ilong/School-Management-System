@@ -1,7 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ParentApiService, ParentStudentRow, ParentStudentAttendance } from '../services/parent-api.service';
+import { AttendanceApi } from '../../attendance/data/attendance.api';
+import { ChildAttendance } from '../../attendance/data/attendance.types';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
 
 @Component({
   selector: 'app-child-attendance',
@@ -62,16 +65,17 @@ import { ParentApiService, ParentStudentRow, ParentStudentAttendance } from '../
   `
 })
 export class ChildAttendanceComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
-  students: ParentStudentRow[] = [];
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly attendanceApi = inject(AttendanceApi);
+  students: ParentLinkedStudentRow[] = [];
   selectedStudentId = '';
-  records: ParentStudentAttendance[] = [];
+  records: ChildAttendance[] = [];
   loading = false;
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       if (this.students.length > 0) {
         this.selectedStudentId = this.students[0].id;
         await this.loadData();
@@ -86,7 +90,7 @@ export class ChildAttendanceComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      this.records = await this.api.getStudentAttendance(this.selectedStudentId);
+      this.records = await this.attendanceApi.listForChild(this.selectedStudentId);
     } catch (e: unknown) {
       this.error = e instanceof Error ? e.message : 'Failed to load attendance records';
     } finally {

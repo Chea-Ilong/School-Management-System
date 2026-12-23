@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AdminApiService, AuditLogRow, PaginationMeta } from '../services/admin-api.service';
+import { PaginationMeta } from '../../../core/services/feature-api';
+import { AuditLogsApi } from '../../audit-logs/data/audit-logs.api';
+import { AuditLogRow } from '../../audit-logs/data/audit-logs.types';
 
 @Component({
   selector: 'app-admin-audit-logs',
@@ -102,7 +104,7 @@ import { AdminApiService, AuditLogRow, PaginationMeta } from '../services/admin-
   `
 })
 export class AdminAuditLogsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly auditLogsApi = inject(AuditLogsApi);
 
   loading = false;
   error = '';
@@ -126,7 +128,7 @@ export class AdminAuditLogsComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      const response = await this.api.listAuditLogs({
+      const response = await this.auditLogsApi.list({
         page,
         limit: this.meta.limit,
         ...this.filters

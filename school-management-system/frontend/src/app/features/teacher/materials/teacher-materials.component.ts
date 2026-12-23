@@ -1,7 +1,15 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ClassRow, ClassSubjectRow, MaterialRow, SubjectRow, TeacherApiService } from '../services/teacher-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { ClassSubjectsApi } from '../../class-subjects/data/class-subjects.api';
+import { ClassSubjectRow } from '../../class-subjects/data/class-subjects.types';
+import { ClassesApi } from '../../classes/data/classes.api';
+import { ClassRow } from '../../classes/data/classes.types';
+import { MaterialsApi } from '../../materials/data/materials.api';
+import { MaterialRow } from '../../materials/data/materials.types';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 
 @Component({
   selector: 'app-teacher-materials',
@@ -81,7 +89,11 @@ import { ClassRow, ClassSubjectRow, MaterialRow, SubjectRow, TeacherApiService }
   `
 })
 export class TeacherMaterialsComponent implements OnInit {
-  private readonly api = inject(TeacherApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly classSubjectsApi = inject(ClassSubjectsApi);
+  private readonly classesApi = inject(ClassesApi);
+  private readonly subjectsApi = inject(SubjectsApi);
+  private readonly materialsApi = inject(MaterialsApi);
   private readonly fb = inject(FormBuilder);
 
   teacherId = '';
@@ -109,7 +121,7 @@ export class TeacherMaterialsComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       this.teacherId = me.profile?.id || '';
       if (!this.teacherId) {
         this.error = 'Your teacher profile is not linked yet. Ask an administrator to finish your setup.';
@@ -117,10 +129,10 @@ export class TeacherMaterialsComponent implements OnInit {
       }
 
       const [classSubjects, classes, subjects, materials] = await Promise.all([
-        this.api.listClassSubjects(this.teacherId),
-        this.api.listClasses(),
-        this.api.listSubjects(),
-        this.api.listMaterials(this.teacherId)
+        this.classSubjectsApi.listByTeacher(this.teacherId),
+        this.classesApi.list(),
+        this.subjectsApi.list(),
+        this.materialsApi.listByTeacher(this.teacherId)
       ]);
 
       this.classSubjects = classSubjects;
@@ -149,7 +161,7 @@ export class TeacherMaterialsComponent implements OnInit {
       if (payload.resource_url) formData.append('resource_url', payload.resource_url);
       this.selectedFiles.forEach((file) => formData.append('files', file));
 
-      await this.api.createMaterial(formData);
+      await this.materialsApi.create(formData);
       this.form.reset({ class_subject_id: '', title: '', description: '', resource_url: '' });
       this.selectedFiles = [];
       await this.load();

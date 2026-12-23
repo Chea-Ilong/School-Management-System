@@ -2,7 +2,8 @@ import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService, SubjectRow } from '../services/admin-api.service';
+import { SubjectsApi } from '../../subjects/data/subjects.api';
+import { SubjectRow } from '../../subjects/data/subjects.types';
 import { LoadingSkeletonComponent } from '../../../shared/components/loading-skeleton/loading-skeleton.component';
 import { ToastService } from '../../../core/services/toast.service';
 
@@ -76,7 +77,7 @@ import { ToastService } from '../../../core/services/toast.service';
   `
 })
 export class AdminSubjectsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly subjectsApi = inject(SubjectsApi);
   private readonly fb = inject(FormBuilder);
   private readonly toast = inject(ToastService);
 
@@ -105,7 +106,7 @@ export class AdminSubjectsComponent implements OnInit {
       this.loading = true;
       this.error = '';
       this.success = '';
-      const response = await this.api.listSubjectsPaged(page, this.limit);
+      const response = await this.subjectsApi.listPage(page, this.limit);
       this.page = response.meta.page;
       this.limit = response.meta.limit;
       this.total = response.meta.total;
@@ -127,7 +128,7 @@ export class AdminSubjectsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createSubject({
+      await this.subjectsApi.create({
         subject_name: payload.subject_name as string,
         subject_code: payload.subject_code as string
       });
@@ -150,7 +151,7 @@ export class AdminSubjectsComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.deleteSubject(id);
+      await this.subjectsApi.remove(id);
       await this.load(this.page);
       this.success = 'Subject removed.';
       this.toast.success(this.success);

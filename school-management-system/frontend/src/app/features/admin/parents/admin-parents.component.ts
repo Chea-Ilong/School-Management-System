@@ -1,7 +1,12 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService, ParentLinkedStudentRow, ParentRow, UserRow, StudentRow } from '../services/admin-api.service';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow, ParentRow } from '../../parents/data/parents.types';
+import { StudentsApi } from '../../students/data/students.api';
+import { StudentRow } from '../../students/data/students.types';
+import { UsersApi } from '../../users/data/users.api';
+import { UserRow } from '../../users/data/users.types';
 
 @Component({
   selector: 'app-admin-parents',
@@ -89,7 +94,9 @@ import { AdminApiService, ParentLinkedStudentRow, ParentRow, UserRow, StudentRow
   `
 })
 export class AdminParentsComponent implements OnInit {
-  private readonly api = inject(AdminApiService);
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly usersApi = inject(UsersApi);
+  private readonly studentsApi = inject(StudentsApi);
   private readonly fb = inject(FormBuilder);
 
   loading = true;
@@ -121,9 +128,9 @@ export class AdminParentsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const [parents, users, students] = await Promise.all([
-        this.api.listParents(),
-        this.api.listUsers(),
-        this.api.listStudents()
+        this.parentsApi.list(),
+        this.usersApi.list(),
+        this.studentsApi.list()
       ]);
       this.parents = parents;
       this.users = users;
@@ -131,7 +138,7 @@ export class AdminParentsComponent implements OnInit {
 
       // Load children for each parent
       const links = await Promise.all(
-        parents.map((p: ParentRow) => this.api.getParentLinkedStudents(p.id))
+        parents.map((p: ParentRow) => this.parentsApi.listLinkedStudents(p.id))
       );
       
       parents.forEach((p: ParentRow, idx: number) => {
@@ -152,7 +159,7 @@ export class AdminParentsComponent implements OnInit {
       this.error = '';
       this.success = '';
       const payload = this.form.getRawValue();
-      await this.api.createParent({
+      await this.parentsApi.create({
         user_id: payload.user_id as string,
         phone: payload.phone || undefined
       });
@@ -171,7 +178,7 @@ export class AdminParentsComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.linkStudentToParent(parentId, studentId);
+      await this.parentsApi.linkStudent(parentId, studentId);
       await this.load();
       this.success = 'Assigned child to parent successfully.';
     } catch (error) {
@@ -183,7 +190,7 @@ export class AdminParentsComponent implements OnInit {
     try {
       this.error = '';
       this.success = '';
-      await this.api.unlinkStudentFromParent(parentId, studentId);
+      await this.parentsApi.unlinkStudent(parentId, studentId);
       await this.load();
       this.success = 'Unlinked child from parent.';
     } catch (error) {

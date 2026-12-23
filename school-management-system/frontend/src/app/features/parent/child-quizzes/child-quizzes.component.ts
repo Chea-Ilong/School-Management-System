@@ -1,7 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ParentApiService, ParentStudentQuiz, ParentStudentRow } from '../services/parent-api.service';
+import { ParentsApi } from '../../parents/data/parents.api';
+import { ParentLinkedStudentRow } from '../../parents/data/parents.types';
+import { QuizzesApi } from '../../quizzes/data/quizzes.api';
+import { ChildQuiz } from '../../quizzes/data/quizzes.types';
 
 @Component({
   selector: 'app-child-quizzes',
@@ -57,16 +60,17 @@ import { ParentApiService, ParentStudentQuiz, ParentStudentRow } from '../servic
   `
 })
 export class ChildQuizzesComponent implements OnInit {
-  private readonly api = inject(ParentApiService);
-  students: ParentStudentRow[] = [];
+  private readonly parentsApi = inject(ParentsApi);
+  private readonly quizzesApi = inject(QuizzesApi);
+  students: ParentLinkedStudentRow[] = [];
   selectedStudentId = '';
-  records: ParentStudentQuiz[] = [];
+  records: ChildQuiz[] = [];
   loading = false;
   error = '';
 
   async ngOnInit(): Promise<void> {
     try {
-      this.students = await this.api.getMyStudents();
+      this.students = await this.parentsApi.listMyChildren();
       if (this.students.length > 0) {
         this.selectedStudentId = this.students[0].id;
         await this.loadData();
@@ -81,7 +85,7 @@ export class ChildQuizzesComponent implements OnInit {
     try {
       this.loading = true;
       this.error = '';
-      this.records = await this.api.getStudentQuizzes(this.selectedStudentId);
+      this.records = await this.quizzesApi.listForChild(this.selectedStudentId);
     } catch (e: unknown) {
       this.error = e instanceof Error ? e.message : 'Failed to load quizzes';
     } finally {

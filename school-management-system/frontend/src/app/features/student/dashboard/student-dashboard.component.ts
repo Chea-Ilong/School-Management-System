@@ -1,6 +1,10 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { StudentApiService } from '../services/student-api.service';
+import { CurrentUserApi } from '../../../core/services/current-user.api';
+import { AssignmentsApi } from '../../assignments/data/assignments.api';
+import { AttendanceApi } from '../../attendance/data/attendance.api';
+import { EnrollmentsApi } from '../../enrollments/data/enrollments.api';
+import { GradesApi } from '../../grades/data/grades.api';
 
 @Component({
   selector: 'app-student-dashboard',
@@ -30,7 +34,11 @@ import { StudentApiService } from '../services/student-api.service';
   `
 })
 export class StudentDashboardComponent implements OnInit {
-  private readonly api = inject(StudentApiService);
+  private readonly currentUserApi = inject(CurrentUserApi);
+  private readonly enrollmentsApi = inject(EnrollmentsApi);
+  private readonly attendanceApi = inject(AttendanceApi);
+  private readonly gradesApi = inject(GradesApi);
+  private readonly assignmentsApi = inject(AssignmentsApi);
 
   enrolledClasses = 0;
   assignments = 0;
@@ -41,7 +49,7 @@ export class StudentDashboardComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try {
-      const me = await this.api.me();
+      const me = await this.currentUserApi.me();
       const studentId = me.profile?.id;
       if (!studentId) {
         this.error = 'Your student profile is not linked yet. Ask an administrator to finish your setup.';
@@ -49,10 +57,10 @@ export class StudentDashboardComponent implements OnInit {
       }
 
       const [enrollments, attendance, grades, assignments] = await Promise.all([
-        this.api.listEnrollments(),
-        this.api.listAttendance(studentId),
-        this.api.listGrades(studentId),
-        this.api.listAssignments()
+        this.enrollmentsApi.list(),
+        this.attendanceApi.listForStudent(studentId),
+        this.gradesApi.listForStudent(studentId),
+        this.assignmentsApi.listForCurrentStudent()
       ]);
 
       this.enrolledClasses = new Set(enrollments.map((x) => x.class_id)).size;
