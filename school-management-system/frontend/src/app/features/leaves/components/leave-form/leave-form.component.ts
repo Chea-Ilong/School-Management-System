@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { LeaveService } from '../../services';
+import { LeaveService } from '../../data';
 import { Router } from '@angular/router';
 
 @Component({

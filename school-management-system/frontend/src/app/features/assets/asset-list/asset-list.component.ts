@@ -1,8 +1,8 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AssetService } from '../../../core/services/asset.service';
-import { Asset } from '../../../core/models/asset.model';
+import { AssetService } from '../data/asset.service';
+import { Asset } from '../data/asset.model';
 
 @Component({
   selector: 'app-asset-list',

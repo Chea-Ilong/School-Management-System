@@ -1,7 +1,7 @@
 import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AppUser } from '../../../../core/models/user.model';
-import { DirectMessage, DirectMessageUser } from '../../services';
+import { DirectMessage, DirectMessageUser } from '../../data';
 import { toInitials } from '../../../../shared/utils/initials';
 
 interface ConversationItem {

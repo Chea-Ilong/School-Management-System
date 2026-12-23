@@ -3,11 +3,11 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConversationListComponent } from '../components/conversation-list/conversation-list.component';
 import { MessageThreadComponent } from '../components/message-thread/message-thread.component';
-import { DirectMessageService, DirectMessage } from '../services';
+import { DirectMessageService, DirectMessage } from '../data';
 import { SessionService } from '../../../core/services/session.service';
 import { ApiService } from '../../../core/services/api.service';
 import { AppUser } from '../../../core/models/user.model';
-import { DirectMessageUser } from '../services/direct-message.service';
+import { DirectMessageUser } from '../data/direct-message.service';
 import { toInitials } from '../../../shared/utils/initials';
 
 interface ContactApiResponse {

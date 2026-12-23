@@ -2,7 +2,7 @@ import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, Eleme
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AppUser } from '../../../../core/models/user.model';
-import { DirectMessage, DirectMessageUser } from '../../services';
+import { DirectMessage, DirectMessageUser } from '../../data';
 import { toInitials } from '../../../../shared/utils/initials';
 
 @Component({
