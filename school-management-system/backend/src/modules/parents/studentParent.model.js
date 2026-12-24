@@ -8,7 +8,7 @@ export const studentParentModel = {
   async getStudentsByParentId(parentId) {
     const { data, error } = await supabaseAdmin
       .from('student_parents')
-      .select('relationship_type, students(*)')
+      .select('relationship_type, students(*, users(full_name))')
       .eq('parent_id', parentId)
       .order('created_at', { ascending: false });
 

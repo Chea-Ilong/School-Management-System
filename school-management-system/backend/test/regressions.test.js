@@ -69,6 +69,7 @@ const useDatabase = (role, tables = {}) => {
             query.rows = [].concat(args[0]);
             query.payload = query.rows[0];
           }
+          if (method === 'select') query.columns = args[0];
           if (method === 'or') query.filters.push([method, args[0]]);
           if (['eq', 'neq', 'in'].includes(method)) {
             const [column, value] = args;
@@ -131,6 +132,16 @@ test('a parent gets quizzes without their answers', async () => {
   const [question] = response.body.data[0].questions;
   assert.equal(question.prompt, '2 + 2?');
   assert.ok(!('correct_option' in question) && !('expected_answer' in question), JSON.stringify(question));
+});
+
+test('the parent portal gets the names it shows: the child and the assignment', async () => {
+  const queries = useDatabase('parent', parentTables);
+  assert.equal((await call('get', '/api/parents/students')).status, 200);
+  assert.equal((await call('get', `/api/parents/students/${STUDENT}/grades`)).status, 200);
+
+  const columns = (table) => queries.filter((query) => query.table === table).map((query) => query.columns).join();
+  assert.match(columns('student_parents'), /users\(full_name\)/);
+  assert.match(columns('grades'), /assignments\(title\)/);
 });
 
 test('assigning an asset records it, closes the previous assignment and updates the asset', async () => {

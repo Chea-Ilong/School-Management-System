@@ -54,7 +54,13 @@ export default {
         score: { type: 'number', format: 'float' },
         feedback: { type: 'string', nullable: true },
         graded_by: { ...genericId, nullable: true },
-        created_at: dateTimeField
+        created_at: dateTimeField,
+        assignments: {
+          type: 'object',
+          nullable: true,
+          description: 'Only when reading the grades of one student.',
+          properties: { title: { type: 'string' } }
+        }
       }
     },
     GradeCreateRequest: {

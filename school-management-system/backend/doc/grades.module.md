@@ -17,6 +17,8 @@ the assignment's class-subject.
 A student reads their own grades through `GET /api/students/:id/grades`, and a parent
 through `GET /api/parents/students/:studentId/grades`.
 
+Both add the assignment's title to each row, as `assignments: { "title": "…" }`.
+
 There is no delete route — a grade is corrected by updating it.
 
 ---

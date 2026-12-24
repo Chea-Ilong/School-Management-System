@@ -21,7 +21,7 @@ export const gradeModel = {
   async getByStudentId(studentId) {
     const { data, error } = await supabaseAdmin
       .from('grades')
-      .select('*')
+      .select('*, assignments(title)')
       .eq('student_id', studentId)
       .order('created_at', { ascending: false });
 

@@ -96,7 +96,7 @@ admin endpoint above.
 
 Returns the caller's own linked children. Each row is a **student augmented with the
 relationship**, because `studentParentModel.getStudentsByParentId` selects
-`relationship_type, students(*)` and flattens the embed:
+`relationship_type, students(*, users(full_name))` and flattens the embed:
 
 ```json
 {
@@ -107,6 +107,7 @@ relationship**, because `studentParentModel.getStudentsByParentId` selects
       "user_id": "33333333-3333-4333-8333-333333333333",
       "student_code": "STU-1001",
       "date_of_birth": "2012-05-20",
+      "users": { "full_name": "Maria Garcia" },
       "relationship_type": "guardian"
     }
   ]

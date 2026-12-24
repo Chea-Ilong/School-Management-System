@@ -148,7 +148,13 @@ export default {
     LinkedStudent: {
       allOf: [
         { $ref: '#/components/schemas/Student' },
-        { type: 'object', properties: { relationship_type: { type: 'string', nullable: true } } }
+        {
+          type: 'object',
+          properties: {
+            relationship_type: { type: 'string', nullable: true },
+            users: { type: 'object', nullable: true, properties: { full_name: { type: 'string' } } }
+          }
+        }
       ]
     },
     StudentParentLink: {
