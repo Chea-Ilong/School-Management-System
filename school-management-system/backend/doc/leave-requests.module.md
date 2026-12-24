@@ -151,7 +151,7 @@ Table `leave_requests`:
 | 400 | Validation failure (`reason` under 5 chars, malformed date) |
 | 403 | Filing for a student the caller is not responsible for; reading or deleting another family's request; non-admin attempting `PUT` |
 | 404 | Request id does not exist |
-| 500 | `end_date < start_date` — the CHECK fires and code `23514` is unmapped |
+| 400 | `end_date < start_date` — rejected by the CHECK |
 
 ---
 

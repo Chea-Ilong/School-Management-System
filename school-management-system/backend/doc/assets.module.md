@@ -17,6 +17,7 @@ Every route is behind `requireAuth` **and** a router-level `requireRole('admin')
 | PUT | `/api/assets/:id` | `update` |
 | DELETE | `/api/assets/:id` | `remove` |
 | POST | `/api/assets/:id/assign` | `assignAsset` |
+| POST | `/api/assets/:id/return` | `returnAsset` |
 
 `/api/assets` is on the response-cache allowlist.
 
@@ -49,12 +50,24 @@ Every route is behind `requireAuth` **and** a router-level `requireRole('admin')
 ```json
 {
   "user_id": "99999999-9999-4999-8999-999999999999",
-  "assigned_date": "2026-03-31T10:00:00.000Z",
   "due_date": "2026-06-30T00:00:00.000Z"
 }
 ```
 
-Creates an `asset_assignments` row linking the asset to a user.
+| Field | Required | Rule |
+| --- | --- | --- |
+| `user_id` | yes | an existing user |
+| `assigned_date` | no | defaults to now |
+| `due_date` | no | when the item should come back |
+
+Three writes, in this order:
+
+1. a new `active` row in `asset_assignments`, with `assigned_by` set to the admin
+2. any earlier open row for the asset becomes `returned`, with `return_date` set to now
+3. the asset's own `status` becomes `assigned`
+
+They do not share a transaction. If the first is rejected nothing changes; if a later one
+fails, assigning the asset again repairs it.
 
 ---
 
@@ -68,23 +81,25 @@ This is the main trap in the module:
 | `asset_assignments` | `status` | **`active`**, `returned`, `overdue` |
 
 `assigned` is valid for an **asset** and invalid for an **assignment**; `active` is the
-reverse. Writing an assignment with `status: 'assigned'` violates the CHECK constraint and —
-because `23514` is unmapped by `normalizeError` — surfaces as an opaque **500**.
+reverse. The CHECK constraints reject a value from the wrong list.
 
 Note also the column name: the assignment date column is **`assigned_date`**, not
 `assignment_date`.
 
 ---
 
-## The two tables are not kept in sync
+### `POST /api/assets/:id/return`
 
-Creating an assignment does **not** update `assets.status` to `assigned`, and returning an
-item does not set it back to `available`. Nothing reconciles them.
+```json
+{ "condition_on_return": "Small scratch on the lid." }
+```
 
-Consequently "is this laptop out?" has two possible answers depending on which table you
-ask, and they can disagree. A caller that needs the truth should look at
-`asset_assignments` for an open row (`return_date IS NULL`) rather than trusting
-`assets.status`.
+The body is optional. The open assignment becomes `returned`, with `return_date` set to now,
+and the asset becomes `available`. An asset marked `lost`, `retired` or `maintenance` in the
+meantime keeps that status. Answers 409 when the asset is not assigned.
+
+Changing `status` through `PUT /api/assets/:id` does not touch the assignment. Use the two
+endpoints above to hand items out and take them back.
 
 ---
 
@@ -120,8 +135,8 @@ share one.
 | `condition_on_return` | text | nullable |
 | `assigned_by` | uuid | → `users(id)` SET NULL |
 
-There is **no unique constraint** preventing the same asset being assigned to two people
-simultaneously.
+There is **no unique constraint** on open assignments. The assign endpoint closes the earlier
+one, but two requests at the same moment could both stay open.
 
 ---
 
@@ -129,11 +144,10 @@ simultaneously.
 
 | Status | Cause |
 | --- | --- |
-| 400 | Validation failure |
+| 400 | Validation failure, or any database error: this model reports them all as 400 |
 | 403 | Any non-admin caller |
 | 404 | Asset id does not exist |
-| 409 | `serial_number` already in use |
-| 500 | A status value from the wrong vocabulary — CHECK violation, unmapped |
+| 409 | Returning an asset that is not assigned |
 
 ---
 
@@ -149,8 +163,9 @@ simultaneously.
 
 ## Gotchas
 
-- **`assigned_date`, not `assignment_date`.**
+- **A duplicate `serial_number` answers 400**, not the usual 409.
 - **`assigned` vs `active`** — the two status vocabularies above.
-- **Nothing reconciles asset status with assignments.**
+- **Setting `status` with `PUT` does not open or close an assignment.** See above.
+- **The list takes `limit` and `cursor` only.** Filters and sorting are ignored.
 - **`overdue` is never set automatically**; no job compares `due_date` to now.
 - Deleting a user cascades their assignment history away.
