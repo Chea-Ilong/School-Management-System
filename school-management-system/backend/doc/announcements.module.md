@@ -36,7 +36,7 @@ School-wide notices, optionally narrowed to a role or a class.
 | --- | --- | --- |
 | `title` | yes | non-empty |
 | `content` | yes | non-empty |
-| `target_role` | no | **`admin` \| `teacher` \| `student`** — nullable |
+| `target_role` | no | `admin` \| `teacher` \| `student` \| `parent` — nullable |
 | `class_id` | no | UUID, nullable |
 | `posted_by` | no | accepted but **overwritten** with the authenticated admin |
 
@@ -56,19 +56,14 @@ Two independent, optional dimensions:
 `announcementModel.getVisible` resolves what a caller may see from their role and class
 membership.
 
-### `parent` is not a valid target
+### Reaching parents
 
-The CHECK constraint allows only `admin`, `teacher` and `student`:
+`target_role: 'parent'` is for parents only. They have no direct access to this module: the
+parent portal shows them, per child, what is aimed at everyone, at students or at parents,
+limited to that child's classes. A parent without a linked child sees nothing.
 
-```sql
-target_role text null check (target_role in ('admin', 'teacher', 'student'))
-```
-
-Sending `target_role: 'parent'` fails at the database. Because `normalizeError` has **no
-mapping for check-violation `23514`**, it surfaces as an opaque **500** rather than a helpful
-400 — a known rough edge.
-
-To reach parents, either publish school-wide (null target) or rely on the parent portal.
+A database created before 2026-12-24 needs `2026-12-24_allow_parent_audience.sql`; without it
+the value answers 400.
 
 ---
 
@@ -81,7 +76,7 @@ Table `announcements`:
 | `id` | uuid | PK |
 | `title` | text | NOT NULL |
 | `content` | text | NOT NULL |
-| `target_role` | text | nullable, CHECK `admin` \| `teacher` \| `student` |
+| `target_role` | text | nullable, CHECK `admin` \| `teacher` \| `student` \| `parent` |
 | `class_id` | uuid | → `classes(id)` **SET NULL**, nullable |
 | `posted_by` | uuid | → `users(id)` SET NULL |
 | `created_at` | timestamptz | NOT NULL default `now()` |
@@ -102,7 +97,6 @@ fans out notifications to the audience.
 | 400 | Missing `title` or `content` |
 | 403 | Non-admin attempting a write; a parent calling the route at all |
 | 404 | Announcement id does not exist |
-| 500 | `target_role: 'parent'` — CHECK violation, unmapped |
 
 ---
 
@@ -119,7 +113,6 @@ fans out notifications to the audience.
 
 ## Gotchas
 
-- **`target_role: 'parent'` → 500.** See above.
 - **Deleting the target class widens the notice.** `class_id` is `SET NULL`, so a
   class-specific announcement silently becomes school-wide rather than disappearing.
 - **Only admins publish.** A teacher cannot announce to their own class; they would use a

@@ -31,9 +31,16 @@ other modules. A dispatch failure is logged and **never** fails the originating 
 | Marked absent | `notifyAttendanceAbsent` | `attendance` |
 | Announcement created | `notifyAnnouncementCreated` | `system` |
 | Assignment created | `notifyAssignmentCreated` | `academic` |
-| Leave requested | `notifyLeaveRequested` | `leave` |
-| Message sent | `notifyMessageSent` | `message` |
-| Report card created | `notifyReportCardCreated` | `academic` |
+| Leave requested | `notifyLeaveRequested` | `system` |
+| Message sent | `notifyMessageSent` | `system` |
+| Report card published | `notifyReportCardCreated` | `academic` |
+
+An announcement notifies the people who can read it. Without a class that is everyone, or
+everyone with its target role. With a class it is that class's students, their parents and its
+teachers, narrowed to the target role if there is one.
+
+Each role gets a link to its own page, for example `/student/my-grades` and `/parent/grades`
+for the same grade.
 
 `POST /api/notifications` exists for admin-authored announcements outside those triggers.
 
@@ -45,7 +52,7 @@ other modules. A dispatch failure is logged and **never** fails the originating 
 | --- | --- |
 | `user_id` | admin only in practice — non-admins are already forced to their own id |
 | `is_read` | `'true'` or `'false'` as strings |
-| `page`, `limit`, `sortBy`, `sortOrder`, `cursor` | `sortBy` accepts `created_at` |
+| `page`, `limit`, `sortBy`, `sortOrder`, `cursor` | `sortBy` accepts only `created_at` |
 
 **Response:**
 
@@ -130,11 +137,8 @@ Table `notifications`:
 
 ## Gotchas
 
-- **`readAll` writes `read_at`, which does not exist in `schema.sql`.** The call therefore
-  fails against a real database, while marking a single notification read (`PUT /:id`)
-  works. A UI that optimistically clears the badge will appear to succeed until reload.
 - **`link` is a frontend route path.** It must match a route the recipient's role can reach,
-  or the notification leads to a redirect to login.
+  or the notification only opens their dashboard.
 - **The list is paginated.** Computing an unread count from a single page caps it at the page
   size.
 - `/api/notifications` is on the response-cache allowlist, so a freshly created notification

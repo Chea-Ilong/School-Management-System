@@ -41,9 +41,10 @@ Parents read a child's calendar through
 | `event_type` | yes | `class` \| `exam` \| `meeting` \| `holiday` \| `deadline` \| `activity` |
 | `starts_at` | yes | ISO-8601 date-time |
 | `ends_at` | yes | ISO-8601, **must not precede `starts_at`** |
-| `description`, `location` | no | strings |
+| `description` | no | string, at most 2000 characters |
+| `location` | no | string, at most 200 characters |
 | `class_id` | no | UUID, nullable |
-| `target_role` | no | `admin` \| `teacher` \| `student`, nullable |
+| `target_role` | no | `admin` \| `teacher` \| `student` \| `parent`, nullable |
 
 ---
 
@@ -53,8 +54,8 @@ Identical to [Announcements](announcements.module.md): optional `target_role` an
 `class_id`, both null meaning school-wide. `calendarEventModel.getVisible` resolves
 visibility from the caller's role and class membership.
 
-**`parent` is not a valid `target_role`** — the same CHECK applies, and the same unmapped
-`23514` produces a 500.
+Parents see events through the parent portal: everything their child can see, plus events with
+`target_role: 'parent'`.
 
 ---
 
@@ -72,7 +73,7 @@ Table `calendar_events`:
 | `ends_at` | timestamptz | NOT NULL |
 | `location` | text | nullable |
 | `class_id` | uuid | → `classes(id)` SET NULL, nullable |
-| `target_role` | text | nullable, CHECK `admin` \| `teacher` \| `student` |
+| `target_role` | text | nullable, CHECK `admin` \| `teacher` \| `student` \| `parent` |
 | `created_by` | uuid | → `users(id)` SET NULL |
 
 **CHECK:** `ends_at >= starts_at`.
@@ -83,10 +84,9 @@ Table `calendar_events`:
 
 | Status | Cause |
 | --- | --- |
-| 400 | Missing title; invalid `event_type`; malformed timestamps |
+| 400 | Missing title; invalid `event_type` or `target_role`; malformed timestamps; `ends_at` before `starts_at` |
 | 403 | Non-admin attempting a write |
 | 404 | Event id does not exist |
-| 500 | `ends_at < starts_at`, or `target_role: 'parent'` — CHECK violations, unmapped |
 
 ---
 
@@ -108,6 +108,5 @@ Table `calendar_events`:
   class of bug as assignment `due_date`.
 - **A holiday event does not suppress the [timetable](timetable.module.md).** The recurring
   slots still exist; nothing reconciles the two.
-- **An inverted range returns 500, not 400**, because the CHECK fires before any validator
-  catches it.
+- **The list does not paginate.** `page`, `limit` and `sortBy` are ignored.
 - Deleting the target class sets `class_id` to null, widening the event to school-wide.
