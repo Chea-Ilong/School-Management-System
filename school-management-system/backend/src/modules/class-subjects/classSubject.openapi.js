@@ -1,4 +1,4 @@
-import { genericId, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, ADMIN, SCHOOL } from '../../shared/docs/schemaFields.js';
 
 export const examples = {
   ClassSubject: {
@@ -14,15 +14,43 @@ export default {
   tagDescriptions: {
     'Class Subjects': 'Class, subject, and teacher assignments.'
   },
-  resourceSchemas: {
-    'class-subjects': 'ClassSubject'
-  },
-  requestSchemas: {
-    'POST /api/class-subjects': 'ClassSubjectCreateRequest',
-    'PUT /api/class-subjects/{id}': 'ClassSubjectUpdateRequest'
-  },
-  roleNotesByPrefix: {
-    '/api/class-subjects': 'Admin, teacher, and student roles; writes are admin-only.'
+  operations: {
+    'GET /api/class-subjects': {
+      summary: 'List class subjects',
+      roles: SCHOOL,
+      scope: 'Teachers see their own assignments; students those of their enrolled classes.',
+      list: 'adminPaged',
+      filters: ['class_id', 'subject_id', 'teacher_id'],
+      returns: 'ClassSubject'
+    },
+    'POST /api/class-subjects': {
+      summary: 'Create a class subject',
+      notes: 'Assigns one teacher to teach a subject in a class. This is what gives a teacher access to that class.',
+      roles: ADMIN,
+      body: 'ClassSubjectCreateRequest',
+      returns: 'ClassSubject',
+      conflict: 'The class already has this subject'
+    },
+    'GET /api/class-subjects/{id}': {
+      summary: 'Get a class subject',
+      roles: SCHOOL,
+      scope: 'Teachers see their own assignments; students those of their enrolled classes.',
+      returns: 'ClassSubject'
+    },
+    'PUT /api/class-subjects/{id}': {
+      summary: 'Update a class subject',
+      notes: 'Send only the fields to change. Changing the teacher moves access to all of its coursework at once.',
+      roles: ADMIN,
+      body: 'ClassSubjectUpdateRequest',
+      returns: 'ClassSubject',
+      conflict: 'The class already has this subject'
+    },
+    'DELETE /api/class-subjects/{id}': {
+      summary: 'Delete a class subject',
+      notes: 'Returns the deleted row. Also deletes its assignments, materials, quizzes, timetable entries and discussions.',
+      roles: ADMIN,
+      returns: 'ClassSubject'
+    }
   },
   schemas: {
     ClassSubject: {
@@ -60,8 +88,5 @@ export default {
       teacher_id: '56565656-5656-4656-8656-565656565656'
     },
     ClassSubjectUpdateRequest: { teacher_id: '56565656-5656-4656-8656-565656565656' }
-  },
-  responseExamples: {
-    'POST /api/class-subjects': examples.ClassSubject
   }
 };

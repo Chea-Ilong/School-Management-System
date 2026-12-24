@@ -1,4 +1,4 @@
-import { genericId, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, ADMIN, SCHOOL } from '../../shared/docs/schemaFields.js';
 
 export const examples = {
   Subject: {
@@ -13,15 +13,40 @@ export default {
   tagDescriptions: {
     Subjects: 'Subject records.'
   },
-  resourceSchemas: {
-    subjects: 'Subject'
-  },
-  requestSchemas: {
-    'POST /api/subjects': 'SubjectCreateRequest',
-    'PUT /api/subjects/{id}': 'SubjectUpdateRequest'
-  },
-  roleNotesByPrefix: {
-    '/api/subjects': 'Admin, teacher, and student roles; writes are admin-only.'
+  operations: {
+    'GET /api/subjects': {
+      summary: 'List subjects',
+      roles: SCHOOL,
+      list: 'paged',
+      filters: ['subject_name', 'subject_code'],
+      returns: 'Subject'
+    },
+    'POST /api/subjects': {
+      summary: 'Create a subject',
+      roles: ADMIN,
+      body: 'SubjectCreateRequest',
+      returns: 'Subject',
+      conflict: 'The subject code is already in use'
+    },
+    'GET /api/subjects/{id}': {
+      summary: 'Get a subject',
+      roles: SCHOOL,
+      returns: 'Subject'
+    },
+    'PUT /api/subjects/{id}': {
+      summary: 'Update a subject',
+      notes: 'Send only the fields to change.',
+      roles: ADMIN,
+      body: 'SubjectUpdateRequest',
+      returns: 'Subject',
+      conflict: 'The subject code is already in use'
+    },
+    'DELETE /api/subjects/{id}': {
+      summary: 'Delete a subject',
+      notes: 'Returns the deleted row. Also deletes the subject from every class, with all coursework under it.',
+      roles: ADMIN,
+      returns: 'Subject'
+    }
   },
   schemas: {
     Subject: {
@@ -52,8 +77,5 @@ export default {
   requestExamples: {
     SubjectCreateRequest: { subject_name: 'Science', subject_code: 'SCI-8' },
     SubjectUpdateRequest: { subject_name: 'Integrated Science', subject_code: 'SCI-8' }
-  },
-  responseExamples: {
-    'POST /api/subjects': examples.Subject
   }
 };
