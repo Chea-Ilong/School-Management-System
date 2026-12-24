@@ -1,6 +1,6 @@
 # Backend
 
-REST API for the school management system. Node.js, Express and Supabase, with no build step.
+REST API for RoomMate. Node.js, Express and Supabase, with no build step.
 
 For first-time setup see the [main README](../../README.md).
 

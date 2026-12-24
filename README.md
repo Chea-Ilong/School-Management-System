@@ -1,4 +1,4 @@
-# School Management System
+# RoomMate
 
 A web app for running one school: classes, attendance, assignments, quizzes, grades, report
 cards, billing and messaging, with separate workspaces for admins, teachers, students and
