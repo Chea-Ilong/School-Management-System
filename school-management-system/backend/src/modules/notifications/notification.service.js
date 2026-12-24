@@ -19,157 +19,114 @@ const insertNotifications = async (userIds, payload) => {
   if (error) throw error;
 };
 
-const getParentUserIdsByStudentId = async (studentId) => {
-  const { data: links, error: linksError } = await supabaseAdmin
-    .from('student_parents')
-    .select('parent_id')
-    .eq('student_id', studentId);
+const getUserIds = async (table, column, ids) => {
+  const wanted = dedupe(ids);
+  if (!wanted.length) return [];
 
-  if (linksError) throw linksError;
-  if (!links?.length) return [];
-
-  const parentIds = links.map((item) => item.parent_id);
-
-  const { data: parents, error: parentError } = await supabaseAdmin
-    .from('parents')
-    .select('user_id')
-    .in('id', parentIds);
-
-  if (parentError) throw parentError;
-  return (parents || []).map((item) => item.user_id);
-};
-
-const getStudentUserId = async (studentId) => {
-  const { data, error } = await supabaseAdmin
-    .from('students')
-    .select('user_id')
-    .eq('id', studentId)
-    .single();
+  const { data, error } = await supabaseAdmin.from(table).select('user_id').in(column, wanted);
   if (error) throw error;
-  return data?.user_id || null;
+  return (data || []).map((row) => row.user_id);
 };
 
-const getStudentUserIds = async (studentIds) => {
-  const ids = dedupe(studentIds);
-  if (!ids.length) return [];
+const getColumn = async (table, column, filterColumn, values) => {
+  const wanted = dedupe(values);
+  if (!wanted.length) return [];
 
-  const { data, error } = await supabaseAdmin
-    .from('students')
-    .select('id, user_id')
-    .in('id', ids);
-
+  const { data, error } = await supabaseAdmin.from(table).select(column).in(filterColumn, wanted);
   if (error) throw error;
-  return data || [];
+  return (data || []).map((row) => row[column]);
 };
 
-const getParentUserIdsByStudentIds = async (studentIds) => {
-  const ids = dedupe(studentIds);
-  if (!ids.length) return [];
+const getStudentUserIds = (studentIds) => getUserIds('students', 'id', studentIds);
 
-  const { data: links, error: linksError } = await supabaseAdmin
-    .from('student_parents')
-    .select('parent_id')
-    .in('student_id', ids);
+const getParentUserIds = async (studentIds) =>
+  getUserIds('parents', 'id', await getColumn('student_parents', 'parent_id', 'student_id', studentIds));
 
-  if (linksError) throw linksError;
-  if (!links?.length) return [];
+const getClassStudentIds = (classId) => getColumn('enrollments', 'student_id', 'class_id', [classId]);
 
-  const parentIds = dedupe(links.map((item) => item.parent_id));
-  if (!parentIds.length) return [];
+// Pages live under a path per role, so each role gets its own link.
+const notifyByRole = async (userIdsByRole, links, payload) => {
+  await Promise.all(
+    Object.entries(userIdsByRole).map(([role, userIds]) => insertNotifications(userIds, { ...payload, link: links[role] }))
+  );
+};
 
-  const { data: parents, error: parentError } = await supabaseAdmin
-    .from('parents')
-    .select('user_id')
-    .in('id', parentIds);
+const notifyFamilies = async (studentIds, links, payload) => {
+  const [student, parent] = await Promise.all([getStudentUserIds(studentIds), getParentUserIds(studentIds)]);
+  await notifyByRole({ student, parent }, links, payload);
+};
 
-  if (parentError) throw parentError;
-  return (parents || []).map((item) => item.user_id);
+// Must match who can read the announcement: see isAnnouncementVisible and the parent portal.
+const getAnnouncementAudience = async ({ class_id: classId, target_role: targetRole }) => {
+  if (classId && targetRole !== 'admin') {
+    const studentIds = await getClassStudentIds(classId);
+    const audience = {
+      student: () => getStudentUserIds(studentIds),
+      parent: () => getParentUserIds(studentIds),
+      teacher: async () => getUserIds('teachers', 'id', await getColumn('class_subjects', 'teacher_id', 'class_id', [classId]))
+    };
+    const roles = targetRole ? [targetRole] : Object.keys(audience);
+    return Object.fromEntries(await Promise.all(roles.map(async (role) => [role, await audience[role]()])));
+  }
+
+  let query = supabaseAdmin.from('users').select('id, role');
+  if (targetRole) query = query.eq('role', targetRole);
+  const { data: users, error } = await query;
+  if (error) throw error;
+
+  return (users || []).reduce((byRole, user) => {
+    (byRole[user.role] ||= []).push(user.id);
+    return byRole;
+  }, {});
 };
 
 export const notificationService = {
-  async createForUsers(userIds, payload) {
-    await insertNotifications(userIds, payload);
-  },
-
   async notifyGradePosted(grade) {
-    const studentUserId = await getStudentUserId(grade.student_id);
-    const parentUserIds = await getParentUserIdsByStudentId(grade.student_id);
-
-    await insertNotifications([studentUserId, ...parentUserIds], {
+    await notifyFamilies([grade.student_id], { student: '/student/my-grades', parent: '/parent/grades' }, {
       title: 'New grade posted',
       message: 'A new grade has been posted.',
-      type: 'academic',
-      link: '/student/my-grades'
+      type: 'academic'
     });
   },
 
   async notifyAttendanceAbsent(attendance) {
     if (attendance.status !== 'absent') return;
 
-    const studentUserId = await getStudentUserId(attendance.student_id);
-    const parentUserIds = await getParentUserIdsByStudentId(attendance.student_id);
-
-    await insertNotifications([studentUserId, ...parentUserIds], {
+    await notifyFamilies([attendance.student_id], { student: '/student/my-attendance', parent: '/parent/attendance' }, {
       title: 'Attendance alert',
       message: 'A student was marked absent today.',
-      type: 'attendance',
-      link: '/student/my-attendance'
+      type: 'attendance'
     });
   },
 
   async notifyAnnouncementCreated(announcement) {
-    let query = supabaseAdmin.from('users').select('id');
+    const links = {
+      admin: '/admin/announcements',
+      teacher: '/teacher/announcements',
+      student: '/student/announcements',
+      parent: '/parent/announcements'
+    };
 
-    if (announcement.target_role) {
-      query = query.eq('role', announcement.target_role);
-    }
-
-    const { data: users, error } = await query;
-    if (error) throw error;
-
-    await insertNotifications((users || []).map((item) => item.id), {
+    await notifyByRole(await getAnnouncementAudience(announcement), links, {
       title: 'New announcement',
       message: announcement.title || 'A new announcement has been posted.',
-      type: 'system',
-      link: '/announcements'
+      type: 'system'
     });
   },
 
   async notifyAssignmentCreated(assignment) {
-    // get class id
-    const { data: classSubject } = await supabaseAdmin
-      .from('class_subjects')
-      .select('class_id')
-      .eq('id', assignment.class_subject_id)
-      .single();
+    const [classId] = await getColumn('class_subjects', 'class_id', 'id', [assignment.class_subject_id]);
+    if (!classId) return;
 
-    if (!classSubject?.class_id) return;
-
-    // get enrollments
-    const { data: enrollments } = await supabaseAdmin
-      .from('enrollments')
-      .select('student_id')
-      .eq('class_id', classSubject.class_id);
-
-    if (!enrollments?.length) return;
-
-    const studentIds = dedupe(enrollments.map(e => e.student_id));
-    const [studentUsers, parentUserIds] = await Promise.all([
-      getStudentUserIds(studentIds),
-      getParentUserIdsByStudentIds(studentIds)
-    ]);
-
-    const userIdsToNotify = [
-      ...studentUsers.map((row) => row.user_id),
-      ...parentUserIds
-    ];
-
-    await insertNotifications(userIdsToNotify, {
-      title: 'New Assignment',
-      message: `A new assignment "${assignment.title}" has been posted.`,
-      type: 'academic',
-      link: '/student/my-assignments'
-    });
+    await notifyFamilies(
+      await getClassStudentIds(classId),
+      { student: '/student/my-assignments', parent: '/parent/assignments' },
+      {
+        title: 'New Assignment',
+        message: `A new assignment "${assignment.title}" has been posted.`,
+        type: 'academic'
+      }
+    );
   },
 
   async notifyLeaveRequested(leaveRequest) {
@@ -196,19 +153,10 @@ export const notificationService = {
   },
 
   async notifyReportCardCreated(reportCard) {
-    const sUid = await getStudentUserId(reportCard.student_id);
-    const pUids = await getParentUserIdsByStudentId(reportCard.student_id);
-    const toNotify = [];
-    if (sUid) toNotify.push(sUid);
-    toNotify.push(...pUids);
-
-    if (!toNotify.length) return;
-
-    await insertNotifications(toNotify, {
+    await notifyFamilies([reportCard.student_id], { student: '/student/reports', parent: '/parent/report-cards' }, {
       title: 'Report Card Published',
       message: 'A new report card has been published.',
-      type: 'academic',
-      link: '/student/reports'
+      type: 'academic'
     });
   }
 };
