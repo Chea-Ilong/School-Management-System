@@ -54,7 +54,8 @@ export const assetModel = {
   async assign(assetId, { user_id, assigned_date, due_date, assigned_by }) {
     const { data, error } = await supabaseAdmin
       .from('asset_assignments')
-      .insert([{ asset_id: assetId, user_id, assigned_date, due_date, assigned_by, status: 'active' }])
+      // Not in a list: that would send a missing assigned_date as null instead of using the default.
+      .insert({ asset_id: assetId, user_id, assigned_date, due_date, assigned_by, status: 'active' })
       .select()
       .single();
     assertQuerySucceeded(error);

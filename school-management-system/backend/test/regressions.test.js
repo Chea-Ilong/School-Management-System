@@ -28,10 +28,12 @@ const columnsOf = (table) => {
   return new Map(body.trim().split('\n').map((line) => [line.trim().split(' ')[0], line]));
 };
 
-const assertFitsSchema = ({ table, payload }) => {
+const assertFitsSchema = ({ table, payload, isList }) => {
   const columns = columnsOf(table);
   for (const [name, value] of Object.entries(payload)) {
     assert.ok(columns.has(name), `${table} has no column ${name}`);
+    // supabase-js names every key of a list insert, so an undefined one becomes null, not the default.
+    if (value === undefined && isList) assert.ok(!/not null/.test(columns.get(name)), `${table}.${name} would be null`);
     const allowed = columns.get(name).match(/check \(\w+ in \(([^)]*)\)/)?.[1];
     if (allowed) assert.ok(allowed.includes(`'${value}'`), `${table}.${name} does not allow ${value}`);
   }
@@ -63,6 +65,7 @@ const useDatabase = (role, tables = {}) => {
         return (...args) => {
           if (['insert', 'update', 'delete'].includes(method)) {
             query.action = method;
+            query.isList = Array.isArray(args[0]);
             query.rows = [].concat(args[0]);
             query.payload = query.rows[0];
           }
