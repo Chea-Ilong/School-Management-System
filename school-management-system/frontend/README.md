@@ -1,237 +1,92 @@
-# Frontend Application — Technical Guide
+# Frontend
 
-Angular frontend for the School Management System. It provides role-aware workspaces and feature modules for administration, teaching, student workflows, parent visibility, and cross-cutting modules like billing, messaging, leaves, analytics, notifications, and assets.
+Angular 19 app for the school management system, with a workspace per role.
 
-## Table of Contents
+For first-time setup see the [main README](../../README.md).
 
-- [Overview](#overview)
-- [Technology Stack](#technology-stack)
-- [Project Structure](#project-structure)
-- [Runtime Configuration](#runtime-configuration)
-- [Run Locally](#run-locally)
-- [Feature and Functionality Breakdown](#feature-and-functionality-breakdown)
-- [Navigation and Access Model](#navigation-and-access-model)
-- [Build, Test, and E2E](#build-test-and-e2e)
-- [Troubleshooting](#troubleshooting)
-- [Deployment Notes](#deployment-notes)
+## Commands
 
-## Overview
+| Command | What it does |
+| --- | --- |
+| `npm install` | Install |
+| `npm start` | Start on http://localhost:4200 and pass `/api` on to the backend on port 5000 |
+| `npm run build` | Production build in `dist/frontend/browser` |
+| `npm run lint` | Check code style |
+| `npm run test:e2e` | Browser tests, see below |
 
-Frontend responsibilities:
-- Role-based UI routing and guarded access
-- Data presentation and form workflows for all school domains
-- Reusable app shell/navigation and shared UI components
-- API integration with request caching and runtime-configurable base URL
+There are no unit tests.
 
-## Technology Stack
-
-- Angular 19
-- Angular Router
-- Reactive Forms
-- Tailwind CSS
-- Chart.js + ng2-charts
-- Playwright (browser E2E)
-
-## Project Structure
+## Structure
 
 ```text
 frontend/
-├── e2e/
-├── scripts/
-│   └── generate-app-config.mjs
-├── src/
-│   ├── app/
-│   │   ├── core/
-│   │   ├── features/       # one folder per feature
-│   │   ├── routes/         # one route file per role
-│   │   ├── shared/
-│   │   └── app.routes.ts
-│   ├── assets/
-│   │   │   ├── auth/
-│   │   │   ├── billing/
-│   │   │   ├── leaves/
-│   │   │   ├── messaging/
-│   │   │   ├── parent/
-│   │   │   ├── student/
-│   │   │   └── teacher/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── shared/
-│   │   └── app.routes.ts
-│   ├── assets/
-│   └── styles.css
-├── angular.json
-├── proxy.conf.json
-├── playwright.config.ts
-└── package.json
+├── e2e/                        # Playwright tests
+├── scripts/                    # writes the runtime configuration
+└── src/
+    ├── styles.css              # colors (light and dark) and shared classes
+    └── app/
+        ├── app.routes.ts
+        ├── routes/             # one route file per role
+        ├── core/               # sign-in, API client, guards, layout, sidebar
+        ├── features/<feature>/ # everything one feature owns
+        │   ├── data/           # API class and row types
+        │   ├── admin/ teacher/ student/ parent/
+        │   └── components/     # pieces those pages share
+        └── shared/             # components and helpers used by several features
 ```
 
-Key folders:
-- `src/app/core`: auth, API client, interceptors, shell/layout, shared application services
-- `src/app/features/<feature>`: one feature, e.g. `features/quizzes/`
-  - `data/`: its API class and row types
-  - `admin/`, `teacher/`, `student/`, `parent/`: its pages for each role
-  - `components/`: pieces shared by those pages
-- `src/app/routes`: the admin, teacher, student and parent route files
-- `src/app/shared`: reusable components/models/utilities
+A feature only has the folders it needs.
 
-## Runtime Configuration
+## Pages
 
-Before `npm start` and `npm run build`, `prestart`/`prebuild` generate `src/assets/app-config.js`.
+| Role | Pages |
+| --- | --- |
+| Admin | Dashboard, analytics, users, students, teachers, parents, classes, subjects, class subjects, enrollments, calendar, reports, announcements, discussions, billing, leave requests, assets, audit logs |
+| Teacher | Dashboard, analytics, my classes, calendar, attendance, assignments, quizzes, materials, grades, reports, leave requests, announcements, discussions |
+| Student | Dashboard, my classes, calendar, my assignments, quizzes, materials, my attendance, my grades, reports, announcements, discussions |
+| Parent | Dashboard, financials, leave request, and per child: attendance, grades, report cards, assignments, materials, quizzes, timetable, announcements, calendar |
+| Everyone | Messages, profile, notifications |
 
-Supported variable:
+To add a page, add its route to the file of the role in `src/app/routes/` and a link in
+`src/app/core/layout/sidebar/sidebar.config.ts`.
+
+Guards keep each role in its own workspace, but they only control what is shown. The backend
+decides what data a user can read.
+
+## Configuration
+
+`npm start` and `npm run build` write `src/assets/app-config.js` from one variable:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `FRONTEND_API_URL` | `/api` | Backend API base URL |
-
-Examples:
-
-Use local proxy:
-
-```bash
-FRONTEND_API_URL=/api npm start
-```
-
-Use deployed backend:
+| `FRONTEND_API_URL` | `/api` | Address of the API |
 
 ```bash
 FRONTEND_API_URL=https://your-backend.example.com/api npm run build
 ```
 
-## Run Locally
+The app reads the file when it loads, so the address can be changed after a build by editing
+that file.
 
-Install and run:
-
-```bash
-npm install
-npm start
-```
-
-Default behavior:
-- Frontend served at `http://localhost:4200`
-- API requests target `/api`
-- Proxy forwards `/api` to backend on `http://localhost:5000`
-
-## Feature and Functionality Breakdown
-
-### 1) Core Platform
-- Auth flow, route guards, and session-aware navigation
-- Shared API service and request-cache integration
-- Role-based sidebar and layout shell
-- Global notification bell integration
-
-### 2) Admin Workspace (`routes/admin.routes.ts`)
-- School operations and management pages
-- User/teacher/student administrative screens
-- Class/subject oversight and governance workflows
-- Access paths to analytics and financial modules
-
-### 3) Teacher Workspace (`routes/teacher.routes.ts`)
-- Attendance and grading workflows
-- Assignment and material publication
-- Quiz-related teaching operations
-- Classroom reports and class-linked task views
-
-### 4) Student Workspace (`routes/student.routes.ts`)
-- Assignment and quiz participation workflows
-- Material consumption and submission interactions
-- Attendance/grade/report visibility
-
-### 5) Parent Workspace (`routes/parent.routes.ts`)
-- Child-linked tracking views
-- Attendance and grade monitoring
-- Financial visibility through billing integrations
-
-### 6) Billing Module (`features/billing`)
-- Admin financial dashboards and controls
-- Parent financial summary and invoice/payment views
-
-### 7) Messaging Module (`features/messaging`)
-- Conversation list + thread display
-- New message initiation flow
-- Persistent inbox behavior across sessions
-
-### 8) Leaves Module (`features/leaves`)
-- Leave request submission form
-- Review/approval queue interfaces
-- Status-aware views for requester and reviewer roles
-
-### 9) Assets Module (`features/assets`)
-- Asset listing screens
-- Asset lifecycle UI for assignment/return operations
-
-### 10) Analytics Module (`features/analytics`)
-- KPI cards and trend charts
-- Attendance/grade/finance analytics views
-- Chart.js-based visual reporting
-
-## Navigation and Access Model
-
-- Routes are role-scoped through auth + role guards.
-- Sidebar menus are filtered by user role.
-- Unauthorized routes are blocked and redirected according to auth state.
-- Feature modules rely on backend role-scoped APIs for data safety.
-
-## Build, Test, and E2E
-
-Build production bundle:
+## Browser tests
 
 ```bash
-npm run build
-```
-
-Unit tests are **not** currently runnable: `angular.json` defines no `test` target and the
-project has no karma/jasmine dependency, so `npm test` (`ng test`) exits with
-"Cannot determine project or target for command". The `*.spec.ts` files in the tree are
-inert — do not treat the presence of a spec as coverage. Playwright E2E below is the only
-working frontend test lane.
-
-Install Playwright browser once:
-
-```bash
-npx playwright install chromium
-```
-
-Run E2E:
-
-```bash
+npx playwright install chromium    # once
 npm run test:e2e
 ```
 
-E2E environment variables:
-- `PLAYWRIGHT_BASE_URL`
-- `E2E_ADMIN_EMAIL`
-- `E2E_ADMIN_PASSWORD`
-- `E2E_TEACHER_EMAIL`
-- `E2E_TEACHER_PASSWORD`
-- `E2E_STUDENT_EMAIL`
-- `E2E_STUDENT_PASSWORD`
+Both servers are started if they are not running. The tests sign in for real, so they need a
+reachable Supabase project with the demo data.
+
+| Variable | Default |
+| --- | --- |
+| `PLAYWRIGHT_BASE_URL` | `http://127.0.0.1:4200` |
+| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | the demo admin; the same exists for `TEACHER`, `STUDENT` and `PARENT` |
 
 ## Troubleshooting
 
-### Frontend starts but API calls fail
-- Confirm backend is running on expected port.
-- Verify `FRONTEND_API_URL` and `proxy.conf.json`.
-- Confirm backend `CLIENT_URL` allows frontend origin.
-
-### Missing role menu items
-- Confirm authenticated role in token/session.
-- Verify route guard and sidebar role mappings.
-
-### Analytics charts not rendering
-- Confirm analytics route access for current role.
-- Validate API responses and chart dataset mapping.
-
-## Deployment Notes
-
-Typical target: Vercel or any static hosting + CDN.
-
-Recommended settings:
-- Build command: `npm run build`
-- Output directory: `dist/frontend/browser`
-
-Production checklist:
-- Set `FRONTEND_API_URL` to deployed backend API
-- Keep backend `CLIENT_URL` aligned with frontend domain
-- Use Node LTS in CI
+| Problem | Fix |
+| --- | --- |
+| Pages load but show no data | Check that the backend runs: http://localhost:5000/api/health |
+| You are sent back to the login page | The token expired. Sign in again |
+| Data looks old | GET responses are reused for up to 15 seconds. Saving anything clears them |
