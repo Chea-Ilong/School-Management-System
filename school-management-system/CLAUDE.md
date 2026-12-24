@@ -8,7 +8,7 @@ Two-package monorepo (no workspace tooling — install/run each side separately)
 
 - `backend/` — Express + Supabase REST API (ES modules, no build step)
 - `frontend/` — Angular 19 standalone-component SPA
-- `docs/` — product audits and roadmaps; `docs/ponytail-audit.md` lists known dead code / duplication targets
+- `docs/` — roadmap for features that are not built yet
 
 ## Commands
 
@@ -17,7 +17,7 @@ Two-package monorepo (no workspace tooling — install/run each side separately)
 ```bash
 npm run dev            # nodemon src/server.js
 npm start              # node src/server.js
-npm test               # node --test  (252 tests, no network needed — Supabase is stubbed)
+npm test               # node --test  (no network needed — Supabase is stubbed)
 npm run seed           # node scripts/seed.mjs — writes demo data to the live Supabase project
 npm run load:test      # concurrency load profile against a running server
 ```
@@ -40,7 +40,9 @@ npm run lint           # ng lint (eslint + angular-eslint over src/**/*.{ts,html
 npm run test:e2e       # playwright; auto-starts backend + frontend via webServer config
 ```
 
-`npm test` (`ng test`) **does not work** — `angular.json` has no `test` target and there is no karma/jasmine dependency. The `*.spec.ts` files in the tree are currently unrunnable; don't assume a change is covered because a spec exists. E2E via Playwright is the only working frontend test lane (`npx playwright install chromium` once; needs seeded demo accounts).
+Keep `ng2-charts` on the major version made for the installed Angular (8 for Angular 19); a newer one makes `npm install` fail with ERESOLVE. `@angular/cdk` is only there because `ng2-charts` requires it.
+
+There are no unit tests. Playwright is the only frontend test lane (`npx playwright install chromium` once); it signs in for real, so it needs a reachable Supabase project with the demo accounts.
 
 `prestart`/`prebuild` run `scripts/generate-app-config.mjs`, which writes the gitignored `src/assets/app-config.js` from `FRONTEND_API_URL` (default `/api`). `environment.apiUrl` reads that file at runtime via `window.__APP_CONFIG__`, so the API base URL is a *runtime* value, not baked into the bundle.
 
@@ -66,7 +68,7 @@ The trap to watch for: a controller that spreads `createCrudController(...)` inh
 
 `routes → controllers → models → supabaseAdmin`, with `*.service.js` files for cross-domain logic (`quiz.service.js` scoring/sanitizing, `storage.service.js` uploads + signed URLs, `notification.service.js` fan-out, `auditLog.service.js`).
 
-- **List endpoints branch by role in the controller**, not the model. The admin branch passes `req.query` straight to `model.getAll` (which turns unknown query keys into `.eq()` filters — see `shared/crud/_base.model.js`); non-admin branches fetch a pre-scoped row set by ID list, then apply `filterRows(rows, req.query)` in memory. `assignment.controller.js` is the canonical example. Both paths skip the same `RESERVED_FILTER_KEYS` (`page`, `limit`, `sortBy`, `sortOrder`, `cursor`, `q`) — keep the two lists in sync or a pagination param becomes a column predicate and silently empties the result.
+- **List endpoints branch by role in the controller**, not the model. The admin branch passes `req.query` straight to `model.getAll` (which turns unknown query keys into `.eq()` filters — see `shared/crud/_base.model.js`); non-admin branches fetch a pre-scoped row set by ID list, then apply `filterRows(rows, req.query)` in memory. `assignment.controller.js` is the canonical example. Both paths skip `RESERVED_FILTER_KEYS` from `shared/utils/filterRows.js` (`page`, `limit`, `sortBy`, `sortOrder`, `cursor`, `q`); a hand-written `getAll` must skip them too, or a pagination param becomes a column predicate.
 - **Models** are `createCrudModel('table')` spread into an object plus hand-written `getByXIds` helpers.
 - **Pagination is opt-in**: `getAll` returns a bare array unless both `page` and `limit` are present, in which case it returns `{ rows, meta }`. Frontend code must handle both shapes, and any controller that post-processes the result (attaching files, hydrating, filtering) must go through `mapPaginatedRows` from `utils/pagination.js` rather than calling `.map` on it directly.
 - **Responses** are always `{ success, data, message? }` via `utils/apiResponse.js`. Errors go through `next(error)` → `errorHandler`, which runs `normalizeError` (`utils/httpError.js`) to map Postgres/PostgREST codes to HTTP status (`PGRST116`→404, `23505`→409, `23503`→400, schema-cache misses→503 with an "apply schema.sql" hint). Stack traces are opt-in: they are included only when `NODE_ENV` is explicitly `development` or `test`, so an unset value stays safe.
@@ -80,9 +82,11 @@ Because the mount prefix is stripped from `req.url` during router dispatch, anyt
 
 Rate limiting is keyed by client IP. It deliberately does **not** key on the token's `sub`: the limiters run before `requireAuth`, so that value is unverified and a caller could mint a fresh one per request to bypass the limit entirely. `/api/auth/login` and `/api/payments` use the strict limiter; `/api/direct-messages` gets a higher messaging cap.
 
-### OpenAPI docs are generated, not hand-written
+### OpenAPI docs are checked against the app
 
-`src/shared/docs/openapi.js` runs `express-list-endpoints` over the live app, so a newly mounted router appears in `/api/docs` automatically with a `GenericRecord` body. To get real contracts, add entries keyed by `"METHOD /api/path/{id}"` to the module's `*.openapi.js` (`requestSchemas`, `responseSchemas`, `multipartRequestSchemas`, the example maps, and `schemas`); a new module's file must be listed in `shared/docs/moduleDocs.js`. Per-endpoint role documentation goes in `roleNotesByOperation` (exact `"METHOD /path"` keys, checked first) rather than `roleNotesByPrefix`, which matches by `startsWith` and so cannot distinguish an admin-only write from a role-scoped read on the same path. Keep route mounts centralized in `app.js` or discovery misses them.
+`src/shared/docs/openapi.js` joins the mounted routes with the `operations` map in each module's `*.openapi.js`, keyed `"METHOD /api/path/{id}"`. Every route needs an entry with its summary, roles, request body, response schema and list kind; the format is in `backend/doc/platform.module.md`. A new module's file must be listed in `shared/docs/moduleDocs.js`, and route mounts must stay in `app.js` or discovery misses them.
+
+`test/openapi.test.js` fails on a missing or stale entry, an unused schema, or an example that does not match its schema. `test/routes.smoke.test.js` calls every route as every role and fails when the documented roles, status or response shape differ from what happened. So changing `requireRole`, a status code or a list's shape means updating the entry too.
 
 ### Frontend
 
@@ -101,5 +105,5 @@ Standalone components bootstrapped in `main.ts`; no NgModules. Routing is `app.r
 
 - Schema changes: append a dated file to `backend/db/migrations/` **and** update `backend/db/schema.sql` (fresh environments apply only `schema.sql`; migrations are applied in filename order for upgrades).
 - Uploads use multer memory storage (max 5 files, `MAX_UPLOAD_BYTES`); `storage.service.js` lazily creates the Supabase bucket on first upload and serves files as 1-hour signed URLs.
-- `npm run seed` writes to whatever Supabase project `.env` points at. Demo credentials are listed in the root `README.md`.
+- `npm run seed` writes to whatever Supabase project `.env` points at. Demo credentials are listed in the `README.md` at the git root.
 - Node v25 is installed locally and Angular warns about it; it works for dev but is not a supported target.
