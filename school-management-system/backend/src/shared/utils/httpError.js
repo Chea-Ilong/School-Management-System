@@ -43,5 +43,9 @@ export const normalizeError = (error) => {
     return createHttpError(400, 'One of the provided values is invalid');
   }
 
+  if (code === '23514') {
+    return createHttpError(400, 'One of the provided values is not allowed');
+  }
+
   return createHttpError(500, error?.message || 'Internal server error');
 };
