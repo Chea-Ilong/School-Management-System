@@ -118,7 +118,9 @@ export const analyticsController = {
     const quizIds = await analyticsModel.getCourseworkIds('quizzes', filters, classSubjectIds);
     if (!quizIds.length) return empty;
 
-    const scores = (await analyticsModel.getQuizAttempts(filters, quizIds)).map((row) => Number(row.score || 0));
+    const scores = (await analyticsModel.getQuizAttempts(filters, quizIds)).map((row) =>
+      percentage(Number(row.score || 0), Number(row.max_score || 0))
+    );
     if (!scores.length) return empty;
 
     const total = scores.reduce((sum, score) => sum + score, 0);

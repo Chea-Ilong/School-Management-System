@@ -95,7 +95,7 @@ export const analyticsModel = {
   },
 
   getQuizAttempts(filters, quizIds) {
-    const query = supabaseAdmin.from('quiz_attempts').select('score, submitted_at').in('quiz_id', quizIds);
+    const query = supabaseAdmin.from('quiz_attempts').select('score, max_score, submitted_at').in('quiz_id', quizIds);
     return fetchRows(applyDateRange(query, 'submitted_at', filters));
   },
 
