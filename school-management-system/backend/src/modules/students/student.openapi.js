@@ -1,4 +1,4 @@
-import { genericId, dateField, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateField, dateTimeField, ADMIN, STAFF, SCHOOL } from '../../shared/docs/schemaFields.js';
 
 export const examples = {
   Student: {
@@ -15,24 +15,57 @@ export default {
   tagDescriptions: {
     Students: 'Student profiles plus student attendance and grade subresources.'
   },
-  resourceSchemas: {
-    students: 'Student'
-  },
-  requestSchemas: {
-    'POST /api/students': 'StudentCreateRequest',
-    'PUT /api/students/{id}': 'StudentUpdateRequest'
-  },
-  roleNotesByOperation: {
-    'GET /api/students': 'Admin and teacher roles; teachers only see students enrolled in their assigned classes.',
-    'POST /api/students': 'Admin only.',
-    'PUT /api/students/{id}': 'Admin only.',
-    'DELETE /api/students/{id}': 'Admin only.',
-    'GET /api/students/{id}': 'Admin, teacher, and student roles; teachers are limited to their own classes and students to their own record.',
-    'GET /api/students/{id}/attendance': 'Admin, teacher, and student roles; teachers are limited to their own classes and students to their own record.',
-    'GET /api/students/{id}/grades': 'Admin, teacher, and student roles; teachers are limited to their own classes and students to their own record.'
-  },
-  roleNotesByPrefix: {
-    '/api/students': 'Role-scoped: admin manages student records; teacher and student access is limited to their own classes or record.'
+  operations: {
+    'GET /api/students': {
+      summary: 'List student profiles',
+      roles: STAFF,
+      scope: 'Teachers only see students enrolled in their classes.',
+      list: 'adminPaged',
+      filters: ['user_id', 'student_code', 'gender'],
+      returns: 'Student'
+    },
+    'POST /api/students': {
+      summary: 'Create a student profile',
+      notes: 'Create the login first with `POST /api/users`, using the role `student`.',
+      roles: ADMIN,
+      body: 'StudentCreateRequest',
+      returns: 'Student',
+      conflict: 'The student code is in use, or the user already has a student profile'
+    },
+    'GET /api/students/{id}': {
+      summary: 'Get a student profile',
+      roles: SCHOOL,
+      scope: 'Teachers are limited to students in their classes; students to their own record.',
+      returns: 'Student'
+    },
+    'PUT /api/students/{id}': {
+      summary: 'Update a student profile',
+      notes: 'Send only the fields to change.',
+      roles: ADMIN,
+      body: 'StudentUpdateRequest',
+      returns: 'Student',
+      conflict: 'The student code is in use, or the user already has a student profile'
+    },
+    'DELETE /api/students/{id}': {
+      summary: 'Delete a student profile',
+      notes: 'Returns the deleted row. Also deletes their enrollments, attendance, submissions, grades, quiz attempts and report cards. The login is kept.',
+      roles: ADMIN,
+      returns: 'Student'
+    },
+    'GET /api/students/{id}/attendance': {
+      summary: "List a student's attendance",
+      roles: SCHOOL,
+      scope: 'Teachers are limited to students in their classes; students to their own record.',
+      list: 'array',
+      returns: 'Attendance'
+    },
+    'GET /api/students/{id}/grades': {
+      summary: "List a student's grades",
+      roles: SCHOOL,
+      scope: 'Teachers are limited to students in their classes; students to their own record.',
+      list: 'array',
+      returns: 'Grade'
+    }
   },
   schemas: {
     Student: {
@@ -41,7 +74,7 @@ export default {
         id: genericId,
         user_id: genericId,
         student_code: { type: 'string' },
-        date_of_birth: dateField,
+        date_of_birth: { ...dateField, nullable: true },
         gender: { type: 'string', nullable: true },
         phone: { type: 'string', nullable: true },
         address: { type: 'string', nullable: true },
@@ -55,9 +88,9 @@ export default {
         user_id: genericId,
         student_code: { type: 'string' },
         date_of_birth: dateField,
-        gender: { type: 'string' },
-        phone: { type: 'string' },
-        address: { type: 'string' }
+        gender: { type: 'string', maxLength: 50 },
+        phone: { type: 'string', maxLength: 50 },
+        address: { type: 'string', maxLength: 300 }
       }
     },
     StudentUpdateRequest: {
@@ -66,17 +99,14 @@ export default {
         user_id: genericId,
         student_code: { type: 'string' },
         date_of_birth: dateField,
-        gender: { type: 'string' },
-        phone: { type: 'string' },
-        address: { type: 'string' }
+        gender: { type: 'string', maxLength: 50 },
+        phone: { type: 'string', maxLength: 50 },
+        address: { type: 'string', maxLength: 300 }
       }
     }
   },
   requestExamples: {
     StudentCreateRequest: { user_id: '33333333-3333-4333-8333-333333333333', student_code: 'STU-1009', date_of_birth: '2012-09-18' },
     StudentUpdateRequest: { student_code: 'STU-1009', phone: '+1-555-2000' }
-  },
-  responseExamples: {
-    'POST /api/students': examples.Student
   }
 };
