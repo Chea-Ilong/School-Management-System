@@ -22,8 +22,19 @@ export const assetController = {
 
   assignAsset: async (req, res, next) => {
     try {
-      const data = await assetModel.assign(req.params.id, req.body);
+      const asset = await assetModel.getById(req.params.id);
+      const data = await assetModel.assign(asset.id, { ...req.body, assigned_by: req.appUser.id });
       return success(res, data, 'Asset assigned successfully', 201);
+    } catch (err) {
+      return next(err);
+    }
+  },
+
+  returnAsset: async (req, res, next) => {
+    try {
+      const asset = await assetModel.getById(req.params.id);
+      const data = await assetModel.returnToStock(asset, req.body || {});
+      return success(res, data, 'Asset returned successfully');
     } catch (err) {
       return next(err);
     }

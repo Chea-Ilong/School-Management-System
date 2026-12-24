@@ -1,6 +1,19 @@
 import { supabaseAdmin } from '../../shared/config/supabaseClient.js';
 import { HttpError, assertQuerySucceeded } from '../../shared/utils/httpError.js';
 
+const closeOpenAssignments = async (assetId, details, exceptId = null) => {
+  let query = supabaseAdmin
+    .from('asset_assignments')
+    .update({ ...details, status: 'returned', return_date: new Date().toISOString() })
+    .eq('asset_id', assetId)
+    .in('status', ['active', 'overdue']);
+  if (exceptId) query = query.neq('id', exceptId);
+
+  const { data, error } = await query.select('id');
+  assertQuerySucceeded(error);
+  return data;
+};
+
 export const assetModel = {
   async getPage({ limit, offset, cursor }) {
     let query = supabaseAdmin.from('assets').select('*', { count: 'exact' });
@@ -37,13 +50,25 @@ export const assetModel = {
     return data;
   },
 
-  async assign(assetId, { user_id, assignment_date, return_date }) {
+  // The new row goes in first: if it is rejected, the current assignment stays open.
+  async assign(assetId, { user_id, assigned_date, due_date, assigned_by }) {
     const { data, error } = await supabaseAdmin
       .from('asset_assignments')
-      .insert([{ asset_id: assetId, user_id, assignment_date, return_date, status: 'assigned' }])
+      .insert([{ asset_id: assetId, user_id, assigned_date, due_date, assigned_by, status: 'active' }])
       .select()
       .single();
     assertQuerySucceeded(error);
+
+    await closeOpenAssignments(assetId, {}, data.id);
+    await assetModel.update(assetId, { status: 'assigned' });
     return data;
+  },
+
+  async returnToStock(asset, { condition_on_return }) {
+    const closed = await closeOpenAssignments(asset.id, { condition_on_return });
+    if (!closed.length && asset.status !== 'assigned') throw new HttpError(409, 'This asset is not assigned to anyone');
+
+    // An asset marked lost or in maintenance meanwhile keeps that status.
+    return asset.status === 'assigned' ? assetModel.update(asset.id, { status: 'available' }) : asset;
   }
 };

@@ -14,5 +14,6 @@ router.get('/:id', assetController.getById);
 router.put('/:id', assetController.update);
 router.delete('/:id', assetController.remove);
 router.post('/:id/assign', assetController.assignAsset);
+router.post('/:id/return', assetController.returnAsset);
 
 export default router;
