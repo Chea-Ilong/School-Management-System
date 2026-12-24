@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Layout
 
-Two-package monorepo (no workspace tooling — install/run each side separately).
+One full-stack project in two packages. The root `package.json` only holds scripts that run both (`npm install`, `npm run dev`, `npm run check`); each side keeps its own dependencies and lockfile (no npm workspaces).
 
 - `backend/` — Express + Supabase REST API (ES modules, no build step)
 - `frontend/` — Angular 19 standalone-component SPA
-- `docs/` — roadmap for features that are not built yet
+- `docs/` — guides: getting started, user guide, architecture, database, testing, deployment; plus a roadmap for features that are not built yet
 
 ## Commands
 
@@ -103,7 +103,8 @@ Standalone components bootstrapped in `main.ts`; no NgModules. Routing is `app.r
 
 ## Working notes
 
-- Schema changes: append a dated file to `backend/db/migrations/` **and** update `backend/db/schema.sql` (fresh environments apply only `schema.sql`; migrations are applied in filename order for upgrades).
+- Schema changes: append a dated file to `backend/db/migrations/` **and** update `backend/db/schema.sql` (fresh environments apply only `schema.sql` plus the analytics rollup views; migrations are applied in filename order for upgrades).
 - Uploads use multer memory storage (max 5 files, `MAX_UPLOAD_BYTES`); `storage.service.js` lazily creates the Supabase bucket on first upload and serves files as 1-hour signed URLs.
-- `npm run seed` writes to whatever Supabase project `.env` points at. Demo credentials are listed in `README.md`.
+- Insert a single row as an object, not `[row]`: for a list, supabase-js names every key, so an `undefined` field is stored as null instead of the column default. The stubbed tests do not run queries, so check new ones against a real database.
+- `npm run seed` writes to whatever Supabase project `.env` points at. Demo credentials are listed in `docs/getting-started.md` and `README.md`.
 - Node v25 is installed locally and Angular warns about it; it works for dev but is not a supported target.
