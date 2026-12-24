@@ -108,7 +108,6 @@ const originals = {
   quizAttemptGetByQuizIds: quizAttemptModel.getByQuizIds,
   quizAttemptGetByStudentId: quizAttemptModel.getByStudentId,
   quizAttemptGetAllByQuizAndStudent: quizAttemptModel.getAllByQuizAndStudent,
-  quizAttemptGetByQuizAndStudent: quizAttemptModel.getByQuizAndStudent,
   quizAttemptGetById: quizAttemptModel.getById,
   quizAttemptCreate: quizAttemptModel.create,
   quizAttemptUpdate: quizAttemptModel.update,
@@ -222,7 +221,6 @@ const restoreAll = () => {
   quizAttemptModel.getByQuizIds = originals.quizAttemptGetByQuizIds;
   quizAttemptModel.getByStudentId = originals.quizAttemptGetByStudentId;
   quizAttemptModel.getAllByQuizAndStudent = originals.quizAttemptGetAllByQuizAndStudent;
-  quizAttemptModel.getByQuizAndStudent = originals.quizAttemptGetByQuizAndStudent;
   quizAttemptModel.getById = originals.quizAttemptGetById;
   quizAttemptModel.create = originals.quizAttemptCreate;
   quizAttemptModel.update = originals.quizAttemptUpdate;

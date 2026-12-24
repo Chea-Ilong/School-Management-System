@@ -39,10 +39,5 @@ export const quizAttemptModel = {
 
     if (error) throw error;
     return data;
-  },
-
-  async getByQuizAndStudent(quizId, studentId) {
-    const rows = await this.getAllByQuizAndStudent(quizId, studentId);
-    return rows[0] || null;
   }
 };

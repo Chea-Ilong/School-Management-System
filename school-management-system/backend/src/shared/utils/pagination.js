@@ -17,7 +17,7 @@ const sanitizeSortBy = (value, fallback, allowedSortBy) => {
 // _base.model.getAll returns a bare array without page+limit, but a { rows, meta }
 // envelope with them. Controllers that post-process the result (attaching files,
 // hydrating, filtering) must go through this or they call .map on the envelope and 500.
-export const isPaginatedResult = (result) =>
+const isPaginatedResult = (result) =>
   Boolean(result) && !Array.isArray(result) && Array.isArray(result.rows);
 
 export const mapPaginatedRows = async (result, transform) => {

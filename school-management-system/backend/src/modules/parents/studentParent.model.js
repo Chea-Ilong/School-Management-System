@@ -5,9 +5,6 @@ const base = createCrudModel('student_parents');
 
 export const studentParentModel = {
   ...base,
-  async getByParentId(parentId) {
-    return base.getAll({ parent_id: parentId });
-  },
   async getStudentsByParentId(parentId) {
     const { data, error } = await supabaseAdmin
       .from('student_parents')

@@ -1,8 +1,6 @@
 import crypto from 'crypto';
 import { createHttpError } from '../../shared/utils/httpError.js';
 
-export const QUIZ_QUESTION_TYPES = ['multiple_choice', 'essay'];
-
 const toTrimmedString = (value) => String(value ?? '').trim();
 const toNumberOrNull = (value) => (value === undefined || value === null || value === '' ? null : Number(value));
 

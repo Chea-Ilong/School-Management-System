@@ -14,18 +14,5 @@ export const discussionMessageModel = {
 
     if (error) throw error;
     return data;
-  },
-
-  async getByThreadIds(threadIds) {
-    if (!threadIds.length) return [];
-
-    const { data, error } = await supabaseAdmin
-      .from('discussion_messages')
-      .select('*')
-      .in('thread_id', threadIds)
-      .order('created_at', { ascending: true });
-
-    if (error) throw error;
-    return data;
   }
 };
