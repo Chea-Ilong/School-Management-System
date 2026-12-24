@@ -34,12 +34,6 @@ export class LeaveService {
     );
   }
 
-  getLeaveRequest(id: string): Observable<LeaveRequest> {
-    return this.api.get<LeaveRequest | ApiEnvelope<LeaveRequest>>(`/leave-requests/${id}`).pipe(
-      map((response) => this.extractItem(response))
-    );
-  }
-
   createLeaveRequest(data: Partial<LeaveRequest>): Observable<LeaveRequest> {
     return this.api.post<LeaveRequest | ApiEnvelope<LeaveRequest>>('/leave-requests', data).pipe(
       map((response) => this.extractItem(response))
@@ -50,10 +44,6 @@ export class LeaveService {
     return this.api.put<LeaveRequest | ApiEnvelope<LeaveRequest>>(`/leave-requests/${id}`, data).pipe(
       map((response) => this.extractItem(response))
     );
-  }
-
-  deleteLeaveRequest(id: string): Observable<void> {
-    return this.api.delete<void>(`/leave-requests/${id}`);
   }
 
   private extractItem(response: LeaveRequest | ApiEnvelope<LeaveRequest>): LeaveRequest {

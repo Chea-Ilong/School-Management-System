@@ -17,24 +17,8 @@ export class AssetService {
     return this.http.get<unknown>(this.apiUrl).pipe(map((response) => this.extractList(response)));
   }
 
-  getAsset(id: string): Observable<Asset> {
-    return this.http.get<Asset>(`${this.apiUrl}/${id}`);
-  }
-
-  createAsset(asset: Partial<Asset>): Observable<Asset> {
-    return this.http.post<Asset>(this.apiUrl, asset);
-  }
-
-  updateAsset(id: string, asset: Partial<Asset>): Observable<Asset> {
-    return this.http.put<Asset>(`${this.apiUrl}/${id}`, asset);
-  }
-
   assignAsset(id: string, payload: AssignAssetPayload): Observable<Asset> {
     return this.http.post<unknown>(`${this.apiUrl}/${id}/assign`, payload).pipe(map((response) => this.extractItem(response)));
-  }
-
-  deleteAsset(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
   private extractList(response: unknown): Asset[] {
