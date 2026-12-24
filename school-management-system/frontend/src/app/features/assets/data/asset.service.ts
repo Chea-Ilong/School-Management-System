@@ -21,6 +21,10 @@ export class AssetService {
     return this.http.post<unknown>(`${this.apiUrl}/${id}/assign`, payload).pipe(map((response) => this.extractItem(response)));
   }
 
+  returnAsset(id: string): Observable<Asset> {
+    return this.http.post<unknown>(`${this.apiUrl}/${id}/return`, {}).pipe(map((response) => this.extractItem(response)));
+  }
+
   private extractList(response: unknown): Asset[] {
     if (Array.isArray(response)) return response as Asset[];
     if (!response || typeof response !== 'object') return [];

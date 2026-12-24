@@ -63,6 +63,18 @@ export class AssetListComponent implements OnInit {
     this.assignToId = '';
   }
 
+  returnAsset(asset: Asset): void {
+    if (!window.confirm(`Mark ${asset.name} as returned?`)) return;
+
+    this.assetService.returnAsset(asset.id).subscribe({
+      next: () => {
+        this.toast.success('Asset returned');
+        this.loadAssets();
+      },
+      error: () => this.toast.error('Failed to return the asset')
+    });
+  }
+
   submitAssign(): void {
     if (!this.selectedAsset || !this.assignToId) return;
 

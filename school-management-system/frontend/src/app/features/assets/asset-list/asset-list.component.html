@@ -24,6 +24,9 @@
         <td>{{ asset.serial_number || '-' }}</td>
         <td>{{ (asset.purchase_date | date) || '-' }}</td>
         <td class="text-right">
+          @if (asset.status === 'assigned') {
+            <button type="button" class="btn-link mr-4" (click)="returnAsset(asset)">Return</button>
+          }
           @if (asset.status !== 'maintenance') {
             <button type="button" class="btn-link" (click)="openAssignModal(asset)">
               {{ asset.status === 'assigned' ? 'Reassign' : 'Assign' }}

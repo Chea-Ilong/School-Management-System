@@ -11,6 +11,6 @@ export interface Asset {
 
 export interface AssignAssetPayload {
   user_id: string;
-  assignment_date?: string;
-  return_date?: string;
+  assigned_date?: string;
+  due_date?: string;
 }
