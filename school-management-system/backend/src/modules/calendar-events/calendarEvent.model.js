@@ -27,8 +27,8 @@ export const calendarEventModel = {
     return data;
   },
 
-  async getVisible(role, classIds = []) {
-    let query = createOrderedQuery().or(`target_role.is.null,target_role.eq.${role}`);
+  async getVisible(roles, classIds = []) {
+    let query = createOrderedQuery().or(`target_role.is.null,target_role.in.(${[].concat(roles).join(',')})`);
 
     if (classIds.length) {
       query = query.or(`class_id.is.null,class_id.in.(${classIds.join(',')})`);

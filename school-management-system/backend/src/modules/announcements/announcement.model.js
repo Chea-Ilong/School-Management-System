@@ -5,11 +5,11 @@ const base = createCrudModel('announcements');
 
 export const announcementModel = {
   ...base,
-  async getVisible(role, classIds = []) {
+  async getVisible(roles, classIds = []) {
     let query = supabaseAdmin
       .from('announcements')
       .select('*')
-      .or(`target_role.is.null,target_role.eq.${role}`)
+      .or(`target_role.is.null,target_role.in.(${[].concat(roles).join(',')})`)
       .order('created_at', { ascending: false });
 
     if (classIds.length) {

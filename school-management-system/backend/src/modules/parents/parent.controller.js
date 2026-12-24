@@ -52,8 +52,6 @@ export const parentController = {
   unlinkStudent: async (req, res, next) => {
     try {
       const { parentId, studentId } = req.params;
-      // studentParentModel needs a custom remove method if there's no single 'id' column,
-      // but let's use supabase directly here or add it to model
       await studentParentModel.removeByCompositeKey(parentId, studentId);
       return success(res, null, 'Student unlinked successfully');
     } catch (error) {
@@ -195,7 +193,7 @@ export const parentController = {
       await accessService.ensureParentHasStudentAccess(parent.id, studentId);
 
       const classIds = await accessService.getStudentClassIds(studentId);
-      const rows = await announcementModel.getVisible('student', classIds);
+      const rows = await announcementModel.getVisible(['student', 'parent'], classIds);
 
       return success(res, filterRows(rows, req.query));
     } catch (error) {
@@ -210,7 +208,7 @@ export const parentController = {
       await accessService.ensureParentHasStudentAccess(parent.id, studentId);
 
       const classIds = await accessService.getStudentClassIds(studentId);
-      const rows = await calendarEventModel.getVisible('student', classIds);
+      const rows = await calendarEventModel.getVisible(['student', 'parent'], classIds);
 
       return success(res, filterRows(rows, req.query));
     } catch (error) {
