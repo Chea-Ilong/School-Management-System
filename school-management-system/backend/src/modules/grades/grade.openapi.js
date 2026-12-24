@@ -1,4 +1,4 @@
-import { genericId, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, STAFF, TEACHER } from '../../shared/docs/schemaFields.js';
 
 export const examples = {
   Grade: {
@@ -15,15 +15,34 @@ export default {
   tagDescriptions: {
     Grades: 'Grade creation, updates, and scoped grade retrieval.'
   },
-  resourceSchemas: {
-    grades: 'Grade'
-  },
-  requestSchemas: {
-    'POST /api/grades': 'GradeCreateRequest',
-    'PUT /api/grades/{id}': 'GradeUpdateRequest'
-  },
-  roleNotesByPrefix: {
-    '/api/grades': 'Admin and teacher roles; creation is teacher-only.'
+  operations: {
+    'GET /api/grades': {
+      summary: 'List grades',
+      notes: 'Students read their grades at `GET /api/students/{id}/grades`.',
+      roles: STAFF,
+      scope: 'Teachers see grades for the class subjects they teach.',
+      list: 'adminPaged',
+      filters: ['assignment_id', 'student_id', 'graded_by'],
+      returns: 'Grade'
+    },
+    'POST /api/grades': {
+      summary: 'Grade a student',
+      notes: 'Works without a submission. Notifies the student and their parents.',
+      roles: TEACHER,
+      scope: 'Only for an assignment in a class subject they teach, and a student enrolled in the class.',
+      body: 'GradeCreateRequest',
+      returns: 'Grade',
+      conflict: 'The student already has a grade for this assignment'
+    },
+    'PUT /api/grades/{id}': {
+      summary: 'Update a grade',
+      notes: 'Send only the fields to change.',
+      roles: STAFF,
+      scope: 'Teachers are limited to class subjects they teach.',
+      body: 'GradeUpdateRequest',
+      returns: 'Grade',
+      conflict: 'The student already has a grade for this assignment'
+    }
   },
   schemas: {
     Grade: {
@@ -45,8 +64,7 @@ export default {
         assignment_id: genericId,
         student_id: genericId,
         score: { type: 'number', minimum: 0, maximum: 100 },
-        feedback: { type: 'string' },
-        graded_by: genericId
+        feedback: { type: 'string', maxLength: 1000 }
       }
     },
     GradeUpdateRequest: {
@@ -55,16 +73,12 @@ export default {
         assignment_id: genericId,
         student_id: genericId,
         score: { type: 'number', minimum: 0, maximum: 100 },
-        feedback: { type: 'string' },
-        graded_by: genericId
+        feedback: { type: 'string', maxLength: 1000 }
       }
     }
   },
   requestExamples: {
     GradeCreateRequest: { assignment_id: '55555555-5555-4555-8555-555555555555', student_id: '22222222-2222-4222-8222-222222222222', score: 92, feedback: 'Clear work.' },
     GradeUpdateRequest: { score: 95, feedback: 'Updated after review.' }
-  },
-  responseExamples: {
-    'POST /api/grades': examples.Grade
   }
 };

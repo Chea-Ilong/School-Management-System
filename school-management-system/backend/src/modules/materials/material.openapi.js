@@ -1,4 +1,4 @@
-import { genericId, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, STAFF, SCHOOL, TEACHER } from '../../shared/docs/schemaFields.js';
 
 export const examples = {
   Material: {
@@ -23,17 +23,37 @@ export default {
   tagDescriptions: {
     Materials: 'Learning material metadata and file uploads.'
   },
-  resourceSchemas: {
-    materials: 'Material'
-  },
-  requestSchemas: {
-    'POST /api/materials': 'MaterialCreateRequest'
-  },
-  multipartRequestSchemas: {
-    'POST /api/materials': 'MaterialCreateMultipartRequest'
-  },
-  roleNotesByPrefix: {
-    '/api/materials': 'Admin, teacher, and student roles; creation is teacher-only.'
+  operations: {
+    'GET /api/materials': {
+      summary: 'List learning materials',
+      roles: SCHOOL,
+      scope: 'Teachers see materials for the class subjects they teach; students those of their enrolled classes.',
+      list: 'adminPaged',
+      filters: ['class_subject_id', 'created_by'],
+      returns: 'Material'
+    },
+    'POST /api/materials': {
+      summary: 'Publish a learning material',
+      notes: 'Send JSON, or `multipart/form-data` to attach up to 5 files under the repeated field `files`. The default size limit is 10 MB per file.',
+      roles: TEACHER,
+      scope: 'Only for a class subject they teach.',
+      body: 'MaterialCreateRequest',
+      multipart: 'MaterialCreateMultipartRequest',
+      returns: 'Material'
+    },
+    'GET /api/materials/{id}': {
+      summary: 'Get a learning material',
+      roles: SCHOOL,
+      scope: 'Teachers are limited to class subjects they teach; students to their enrolled classes.',
+      returns: 'Material'
+    },
+    'DELETE /api/materials/{id}': {
+      summary: 'Delete a learning material',
+      notes: 'Returns the deleted row. Its stored files are deleted too.',
+      roles: STAFF,
+      scope: 'Teachers are limited to class subjects they teach.',
+      returns: 'Material'
+    }
   },
   schemas: {
     Material: {
@@ -58,9 +78,8 @@ export default {
       properties: {
         class_subject_id: genericId,
         title: { type: 'string' },
-        description: { type: 'string' },
-        resource_url: { type: 'string' },
-        created_by: genericId
+        description: { type: 'string', maxLength: 1000 },
+        resource_url: { type: 'string', maxLength: 1000 }
       }
     },
     MaterialCreateMultipartRequest: {
@@ -94,8 +113,5 @@ export default {
       title: 'Chapter 1 Notes',
       description: 'Reading material for next class.'
     }
-  },
-  responseExamples: {
-    'POST /api/materials': examples.Material
   }
 };

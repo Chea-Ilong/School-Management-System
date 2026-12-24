@@ -1,4 +1,4 @@
-import { genericId, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, SCHOOL, STUDENT } from '../../shared/docs/schemaFields.js';
 
 export const examples = {
   Submission: {
@@ -24,17 +24,32 @@ export default {
   tagDescriptions: {
     Submissions: 'Student assignment submissions and file uploads.'
   },
-  resourceSchemas: {
-    submissions: 'Submission'
-  },
-  requestSchemas: {
-    'POST /api/submissions': 'SubmissionCreateRequest'
-  },
-  multipartRequestSchemas: {
-    'POST /api/submissions': 'SubmissionCreateMultipartRequest'
-  },
-  roleNotesByPrefix: {
-    '/api/submissions': 'Admin, teacher, and student roles; creation is student-only.'
+  operations: {
+    'GET /api/submissions': {
+      summary: 'List assignment submissions',
+      roles: SCHOOL,
+      scope: 'Teachers see submissions for the class subjects they teach; students their own.',
+      list: 'adminPaged',
+      filters: ['assignment_id', 'student_id', 'status'],
+      returns: 'Submission'
+    },
+    'POST /api/submissions': {
+      summary: 'Submit or resubmit an assignment',
+      notes:
+        'Needs `submission_text`, `submission_url` or a file. Submitting again replaces the text and link and adds the new files to the old ones. Send JSON, or `multipart/form-data` to attach up to 5 files under the repeated field `files`. The default size limit is 10 MB per file.',
+      roles: STUDENT,
+      scope: 'Only for an assignment in a class they are enrolled in.',
+      body: 'SubmissionCreateRequest',
+      multipart: 'SubmissionCreateMultipartRequest',
+      status: { 201: 'First submission', 200: 'Existing submission updated' },
+      returns: 'Submission'
+    },
+    'GET /api/submissions/{id}': {
+      summary: 'Get a submission',
+      roles: SCHOOL,
+      scope: 'Teachers are limited to class subjects they teach; students to their own submissions.',
+      returns: 'Submission'
+    }
   },
   schemas: {
     Submission: {
@@ -58,8 +73,8 @@ export default {
       required: ['assignment_id'],
       properties: {
         assignment_id: genericId,
-        submission_text: { type: 'string' },
-        submission_url: { type: 'string' }
+        submission_text: { type: 'string', maxLength: 5000 },
+        submission_url: { type: 'string', maxLength: 1000 }
       }
     },
     SubmissionCreateMultipartRequest: {
@@ -88,8 +103,5 @@ export default {
       assignment_id: '55555555-5555-4555-8555-555555555555',
       submission_text: 'My completed chapter summary is attached.'
     }
-  },
-  responseExamples: {
-    'POST /api/submissions': examples.Submission
   }
 };
