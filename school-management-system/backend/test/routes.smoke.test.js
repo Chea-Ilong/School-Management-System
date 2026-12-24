@@ -6,6 +6,9 @@
 // a router unmounted, a handler renamed, a controller crashing on the response shape a
 // model actually returns, a middleware throwing before the handler runs.
 //
+// Each response is also held against the route's *.openapi.js entry, so the API docs
+// cannot drift from the real roles, status codes and response shapes.
+//
 // Route discovery is dynamic (express-list-endpoints over the live app), so a new route
 // is covered the moment it is mounted; nothing needs updating here.
 
@@ -24,11 +27,16 @@ process.env.RATE_LIMIT_DEFAULT_MAX = '100000';
 process.env.RATE_LIMIT_STRICT_MAX = '100000';
 process.env.RATE_LIMIT_MESSAGING_MAX = '100000';
 
-const [{ default: app }, { supabaseAdmin, supabaseAnon }, { storageService }] = await Promise.all([
+const [{ default: app }, { supabaseAdmin, supabaseAnon }, { storageService }, { generateOpenApiSpec }, { mergeDocs }] = await Promise.all([
   import('../src/app.js'),
   import('../src/shared/config/supabaseClient.js'),
-  import('../src/shared/storage/storage.service.js')
+  import('../src/shared/storage/storage.service.js'),
+  import('../src/shared/docs/openapi.js'),
+  import('../src/shared/docs/moduleDocs.js')
 ]);
+
+const spec = generateOpenApiSpec(app);
+const documented = mergeDocs('operations');
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 const AUTH_USER = { id: '22222222-2222-4222-8222-222222222222', email: 'admin@example.com' };
@@ -279,6 +287,36 @@ test('every router in app.js is mounted and discoverable', () => {
   assert.deepEqual(unexpected, [], `new namespaces found — add them to EXPECTED_NAMESPACES: ${unexpected.join(', ')}`);
 });
 
+const PAGE_KEYS = {
+  rows: ['meta', 'rows'],
+  offset: ['count', 'data', 'limit', 'page'],
+  cursor: ['count', 'data', 'limit', 'nextCursor', 'page'],
+  cursorOnly: ['count', 'data', 'nextCursor']
+};
+
+const assertMatchesDocs = (label, key, role, response) => {
+  const entry = documented[key];
+  assert.ok(entry, `${key} has no entry in its module's *.openapi.js`);
+
+  const [method, path] = key.split(' ');
+  assert.ok(
+    spec.paths[path][method.toLowerCase()].responses[response.status],
+    `${label} answered ${response.status}, which the docs do not list`
+  );
+
+  const blocked = response.body?.message === 'Insufficient role permissions';
+  const allowed = entry.isPublic || entry.roles.includes(role);
+  assert.equal(blocked, !allowed, `${label}: the docs say ${allowed ? 'allowed' : 'blocked'}, the route says otherwise`);
+
+  if (response.status >= 300 || entry.raw) return;
+  const { data } = response.body;
+  if (entry.returns === null) return assert.equal(data, null, `${label} is documented as returning null`);
+
+  const pageKeys = PAGE_KEYS[entry.list];
+  if (pageKeys) return assert.deepEqual(Object.keys(data).sort(), pageKeys, `${label} page shape`);
+  assert.equal(Array.isArray(data), Boolean(entry.list), `${label} array vs single record`);
+};
+
 const results = [];
 
 for (const { method, routePath } of endpoints) {
@@ -314,6 +352,9 @@ for (const { method, routePath } of endpoints) {
         `${method.toUpperCase()} ${url} as ${role} returned ${response.status}: ` +
           JSON.stringify(response.body).slice(0, 300)
       );
+
+      const key = `${method.toUpperCase()} ${routePath.replace(/:(\w+)/g, '{$1}')}`;
+      assertMatchesDocs(`${key} as ${role}`, key, role, response);
     }
 
     currentRole = 'admin';
