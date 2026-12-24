@@ -71,8 +71,8 @@ substitute for an `accessService` check.
 - `createCrudModel(table)` provides `getAll`, `getById`, `create`, `update`, `remove`.
 - `getAll` turns unknown query keys into `.eq()` filters, skipping the reserved keys
   `page`, `limit`, `sortBy`, `sortOrder`, `cursor`, `q`. `filterRows` (the in-memory
-  equivalent used by role-scoped branches) skips the same set — **keep the two lists in
-  sync**, or a pagination parameter becomes a column predicate and silently empties results.
+  equivalent used by role-scoped branches) skips the same `RESERVED_FILTER_KEYS`. A model with
+  its own `getAll` must skip them too, or a pagination parameter becomes a column predicate.
 - **Pagination is opt-in.** `getAll` returns a bare array unless *both* `page` and `limit`
   are supplied, in which case it returns `{ rows, meta }`. Any controller that
   post-processes the result must go through `mapPaginatedRows` from `shared/utils/pagination.js`
@@ -93,10 +93,8 @@ Controllers call `next(error)`; `errorHandler` runs `normalizeError`
 | `23505` unique violation | 409 |
 | `23503` foreign-key violation | 400 |
 | `22P02` invalid text representation | 400 |
+| `23514` check violation | 400 |
 | anything else | 500 |
-
-**`23514` (check violation) is not mapped**, so a value rejected by a CHECK constraint
-surfaces as an opaque 500 rather than a 400.
 
 Stack traces are returned **only** when `NODE_ENV` is explicitly `development` or `test`.
 An unset `NODE_ENV` keeps them off.
@@ -139,23 +137,55 @@ Used by [Materials](materials.module.md) and [Submissions](submissions.module.md
 
 ## Generated OpenAPI
 
-`src/shared/docs/openapi.js` runs `express-list-endpoints` over the live app, so a newly mounted
-router appears at `/api/docs` automatically with a `GenericRecord` body. For a real
-contract, add entries keyed `"METHOD /api/path/{id}"` to the module's own `<name>.openapi.js`
-(`requestSchemas`, `responseSchemas`, `multipartRequestSchemas`, the example maps, and the
-component `schemas`), and list a new module's file in `src/shared/docs/moduleDocs.js`.
+`src/shared/docs/openapi.js` lists the mounted routes with `express-list-endpoints` and joins
+each one with its entry in the module's own `<name>.openapi.js`. The result is served as
+Swagger UI at `/api/docs` and as JSON at `/api/openapi.json`.
 
-Per-endpoint role documentation belongs in `roleNotesByOperation` (exact keys, checked
-first), not `roleNotesByPrefix`, which matches by `startsWith` and cannot distinguish an
-admin-only write from a role-scoped read on the same path.
+Each module file exports `operations` (one entry per route), `schemas`, `examples`,
+`requestExamples` and `tagDescriptions`. An operation looks like this:
+
+```js
+'GET /api/enrollments': {
+  summary: 'List enrollments',
+  roles: SCHOOL,
+  scope: 'Teachers see enrollments in classes they teach; students their own.',
+  list: 'adminPaged',
+  filters: ['student_id', 'class_id'],
+  returns: 'Enrollment'
+}
+```
+
+| Key | Meaning |
+| --- | --- |
+| `summary` | Short title, unique across the API |
+| `roles` / `isPublic` | Who passes `requireRole`. Constants are in `shared/docs/schemaFields.js` |
+| `scope` | The row-level limit, in words |
+| `notes` | Anything else a caller must know |
+| `body`, `multipart`, `bodyOptional` | Request schema names |
+| `returns` | Schema of one record, or `null` |
+| `list` | How a list is returned, see below |
+| `filters`, `query`, `sortBy` | Query parameters. Filter types come from the `returns` schema |
+| `status`, `conflict`, `errors` | Success code if not 200 or 201, text for 409, other errors |
+| `example` | Response example, when the one of the schema does not fit |
+
+| `list` | `data` in the response |
+| --- | --- |
+| `array` | always a bare array |
+| `paged` | a bare array, or `{ rows, meta }` when both `page` and `limit` are sent |
+| `adminPaged` | the same, but only admins can paginate |
+| `rows` | always `{ rows, meta }` |
+| `offset` | `{ data, count, page, limit }` |
+| `cursor` | `offset` plus `nextCursor` |
+| `cursorOnly` | `{ data, count, nextCursor }` |
+
+To add an endpoint, mount the route in `src/app.js`, add its entry, and list the file of a new
+module in `src/shared/docs/moduleDocs.js`. The tests fail when a route has no entry, or when
+its roles, status codes or response shape differ from what the route really does.
 
 ## Environment
 
-Required: `NODE_ENV`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
-`env.js` throws at import time if the Supabase values are missing.
-
-Optional: `PORT`, `CLIENT_URL`, `TRUST_PROXY`, `STORAGE_*_BUCKET`, `MAX_UPLOAD_BYTES`,
-`RESPONSE_CACHE_*`, `RATE_LIMIT_*`. See [../README.md](../README.md).
+Required: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. `env.js` throws at
+import time if one is missing. Everything else has a default. See [../README.md](../README.md).
 
 ## Resilience
 
@@ -200,7 +230,9 @@ constraint and foreign key in `schema.sql` without touching a database.
 | File | Covers |
 | --- | --- |
 | `test/app.integration.test.js` | Targeted behaviour and authorization regressions |
-| `test/routes.smoke.test.js` | Every mounted route, exercised as all four roles |
+| `test/routes.smoke.test.js` | Every mounted route, called as all four roles and compared with its API docs |
+| `test/openapi.test.js` | The API docs are complete, and every example matches its schema |
+| `test/regressions.test.js` | Fixed bugs, with written columns checked against `schema.sql` |
 | `test/dataFactory.test.js` | Generated data satisfies every schema constraint |
 | `test/filterRows.test.js`, `test/httpError.test.js` | Unit coverage for the shared utilities |
 

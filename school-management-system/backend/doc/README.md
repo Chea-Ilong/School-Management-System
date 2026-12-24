@@ -86,8 +86,10 @@ what stops one family reading another's data.
 `{ success: false, message, data? }`. Validation failures list offending fields under
 `data` as `[{ field, message }]`.
 
-**List shape.** A list endpoint returns a bare array unless the request supplies *both*
-`page` and `limit`, in which case it returns `{ rows, meta }`. Consumers must handle both.
+**List shape.** Most lists return a bare array unless the request supplies *both* `page` and
+`limit`, in which case they return `{ rows, meta }`. Consumers must handle both. Billing,
+messages, notifications and assets return `{ data, count, … }` instead, and audit logs always
+`{ rows, meta }`. Swagger shows the shape of each.
 
 **Roles** are `admin`, `teacher`, `student`, `parent`.
 
@@ -105,7 +107,7 @@ what stops one family reading another's data.
 
 ## Related documents
 
-- [../README.md](../README.md) — setup, environment, deployment, Swagger
+- [../README.md](../README.md) — commands, configuration, database, Swagger, tests
 - [../db/schema.sql](../db/schema.sql) — full schema
 - [../../CLAUDE.md](../../CLAUDE.md) — architecture orientation
-- Live API reference: `/api/docs` (Swagger UI), generated from the mounted routes
+- Live API reference: `/api/docs` (Swagger UI), checked against the routes by the tests
