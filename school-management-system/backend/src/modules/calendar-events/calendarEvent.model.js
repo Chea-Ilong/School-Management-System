@@ -1,5 +1,6 @@
 import { createCrudModel } from '../../shared/crud/_base.model.js';
 import { supabaseAdmin } from '../../shared/config/supabaseClient.js';
+import { RESERVED_FILTER_KEYS } from '../../shared/utils/filterRows.js';
 
 const base = createCrudModel('calendar_events', null);
 
@@ -16,7 +17,7 @@ export const calendarEventModel = {
     let query = createOrderedQuery();
 
     Object.entries(filters).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
+      if (!RESERVED_FILTER_KEYS.has(key) && value !== undefined && value !== null && value !== '') {
         query = query.eq(key, value);
       }
     });

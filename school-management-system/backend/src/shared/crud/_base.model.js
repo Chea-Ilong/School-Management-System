@@ -1,6 +1,5 @@
 import { supabaseAdmin } from '../config/supabaseClient.js';
-
-const RESERVED_FILTER_KEYS = new Set(['page', 'limit', 'sortBy', 'sortOrder', 'cursor', 'q']);
+import { RESERVED_FILTER_KEYS } from '../utils/filterRows.js';
 
 export const createCrudModel = (tableName, defaultOrder = 'created_at') => ({
   async getAll(filters = {}) {
