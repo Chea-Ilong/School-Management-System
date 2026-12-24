@@ -1,127 +1,191 @@
+<div align="center">
+
 # RoomMate
 
-A web app for running one school: classes, attendance, assignments, quizzes, grades, report
-cards, billing and messaging, with separate workspaces for admins, teachers, students and
-parents.
+**The full-stack school management system.**<br>
+One app for admins, teachers, students and parents, from the timetable to the report card.
 
-- **Frontend:** Angular 19, Tailwind CSS
-- **Backend:** Node.js and Express
-- **Database, sign-in and files:** Supabase
+![Angular 19](https://img.shields.io/badge/Angular_19-dd0031?logo=angular&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0f766e?logo=tailwindcss&logoColor=white)
+![Node.js 22](https://img.shields.io/badge/Node.js_22-3c873a?logo=nodedotjs&logoColor=white)
+![Express 4](https://img.shields.io/badge/Express_4-222222?logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-336791?logo=postgresql&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-1c7c54?logo=supabase&logoColor=white)
 
-## Layout
+[Features](#features) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
 
-```text
-.
-├── README.md                     # this file: setup and running
-└── 
-    ├── README.md                 # features and architecture
-    ├── CLAUDE.md                 # conventions for working on the code
-    ├── backend/                  # REST API
-    │   ├── db/                   # schema.sql and migrations
-    │   ├── doc/                  # one document per feature
-    │   ├── scripts/              # demo data, bulk data, load test
-    │   ├── src/
-    │   └── test/
-    ├── frontend/                 # Angular app
-    │   ├── e2e/                  # browser tests
-    │   └── src/
-    └── docs/                     # roadmap
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/analytics-dark.png">
+  <img src="docs/images/analytics-light.png" width="900" alt="The analytics page: filters, attendance rates and a chart of attendance by day">
+</picture>
+
+</div>
+
+## About
+
+A teacher marks a student absent. The parent is notified, the student sees it in their own
+workspace, the attendance rate in analytics moves, and the next report card counts it. Nobody enters
+anything twice.
+
+That is the idea behind RoomMate: one system in which everyone in a school works with the same
+records, and each person sees only what concerns them.
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| **People and classes** | Manage accounts, classes, subjects, enrollments and the weekly timetable |
+| **Coursework** | Set assignments, share materials, hand in files, grade with feedback |
+| **Quizzes** | Reuse questions from a bank, score multiple choice automatically, grade essays by hand |
+| **Attendance and leave** | Take the register; approved leave becomes an excused absence |
+| **Report cards** | Generate them from grades, quizzes and attendance, publish them, save them as PDF |
+| **Communication** | Send announcements and direct messages, run class discussions, share a calendar |
+| **Operations** | Create invoices, record payments, lend equipment, follow analytics and an audit log |
+
+It works in light and dark mode, on desktop and mobile.
+
+### Four workspaces
+
+| Admin: runs the school | Teacher: runs the class |
+| --- | --- |
+| ![Report cards with averages and status](docs/images/admin-report-cards.png) | ![Question bank and quiz form](docs/images/teacher-quizzes.png) |
+
+| Student: learns and hands in | Parent: follows each child |
+| --- | --- |
+| ![A quiz with multiple choice answers](docs/images/student-quiz.png) | ![Grades and attendance of two children](docs/images/parent-dashboard.png) |
+
+The [user guide](docs/user-guide.md) explains every role. All names and figures shown are demo data.
+
+## How it works
+
+```mermaid
+flowchart LR
+  people([Admin, teacher,<br>student, parent]) --> app
+  subgraph roommate [RoomMate]
+    app[Web app<br>Angular] -->|/api| api[API<br>Express]
+  end
+  subgraph supabase [Supabase]
+    auth[Sign-in]
+    db[(PostgreSQL)]
+    files[File storage]
+  end
+  api --> auth
+  api --> db
+  api --> files
 ```
 
-## Setup
+Every feature runs through the whole stack. This is what happens when a student submits a quiz:
 
-You need Node.js 22 (an LTS release), npm 10 or later, and a Supabase project.
+| Step | Where | What happens |
+| --- | --- | --- |
+| 1 | Web app | The student answers and selects **Submit attempt** |
+| 2 | API | Checks who they are, that they are a student, and that they are enrolled in this class |
+| 3 | API | Checks the dates and the attempt limit, then scores the multiple choice answers |
+| 4 | Database | Stores the attempt, once per student and attempt number |
+| 5 | Web app | The student sees the score. The teacher finds any essays waiting for review |
 
-### 1. Create the database
+The correct answers are never sent to students. All access rules live in the API, and the tests call
+every endpoint as every role to check them. More in the [architecture guide](docs/architecture.md).
 
-In the Supabase SQL editor, run these two files from `backend/db/`:
+### Tech stack
 
-1. `schema.sql`
-2. `migrations/2026-04-01_add_analytics_rollups.sql`, which adds two views the analytics page
-   needs and `schema.sql` does not contain
+| Layer | Built with |
+| --- | --- |
+| Interface | Angular 19, TypeScript, Tailwind CSS, Chart.js |
+| API | Node.js, Express, express-validator, OpenAPI with Swagger |
+| Data | PostgreSQL, Auth and Storage on Supabase |
+| Quality | Node.js test runner, Playwright, ESLint |
 
-To upgrade an existing database instead, run the files in `migrations/` that you have not
-applied yet, in filename order.
+## Quick start
 
-### 2. Start the backend
+You need [Node.js 22](https://nodejs.org) or later and a free [Supabase](https://supabase.com) project.
+
+**1. Get the code and install everything**
 
 ```bash
-cd backend
-cp .env.example .env      # then fill in the three SUPABASE_ values
+git clone https://github.com/Chea-Ilong/RoomMate.git
+cd RoomMate
 npm install
-npm run seed              # optional: demo data and the logins below
+```
+
+**2. Create the database**
+
+In the SQL editor of your Supabase project, run [`schema.sql`](backend/db/schema.sql), then
+[`2026-04-01_add_analytics_rollups.sql`](backend/db/migrations/2026-04-01_add_analytics_rollups.sql).
+
+**3. Connect it**
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Fill in the address and the two keys of your Supabase project.
+
+**4. Add demo data and start**
+
+```bash
+npm run seed      # never run this on real data
 npm run dev
 ```
 
-`npm run seed` writes to the Supabase project named in `.env`. Do not run it against real data.
-
-### 3. Start the frontend
-
-In a second terminal:
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-### 4. Open it
-
-| What | Address |
-| --- | --- |
-| App | http://localhost:4200 |
-| API reference (Swagger) | http://localhost:5000/api/docs |
-| API health check | http://localhost:5000/api/health |
-
-## Demo logins
-
-Created by `npm run seed`:
+**5. Open http://localhost:4200** and sign in:
 
 | Role | Email | Password |
 | --- | --- | --- |
 | Admin | `admin@school.local` | `Admin123!` |
-| Teacher | `teacher@school.local`, `science.teacher@school.local`, `english.teacher@school.local` | `Teacher123!` |
-| Student | `student@school.local`, `maria.garcia@school.local`, `noah.lee@school.local`, `sara.kim@school.local` | `Student123!` |
-| Parent | `parent@school.local`, `daniel.parent@school.local` | `Parent123!` |
+| Teacher | `teacher@school.local` | `Teacher123!` |
+| Student | `student@school.local` | `Student123!` |
+| Parent | `parent@school.local` | `Parent123!` |
 
-## Checking that everything works
+Stuck? [Getting started](docs/getting-started.md) explains each step and the common problems.
 
-| Check | Command | Needs Supabase |
-| --- | --- | --- |
-| Backend tests, including a smoke test that calls every API route as every role | `npm test` in `backend/` | no |
-| Frontend code style | `npm run lint` in `frontend/` | no |
-| Frontend compiles | `npm run build` in `frontend/` | no |
-| Sign-in and main pages in a real browser | `npm run test:e2e` in `frontend/` | yes, with demo data |
+### Commands
 
-Run `npx playwright install chromium` once before the browser tests. The backend tests replace
-Supabase with a stand-in, so only the browser tests prove that the database itself works.
+Run these from the top folder. They cover the whole project.
 
-## Troubleshooting
-
-| Problem | Cause and fix |
+| Command | What it does |
 | --- | --- |
-| Login fails with "fetch failed" or a 503 | The backend cannot reach Supabase. Free projects are paused when unused: open the Supabase dashboard and restore the project, or check `SUPABASE_URL`. |
-| `Missing required environment variable` at start | `backend/.env` is missing or incomplete. |
-| `EADDRINUSE` | Port 5000 or 4200 is in use. Stop the other process, or set `PORT` in `.env` and the same port in `frontend/proxy.conf.json`. |
-| "Database schema is out of date" | Apply the missing migrations. |
-| The browser blocks API calls (CORS) | `CLIENT_URL` in `backend/.env` must match the address of the frontend. |
-| A parent sees nothing | No student is linked to them. An admin links them on the Parents page. |
-| A teacher sees no classes | They have no class subject. An admin adds one on the Class subjects page. |
+| `npm run dev` | Starts the app on port 4200 and the API on port 5000 |
+| `npm run seed` | Adds demo data |
+| `npm run check` | Runs the API tests, the lint and the build |
+| `npm run test:e2e` | Tests the running system in a real browser |
 
-## Deployment
+## Project structure
 
-**Backend** (Render or any Node host): root `backend`, build
-`npm install`, start `npm start`. Set `NODE_ENV=production`, the three `SUPABASE_` values and
-`CLIENT_URL`. Behind a proxy or load balancer also set `TRUST_PROXY=true`.
+```text
+RoomMate/
+├── frontend/                 # the web app
+│   ├── src/app/features/     # one folder per feature
+│   └── e2e/                  # browser tests of the whole system
+├── backend/                  # the API
+│   ├── src/modules/          # one folder per feature
+│   ├── db/                   # schema and migrations
+│   └── test/
+├── docs/                     # guides
+└── package.json              # commands for the whole project
+```
 
-**Frontend** (Vercel or any static host): root `frontend`, build
-`npm run build`, output `dist/frontend/browser`. Set `FRONTEND_API_URL` to the address of the backend, ending in `/api`.
+Both sides are organized by feature, so quizzes live in `frontend/src/app/features/quizzes` and
+`backend/src/modules/quizzes`.
 
-Never commit `.env`. The service-role key gives full access to the database.
+## Documentation
 
-## More documentation
+| Guide | For |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Installing it and fixing common problems |
+| [User guide](docs/user-guide.md) | Using it as an admin, teacher, student or parent |
+| [Architecture](docs/architecture.md) | How it works, why, and its [known limits](docs/architecture.md#known-limits) |
+| [Database](docs/database.md) | Tables, relations and migrations |
+| [Testing](docs/testing.md) | What is checked and how |
+| [Deployment](docs/deployment.md) | Putting it online |
+| [All documentation](docs/README.md) | Including one document per feature |
 
-- [Features and architecture](docs/README.md)
-- [Backend guide](backend/README.md)
-- [Backend features, one document each](backend/doc/README.md)
-- [Frontend guide](frontend/README.md)
+With the app running, the interactive API reference is at http://localhost:5000/api/docs.
+
+## Contributing
+
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+No license has been chosen yet, so all rights are reserved by the author.
