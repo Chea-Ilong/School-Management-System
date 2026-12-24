@@ -25,7 +25,7 @@ export const notificationModel = {
   async markAllRead(userId) {
     const { error } = await supabaseAdmin
       .from('notifications')
-      .update({ is_read: true, read_at: new Date().toISOString() })
+      .update({ is_read: true })
       .eq('user_id', userId)
       .eq('is_read', false);
     if (error) throw error;

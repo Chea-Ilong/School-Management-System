@@ -15,7 +15,7 @@ export const notificationController = {
 		try {
 			const pagination = getPagination(req, {
 				defaultSortBy: 'created_at',
-				allowedSortBy: ['created_at', 'read_at']
+				allowedSortBy: ['created_at']
 			});
 			const { user_id: userId, is_read: isRead } = req.query;
 
