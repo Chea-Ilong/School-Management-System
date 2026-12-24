@@ -1,4 +1,6 @@
-import { genericId, dateField, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateField, dateTimeField, ADMIN, EVERYONE } from '../../shared/docs/schemaFields.js';
+
+const REQUESTER_SCOPE = 'Only the person who filed it, a parent of the named student, or an admin.';
 
 export const examples = {
   LeaveRequest: {
@@ -16,21 +18,45 @@ export default {
   tagDescriptions: {
     'Leave Requests': 'Student/parent/teacher leave request workflows.'
   },
-  resourceSchemas: {
-    'leave-requests': 'LeaveRequest'
-  },
-  requestSchemas: {
-    'POST /api/leave-requests': 'LeaveRequestCreateRequest',
-    'PUT /api/leave-requests/{id}': 'LeaveRequestUpdateRequest'
-  },
-  roleNotesByOperation: {
-    'GET /api/leave-requests': 'Admin sees all; parent and student see their own; a teacher sees their own plus those of students in their assigned classes.',
-    'POST /api/leave-requests': 'Admin, parent, student and teacher roles. A parent may file for a linked child and a student for themselves; user_id and status are ignored for non-admins.',
-    'GET /api/leave-requests/{id}': 'The requester, a parent of the named student, or an admin.',
-    'DELETE /api/leave-requests/{id}': 'The requester, a parent of the named student, or an admin.'
-  },
-  roleNotesByPrefix: {
-    '/api/leave-requests': 'Admin, parent, student, and teacher roles; updates are admin-controlled.'
+  operations: {
+    'GET /api/leave-requests': {
+      summary: 'List leave requests',
+      notes: "For a teacher, `status` is the only filter that also applies to their students' requests.",
+      roles: EVERYONE,
+      scope: 'Parents and students see requests they filed. Teachers see their own and those of students in their classes.',
+      list: 'paged',
+      filters: ['status', 'student_id', 'user_id'],
+      returns: 'LeaveRequest'
+    },
+    'POST /api/leave-requests': {
+      summary: 'File a leave request',
+      notes: 'Notifies the admins. Without a `student_id` the leave is for the person filing it.',
+      roles: EVERYONE,
+      scope: 'A parent may name a linked child, and a student only themselves.',
+      body: 'LeaveRequestCreateRequest',
+      returns: 'LeaveRequest'
+    },
+    'GET /api/leave-requests/{id}': {
+      summary: 'Get a leave request',
+      roles: EVERYONE,
+      scope: REQUESTER_SCOPE,
+      returns: 'LeaveRequest'
+    },
+    'PUT /api/leave-requests/{id}': {
+      summary: 'Approve or reject a leave request',
+      notes:
+        'Only the status and review comment can change. Approving a request that names a student marks each of its days as excused in the class they enrolled in last. Undoing the approval does not restore the attendance.',
+      roles: ADMIN,
+      body: 'LeaveRequestUpdateRequest',
+      returns: 'LeaveRequest'
+    },
+    'DELETE /api/leave-requests/{id}': {
+      summary: 'Delete a leave request',
+      notes: 'Returns the deleted row.',
+      roles: EVERYONE,
+      scope: REQUESTER_SCOPE,
+      returns: 'LeaveRequest'
+    }
   },
   schemas: {
     LeaveRequest: {
@@ -54,7 +80,7 @@ export default {
       type: 'object',
       required: ['start_date', 'end_date', 'reason'],
       properties: {
-        user_id: genericId,
+        user_id: { ...genericId, description: 'Ignored unless the caller is an admin.' },
         student_id: genericId,
         start_date: dateField,
         end_date: dateField,
@@ -63,20 +89,18 @@ export default {
         status: {
           type: 'string',
           enum: ['pending', 'approved', 'rejected'],
-          description: 'Admin only. Any other role always creates a pending request.'
+          description: 'Ignored unless the caller is an admin.'
         }
       }
     },
     LeaveRequestUpdateRequest: {
       type: 'object',
-      description:
-        'Review-only. The request body, dates and the requester\'s reason are immutable after creation; reviewed_by and reviewed_at are stamped server-side from the authenticated reviewer.',
       properties: {
         status: { type: 'string', enum: ['pending', 'approved', 'rejected'] },
         review_comment: {
           type: 'string',
           nullable: true,
-          description: "The reviewer's note. Stored separately so it never overwrites the requester's reason."
+          description: "The reviewer's note. The requester's reason is kept separately."
         }
       },
       additionalProperties: false
@@ -85,8 +109,5 @@ export default {
   requestExamples: {
     LeaveRequestCreateRequest: { student_id: '22222222-2222-4222-8222-222222222222', start_date: '2026-04-03', end_date: '2026-04-05', reason: 'Medical leave' },
     LeaveRequestUpdateRequest: { status: 'rejected', review_comment: 'Insufficient documentation.' }
-  },
-  responseExamples: {
-    'POST /api/leave-requests': examples.LeaveRequest
   }
 };
