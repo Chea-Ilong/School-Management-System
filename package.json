@@ -1,0 +1,24 @@
+{
+  "name": "roommate",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-stack school management system with workspaces for admins, teachers, students and parents",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently --kill-others --names api,app --prefix-colors blue,green \"npm:dev:api\" \"npm:dev:app\"",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:app": "npm --prefix frontend start",
+    "seed": "npm --prefix backend run seed",
+    "test": "npm --prefix backend test",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "lint": "npm --prefix frontend run lint",
+    "build": "npm --prefix frontend run build",
+    "check": "npm test && npm run lint && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
