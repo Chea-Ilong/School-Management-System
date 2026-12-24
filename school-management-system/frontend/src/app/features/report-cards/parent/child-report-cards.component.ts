@@ -55,9 +55,8 @@ export class ChildReportCardsComponent extends ChildRecordsPage<ChildReportCard>
   private readonly reportCardsApi = inject(ReportCardsApi);
   protected readonly loadErrorMessage = 'Failed to load report cards';
 
-  protected async fetchRecords(studentId: string): Promise<ChildReportCard[]> {
-    const rows = await this.reportCardsApi.listForChild(studentId);
-    return rows.filter((row) => row.status === 'published');
+  protected fetchRecords(studentId: string): Promise<ChildReportCard[]> {
+    return this.reportCardsApi.listForChild(studentId);
   }
 
   downloadPdf(record: ChildReportCard): void {

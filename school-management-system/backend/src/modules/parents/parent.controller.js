@@ -10,6 +10,7 @@ import { assignmentModel } from '../assignments/assignment.model.js';
 import { materialModel } from '../materials/material.model.js';
 import { timetableEntryModel } from '../timetable/timetableEntry.model.js';
 import { quizModel } from '../quizzes/quiz.model.js';
+import { sanitizeQuizForStudent } from '../quizzes/quiz.service.js';
 import { announcementModel } from '../announcements/announcement.model.js';
 import { calendarEventModel } from '../calendar-events/calendarEvent.model.js';
 import { storageService } from '../../shared/storage/storage.service.js';
@@ -112,7 +113,7 @@ export const parentController = {
       const parent = await accessService.getParentProfile(req.appUser);
       await accessService.ensureParentHasStudentAccess(parent.id, studentId);
 
-      const rows = await reportCardModel.getByStudentId(studentId);
+      const rows = await reportCardModel.getByStudentId(studentId, 'published');
       return success(res, filterRows(rows, req.query));
     } catch (error) {
       return next(error);
@@ -180,7 +181,7 @@ export const parentController = {
       const classSubjects = await classSubjectModel.getByClassIds(classIds);
       const rows = await quizModel.getByClassSubjectIds(classSubjects.map((item) => item.id));
 
-      return success(res, filterRows(rows, req.query));
+      return success(res, filterRows(rows, req.query).map((quiz) => sanitizeQuizForStudent(quiz)));
     } catch (error) {
       return next(error);
     }
