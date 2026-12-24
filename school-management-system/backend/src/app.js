@@ -162,7 +162,7 @@ app.use(
         color: #a9b1b3 !important;
       }
     `,
-    customSiteTitle: 'School Management API Development Docs'
+    customSiteTitle: 'RoomMate API Docs'
   })
 );
 

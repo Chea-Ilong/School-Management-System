@@ -306,7 +306,7 @@ test('GET /api/openapi.json returns generated OpenAPI spec with core metadata', 
 
   assert.equal(response.status, 200);
   assert.equal(response.body.openapi, '3.0.3');
-  assert.equal(response.body.info?.title, 'School Management System API');
+  assert.equal(response.body.info?.title, 'RoomMate API');
   assert.ok(response.body.paths);
   assert.ok(response.body.paths['/api/auth/login']);
   assert.ok(response.body.paths['/api/parents/students']);

@@ -10,7 +10,7 @@ const REQUEST_EXAMPLES = mergeDocs('requestExamples');
 const TAG_DESCRIPTIONS = mergeDocs('tagDescriptions');
 const SCHEMAS = mergeDocs('schemas');
 
-const API_DESCRIPTION = `REST API for the School Management System.
+const API_DESCRIPTION = `REST API for RoomMate, a school management app.
 
 **Getting started**
 1. Start the backend with \`npm run dev\` and open \`/api/docs\`.
@@ -324,7 +324,7 @@ export function generateOpenApiSpec(app) {
 
   return {
     openapi: '3.0.3',
-    info: { title: 'School Management System API', version: '1.0.0', description: API_DESCRIPTION },
+    info: { title: 'RoomMate API', version: '1.0.0', description: API_DESCRIPTION },
     // Relative first: it resolves to whichever host is serving these docs, so
     // "Try it out" works on staging/production and over LAN. The absolute
     // localhost entry stays available for tooling that needs a full URL.
