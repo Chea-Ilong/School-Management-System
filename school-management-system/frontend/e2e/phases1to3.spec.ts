@@ -16,6 +16,7 @@ async function login(page: Page, email: string, password: string): Promise<void>
   await page.locator('input[formcontrolname="email"]').fill(email);
   await page.locator('input[formcontrolname="password"]').fill(password);
   await page.getByRole('button', { name: /sign in/i }).click();
+  await expect(page).not.toHaveURL(/\/auth\/login/);
 }
 
 async function expectTableOrEmptyState(page: Page, emptyStateTitle: string): Promise<void> {
@@ -33,18 +34,9 @@ test.describe('Phases 1-3 Verification', () => {
     await login(page, credentials.parent.email, credentials.parent.password);
     await page.goto('/parent');
 
-    const initialPathname = new URL(page.url()).pathname;
-    if (initialPathname !== '/parent') {
-      test.skip(true, 'Parent test account is not available or cannot access the parent workspace in this environment.');
-    }
-
     expect(new URL(page.url()).pathname).toBe('/parent');
 
     const parentDashboardHeading = page.getByRole('heading', { name: 'Parent / Guardian Dashboard' });
-    const hasParentDashboard = (await parentDashboardHeading.count()) > 0;
-    if (!hasParentDashboard) {
-      test.skip(true, 'Parent dashboard content is not available in this environment (likely redirected to login shell).');
-    }
     await expect(parentDashboardHeading).toBeVisible();
 
     const sidebarLinks = [
@@ -93,9 +85,6 @@ test.describe('Phases 1-3 Verification', () => {
 
   test('Phase 2: Profile self-service supports update and reset for current user', async ({ page }) => {
     await login(page, credentials.admin.email, credentials.admin.password);
-    if (new URL(page.url()).pathname === '/auth/login') {
-      test.skip(true, 'Admin test account is not available in this environment.');
-    }
 
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin$/);
@@ -126,9 +115,6 @@ test.describe('Phases 1-3 Verification', () => {
 
   test('Phase 3: Audit logging page supports loading, filtering, reset, and pagination controls', async ({ page }) => {
     await login(page, credentials.admin.email, credentials.admin.password);
-    if (new URL(page.url()).pathname === '/auth/login') {
-      test.skip(true, 'Admin test account is not available in this environment.');
-    }
 
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin$/);
