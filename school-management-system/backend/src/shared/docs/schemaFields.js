@@ -9,6 +9,13 @@ export const dateTimeField = { type: 'string', format: 'date-time', example: '20
 
 export const roleEnum = ['admin', 'teacher', 'student', 'parent'];
 
-// announcements.target_role and calendar_events.target_role carry a CHECK
-// constraint that excludes 'parent' (see db/schema.sql).
+// Role lists for operation entries.
+export const ADMIN = ['admin'];
+export const TEACHER = ['teacher'];
+export const STUDENT = ['student'];
+export const STAFF = ['admin', 'teacher'];
+export const SCHOOL = ['admin', 'teacher', 'student'];
+export const PORTAL = ['admin', 'parent'];
+export const EVERYONE = roleEnum;
+
 export const targetRoleEnum = ['admin', 'teacher', 'student'];
