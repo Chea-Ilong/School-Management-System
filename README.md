@@ -103,8 +103,8 @@ You need [Node.js 22](https://nodejs.org) or later and a free [Supabase](https:/
 **1. Get the code and install everything**
 
 ```bash
-git clone https://github.com/Chea-Ilong/RoomMate.git
-cd RoomMate
+git clone https://github.com/Chea-Ilong/school-management-fullstack.git
+cd school-management-fullstack
 npm install
 ```
 
@@ -153,7 +153,7 @@ Run these from the top folder. They cover the whole project.
 ## Project structure
 
 ```text
-RoomMate/
+school-management-fullstack/
 ├── frontend/                 # the web app
 │   ├── src/app/features/     # one folder per feature
 │   └── e2e/                  # browser tests of the whole system

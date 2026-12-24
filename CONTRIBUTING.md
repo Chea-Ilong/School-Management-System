@@ -1,7 +1,7 @@
 # Contributing
 
 Thank you for helping. For a bug or an idea,
-[open an issue](https://github.com/Chea-Ilong/RoomMate/issues) first if the change is large.
+[open an issue](https://github.com/Chea-Ilong/school-management-fullstack/issues) first if the change is large.
 
 **Found a security problem?** Do not describe it in a public issue. Open an issue that only asks
 for a private way to reach the maintainer.

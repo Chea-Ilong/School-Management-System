@@ -12,8 +12,8 @@ of it for creating the Supabase project.
 | A [Supabase](https://supabase.com) account | The free plan is enough |
 
 ```bash
-git clone https://github.com/Chea-Ilong/RoomMate.git
-cd RoomMate
+git clone https://github.com/Chea-Ilong/school-management-fullstack.git
+cd school-management-fullstack
 npm install
 ```
 
