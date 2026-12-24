@@ -1,5 +1,5 @@
 <h2 class="page-title">Analytics</h2>
-<p class="page-subtitle">Attendance, coursework and revenue for the dates and classes you choose</p>
+<p class="page-subtitle">Attendance, coursework and enrollment for the dates and classes you choose</p>
 
 @if (error) {
   <p class="page-error" role="alert">{{ error }}</p>
@@ -88,18 +88,20 @@
       </div>
     </div>
   </section>
-  <section class="app-card min-w-0 lg:col-span-3">
+  <section class="app-card min-w-0" [class]="showRevenue ? 'lg:col-span-3' : 'lg:col-span-6'">
     <h3 class="section-title mb-4">New enrollments</h3>
     <div class="relative h-60">
       <canvas baseChart role="img" aria-label="New enrollments each month" type="bar" [data]="enrollmentChart" [options]="barOptions"></canvas>
     </div>
   </section>
+  @if (showRevenue) {
   <section class="app-card min-w-0 lg:col-span-3">
     <h3 class="section-title mb-4">Monthly revenue</h3>
     <div class="relative h-60">
       <canvas baseChart role="img" aria-label="Revenue each month" type="bar" [data]="revenueChart" [options]="barOptions"></canvas>
     </div>
   </section>
+  }
   <section class="app-card app-table-wrap lg:col-span-6">
     <h3 class="section-title mb-4">Top performing students</h3>
     @if (topStudents.length) {

@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { AnalyticsFilters, AnalyticsService, AttendanceSummary, ClassOption, SubjectOption, TopStudentRow } from '../data/analytics.service';
 import { ChartConfiguration } from 'chart.js';
-import { finalize, forkJoin } from 'rxjs';
+import { finalize, forkJoin, of } from 'rxjs';
+import { SessionService } from '../../../core/services/session.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ChartColors, chartColors, chartOptions } from './chart-theme';
 
@@ -24,6 +25,9 @@ interface ChartData {
 })
 export class AnalyticsDashboardComponent implements OnInit {
   private analyticsService = inject(AnalyticsService);
+
+  // The API answers 403 to teachers here, which would fail the whole page.
+  readonly showRevenue = inject(SessionService).role === 'admin';
 
   classes: ClassOption[] = [];
   subjects: SubjectOption[] = [];
@@ -79,7 +83,7 @@ export class AnalyticsDashboardComponent implements OnInit {
     forkJoin({
       attendanceTrends: this.analyticsService.getAttendanceTrends(filters),
       gradeDistributions: this.analyticsService.getGradeDistributions(filters),
-      monthlyRevenue: this.analyticsService.getMonthlyRevenue(filters),
+      monthlyRevenue: this.showRevenue ? this.analyticsService.getMonthlyRevenue(filters) : of({ data: {} }),
       enrollmentTrends: this.analyticsService.getEnrollmentTrends(filters),
       assignmentCompletion: this.analyticsService.getAssignmentCompletion(filters),
       quizPerformance: this.analyticsService.getQuizPerformance(filters),
