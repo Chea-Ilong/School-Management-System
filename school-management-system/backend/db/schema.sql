@@ -203,7 +203,7 @@ create table if not exists calendar_events (
   ends_at timestamptz not null,
   location text,
   class_id uuid null references classes(id) on delete set null,
-  target_role text null check (target_role in ('admin', 'teacher', 'student')),
+  target_role text null check (target_role in ('admin', 'teacher', 'student', 'parent')),
   created_by uuid references users(id) on delete set null,
   created_at timestamptz not null default now(),
   check (ends_at >= starts_at)
@@ -274,7 +274,7 @@ create table if not exists announcements (
   id uuid primary key default gen_random_uuid(),
   title text not null,
   content text not null,
-  target_role text null check (target_role in ('admin', 'teacher', 'student')),
+  target_role text null check (target_role in ('admin', 'teacher', 'student', 'parent')),
   class_id uuid null references classes(id) on delete set null,
   posted_by uuid references users(id) on delete set null,
   created_at timestamptz not null default now()

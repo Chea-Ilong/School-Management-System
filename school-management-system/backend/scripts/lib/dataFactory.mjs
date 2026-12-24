@@ -543,8 +543,7 @@ export const buildDataset = ({ sizes = DEFAULT_SIZES, seed = 1, now = new Date('
 
   // --- communication --------------------------------------------------------
 
-  // target_role excludes 'parent' — the CHECK constraint rejects it.
-  const TARGET_ROLES = [null, 'admin', 'teacher', 'student'];
+  const TARGET_ROLES = [null, 'admin', 'teacher', 'student', 'parent'];
 
   const announcements = Array.from({ length: sizes.announcements }, () => ({
     id: uuid(),

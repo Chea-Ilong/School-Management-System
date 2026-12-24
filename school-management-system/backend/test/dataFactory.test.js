@@ -229,10 +229,10 @@ test('every CHECK-constrained column uses a permitted value', () => {
   assertEnum(tables.audit_logs, 'actor_role', ['admin', 'teacher', 'student', 'parent'], { nullable: true });
 });
 
-test('target_role never uses the value the CHECK constraint rejects', () => {
+test('target_role only uses values the CHECK constraint allows', () => {
   // announcements and calendar_events allow admin/teacher/student only — never 'parent'.
-  assertEnum(tables.announcements, 'target_role', ['admin', 'teacher', 'student'], { nullable: true });
-  assertEnum(tables.calendar_events, 'target_role', ['admin', 'teacher', 'student'], { nullable: true });
+  assertEnum(tables.announcements, 'target_role', ['admin', 'teacher', 'student', 'parent'], { nullable: true });
+  assertEnum(tables.calendar_events, 'target_role', ['admin', 'teacher', 'student', 'parent'], { nullable: true });
 });
 
 test('range and ordering CHECKs hold', () => {
