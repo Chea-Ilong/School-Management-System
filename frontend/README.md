@@ -2,7 +2,7 @@
 
 Angular 19 app for RoomMate, with a workspace per role.
 
-For first-time setup see the [main README](../../README.md).
+For first-time setup see the [main README](../README.md).
 
 ## Commands
 

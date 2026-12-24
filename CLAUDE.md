@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Layout
 
-Two-package monorepo (no workspace tooling — install/run each side separately). Note the git root is one level *above* this directory (`school managemenr/`), so `git` paths are prefixed with `school-management-system/`.
+Two-package monorepo (no workspace tooling — install/run each side separately).
 
 - `backend/` — Express + Supabase REST API (ES modules, no build step)
 - `frontend/` — Angular 19 standalone-component SPA
@@ -105,5 +105,5 @@ Standalone components bootstrapped in `main.ts`; no NgModules. Routing is `app.r
 
 - Schema changes: append a dated file to `backend/db/migrations/` **and** update `backend/db/schema.sql` (fresh environments apply only `schema.sql`; migrations are applied in filename order for upgrades).
 - Uploads use multer memory storage (max 5 files, `MAX_UPLOAD_BYTES`); `storage.service.js` lazily creates the Supabase bucket on first upload and serves files as 1-hour signed URLs.
-- `npm run seed` writes to whatever Supabase project `.env` points at. Demo credentials are listed in the `README.md` at the git root.
+- `npm run seed` writes to whatever Supabase project `.env` points at. Demo credentials are listed in `README.md`.
 - Node v25 is installed locally and Angular warns about it; it works for dev but is not a supported target.

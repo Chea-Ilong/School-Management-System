@@ -13,7 +13,7 @@ parents.
 ```text
 .
 ├── README.md                     # this file: setup and running
-└── school-management-system/
+└── 
     ├── README.md                 # features and architecture
     ├── CLAUDE.md                 # conventions for working on the code
     ├── backend/                  # REST API
@@ -34,7 +34,7 @@ You need Node.js 22 (an LTS release), npm 10 or later, and a Supabase project.
 
 ### 1. Create the database
 
-In the Supabase SQL editor, run these two files from `school-management-system/backend/db/`:
+In the Supabase SQL editor, run these two files from `backend/db/`:
 
 1. `schema.sql`
 2. `migrations/2026-04-01_add_analytics_rollups.sql`, which adds two views the analytics page
@@ -46,7 +46,7 @@ applied yet, in filename order.
 ### 2. Start the backend
 
 ```bash
-cd school-management-system/backend
+cd backend
 cp .env.example .env      # then fill in the three SUPABASE_ values
 npm install
 npm run seed              # optional: demo data and the logins below
@@ -60,7 +60,7 @@ npm run dev
 In a second terminal:
 
 ```bash
-cd school-management-system/frontend
+cd frontend
 npm install
 npm start
 ```
@@ -110,18 +110,18 @@ Supabase with a stand-in, so only the browser tests prove that the database itse
 
 ## Deployment
 
-**Backend** (Render or any Node host): root `school-management-system/backend`, build
+**Backend** (Render or any Node host): root `backend`, build
 `npm install`, start `npm start`. Set `NODE_ENV=production`, the three `SUPABASE_` values and
 `CLIENT_URL`. Behind a proxy or load balancer also set `TRUST_PROXY=true`.
 
-**Frontend** (Vercel or any static host): root `school-management-system/frontend`, build
+**Frontend** (Vercel or any static host): root `frontend`, build
 `npm run build`, output `dist/frontend/browser`. Set `FRONTEND_API_URL` to the address of the backend, ending in `/api`.
 
 Never commit `.env`. The service-role key gives full access to the database.
 
 ## More documentation
 
-- [Features and architecture](school-management-system/README.md)
-- [Backend guide](school-management-system/backend/README.md)
-- [Backend features, one document each](school-management-system/backend/doc/README.md)
-- [Frontend guide](school-management-system/frontend/README.md)
+- [Features and architecture](docs/README.md)
+- [Backend guide](backend/README.md)
+- [Backend features, one document each](backend/doc/README.md)
+- [Frontend guide](frontend/README.md)

@@ -44,15 +44,15 @@ Angular app  ──►  Express API  ──►  Supabase
 
 **All access control is in the API.** The database has no row-level-security policies and the
 API connects with the service-role key, so a missing check in the code is a data leak. Read
-the [platform document](backend/doc/platform.module.md) before adding an endpoint.
+the [platform document](../backend/doc/platform.module.md) before adding an endpoint.
 
 ## Documentation
 
 | Document | Covers |
 | --- | --- |
-| [backend/README.md](backend/README.md) | API setup, configuration, scripts, tests |
-| [backend/doc/](backend/doc/README.md) | One document per feature: endpoints, rules, data, pitfalls |
+| [backend/README.md](../backend/README.md) | API setup, configuration, scripts, tests |
+| [backend/doc/](../backend/doc/README.md) | One document per feature: endpoints, rules, data, pitfalls |
 | `/api/docs` on the running backend | API reference (Swagger) |
-| [frontend/README.md](frontend/README.md) | App structure, configuration, browser tests |
-| [CLAUDE.md](CLAUDE.md) | Conventions and design decisions for anyone changing the code |
-| [docs/library-and-alumni-roadmap.md](docs/library-and-alumni-roadmap.md) | Planned library and alumni features, not built yet |
+| [frontend/README.md](../frontend/README.md) | App structure, configuration, browser tests |
+| [CLAUDE.md](../CLAUDE.md) | Conventions and design decisions for anyone changing the code |
+| [docs/library-and-alumni-roadmap.md](library-and-alumni-roadmap.md) | Planned library and alumni features, not built yet |
