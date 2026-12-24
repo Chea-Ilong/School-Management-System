@@ -1,4 +1,4 @@
-import { genericId, dateTimeField, targetRoleEnum } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, roleEnum, ADMIN, SCHOOL } from '../../shared/docs/schemaFields.js';
 
 export const examples = {
   Announcement: {
@@ -14,15 +14,42 @@ export default {
   tagDescriptions: {
     Announcements: 'School-wide, role-targeted, and class-targeted announcements.'
   },
-  resourceSchemas: {
-    announcements: 'Announcement'
-  },
-  requestSchemas: {
-    'POST /api/announcements': 'AnnouncementCreateRequest',
-    'PUT /api/announcements/{id}': 'AnnouncementUpdateRequest'
-  },
-  roleNotesByPrefix: {
-    '/api/announcements': 'Admin, teacher, and student roles; writes are admin-only.'
+  operations: {
+    'GET /api/announcements': {
+      summary: 'List announcements',
+      notes: 'Filters apply to admins only; other roles always get everything they can see.',
+      roles: SCHOOL,
+      scope: 'Teachers and students only see announcements aimed at everyone or their role, and at no class or one of theirs.',
+      list: 'adminPaged',
+      filters: ['target_role', 'class_id'],
+      returns: 'Announcement'
+    },
+    'POST /api/announcements': {
+      summary: 'Create an announcement',
+      notes: 'Also notifies the people it is for: everyone, one role, or the students, parents and teachers of the class. Parents read it through the parent portal.',
+      roles: ADMIN,
+      body: 'AnnouncementCreateRequest',
+      returns: 'Announcement'
+    },
+    'GET /api/announcements/{id}': {
+      summary: 'Get an announcement',
+      roles: SCHOOL,
+      scope: 'Teachers and students only see announcements aimed at everyone or their role, and at no class or one of theirs.',
+      returns: 'Announcement'
+    },
+    'PUT /api/announcements/{id}': {
+      summary: 'Update an announcement',
+      notes: 'Send only the fields to change.',
+      roles: ADMIN,
+      body: 'AnnouncementUpdateRequest',
+      returns: 'Announcement'
+    },
+    'DELETE /api/announcements/{id}': {
+      summary: 'Delete an announcement',
+      notes: 'Returns the deleted row.',
+      roles: ADMIN,
+      returns: 'Announcement'
+    }
   },
   schemas: {
     Announcement: {
@@ -31,7 +58,7 @@ export default {
         id: genericId,
         title: { type: 'string' },
         content: { type: 'string' },
-        target_role: { type: 'string', enum: targetRoleEnum, nullable: true },
+        target_role: { type: 'string', enum: roleEnum, nullable: true },
         class_id: { ...genericId, nullable: true },
         posted_by: { ...genericId, nullable: true },
         created_at: dateTimeField
@@ -43,9 +70,8 @@ export default {
       properties: {
         title: { type: 'string' },
         content: { type: 'string' },
-        target_role: { type: 'string', enum: targetRoleEnum },
-        class_id: genericId,
-        posted_by: genericId
+        target_role: { type: 'string', enum: roleEnum, nullable: true },
+        class_id: { ...genericId, nullable: true }
       }
     },
     AnnouncementUpdateRequest: {
@@ -53,17 +79,13 @@ export default {
       properties: {
         title: { type: 'string' },
         content: { type: 'string' },
-        target_role: { type: 'string', enum: targetRoleEnum },
-        class_id: genericId,
-        posted_by: genericId
+        target_role: { type: 'string', enum: roleEnum, nullable: true },
+        class_id: { ...genericId, nullable: true }
       }
     }
   },
   requestExamples: {
     AnnouncementCreateRequest: { title: 'Parent Meeting', content: 'Parent meeting starts at 4 PM in room 201.', target_role: 'student' },
     AnnouncementUpdateRequest: { title: 'Parent Meeting Updated', content: 'Meeting moved to room 203.' }
-  },
-  responseExamples: {
-    'POST /api/announcements': examples.Announcement
   }
 };

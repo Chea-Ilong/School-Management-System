@@ -1,4 +1,6 @@
-import { genericId, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, ADMIN, EVERYONE } from '../../shared/docs/schemaFields.js';
+
+const OWN_NOTIFICATIONS = 'Only your own, unless you are an admin.';
 
 export const examples = {
   Notification: {
@@ -16,20 +18,49 @@ export default {
   tagDescriptions: {
     Notifications: 'User notifications and read state.'
   },
-  resourceSchemas: {
-    notifications: 'Notification'
-  },
-  requestSchemas: {
-    'POST /api/notifications': 'NotificationCreateRequest',
-    'PUT /api/notifications/{id}': 'NotificationUpdateRequest'
-  },
-  roleNotesByOperation: {
-    'GET /api/notifications/{id}': 'The recipient of the notification, or an admin.',
-    'PUT /api/notifications/{id}': 'The recipient may only flip is_read; an admin may edit any field.',
-    'DELETE /api/notifications/{id}': 'The recipient of the notification, or an admin.'
-  },
-  roleNotesByPrefix: {
-    '/api/notifications': 'Admin, parent, student, and teacher roles; creation is admin-only.'
+  operations: {
+    'GET /api/notifications': {
+      summary: 'List notifications',
+      roles: EVERYONE,
+      scope: 'Everyone but an admin only sees their own. An admin sees all, and can narrow with `user_id`.',
+      list: 'cursor',
+      sortBy: ['created_at'],
+      filters: ['user_id', 'is_read'],
+      returns: 'Notification'
+    },
+    'POST /api/notifications': {
+      summary: 'Send a notification to a user',
+      notes: 'Most notifications are created by the server when something happens, such as a new grade.',
+      roles: ADMIN,
+      body: 'NotificationCreateRequest',
+      returns: 'Notification'
+    },
+    'PUT /api/notifications/read-all': {
+      summary: 'Mark all your notifications as read',
+      roles: EVERYONE,
+      returns: null
+    },
+    'GET /api/notifications/{id}': {
+      summary: 'Get a notification',
+      roles: EVERYONE,
+      scope: OWN_NOTIFICATIONS,
+      returns: 'Notification'
+    },
+    'PUT /api/notifications/{id}': {
+      summary: 'Mark a notification as read or unread',
+      notes: 'An admin can change every field. For anyone else only `is_read` is used, and leaving it out marks the notification unread.',
+      roles: EVERYONE,
+      scope: OWN_NOTIFICATIONS,
+      body: 'NotificationUpdateRequest',
+      returns: 'Notification'
+    },
+    'DELETE /api/notifications/{id}': {
+      summary: 'Delete a notification',
+      notes: 'Returns the deleted row.',
+      roles: EVERYONE,
+      scope: OWN_NOTIFICATIONS,
+      returns: 'Notification'
+    }
   },
   schemas: {
     Notification: {
@@ -59,8 +90,6 @@ export default {
     },
     NotificationUpdateRequest: {
       type: 'object',
-      description:
-        'Recipients may only flip is_read; the other fields are accepted from an admin. A recipient may only address their own notifications.',
       properties: {
         title: { type: 'string' },
         message: { type: 'string' },

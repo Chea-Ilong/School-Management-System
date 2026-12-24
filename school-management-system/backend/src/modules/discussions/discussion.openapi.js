@@ -1,4 +1,6 @@
-import { genericId, dateTimeField } from '../../shared/docs/schemaFields.js';
+import { genericId, dateTimeField, STAFF, SCHOOL } from '../../shared/docs/schemaFields.js';
+
+const CLASS_SCOPE = 'Teachers are limited to class subjects they teach; students to their enrolled classes.';
 
 export const examples = {
   DiscussionMessage: {
@@ -15,31 +17,56 @@ export const examples = {
     body: 'Post your questions before Friday.',
     created_by_user_id: '11111111-1111-4111-8111-111111111111',
     created_by_role: 'teacher',
-    locked: false,
-    messages: [
-      {
-        id: '83838383-8383-4383-8383-838383838383',
-        message: 'Please read chapter 1 before class.'
-      }
-    ]
+    locked: false
   }
 };
 
 export default {
-  examples,
+  examples: {
+    ...examples,
+    DiscussionThreadWithMessages: { ...examples.DiscussionThread, messages: [examples.DiscussionMessage] }
+  },
   tagDescriptions: {
     Discussions: 'Class discussion threads, replies, and lock controls.'
   },
-  resourceSchemas: {
-    discussions: 'DiscussionThread'
-  },
-  requestSchemas: {
-    'POST /api/discussions': 'DiscussionThreadCreateRequest',
-    'POST /api/discussions/{id}/messages': 'DiscussionMessageCreateRequest',
-    'PUT /api/discussions/{id}/lock': 'DiscussionLockRequest'
-  },
-  roleNotesByPrefix: {
-    '/api/discussions': 'Admin, teacher, and student roles; lock control is admin/teacher only.'
+  operations: {
+    'GET /api/discussions': {
+      summary: 'List discussion threads',
+      notes: 'Without their messages.',
+      roles: SCHOOL,
+      scope: CLASS_SCOPE,
+      list: 'adminPaged',
+      filters: ['class_subject_id', 'locked'],
+      returns: 'DiscussionThread'
+    },
+    'POST /api/discussions': {
+      summary: 'Start a discussion thread',
+      roles: SCHOOL,
+      scope: CLASS_SCOPE,
+      body: 'DiscussionThreadCreateRequest',
+      returns: 'DiscussionThread'
+    },
+    'GET /api/discussions/{id}': {
+      summary: 'Get a thread with its messages',
+      roles: SCHOOL,
+      scope: CLASS_SCOPE,
+      returns: 'DiscussionThreadWithMessages'
+    },
+    'POST /api/discussions/{id}/messages': {
+      summary: 'Reply to a thread',
+      notes: 'Students cannot reply to a locked thread; admins and teachers still can.',
+      roles: SCHOOL,
+      scope: CLASS_SCOPE,
+      body: 'DiscussionMessageCreateRequest',
+      returns: 'DiscussionMessage'
+    },
+    'PUT /api/discussions/{id}/lock': {
+      summary: 'Lock or unlock a thread',
+      roles: STAFF,
+      scope: 'Teachers are limited to class subjects they teach.',
+      body: 'DiscussionLockRequest',
+      returns: 'DiscussionThread'
+    }
   },
   schemas: {
     DiscussionMessage: {
@@ -63,12 +90,19 @@ export default {
         created_by_user_id: genericId,
         created_by_role: { type: 'string', enum: ['admin', 'teacher', 'student'] },
         locked: { type: 'boolean' },
-        created_at: dateTimeField,
-        messages: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/DiscussionMessage' }
-        }
+        created_at: dateTimeField
       }
+    },
+    DiscussionThreadWithMessages: {
+      allOf: [
+        { $ref: '#/components/schemas/DiscussionThread' },
+        {
+          type: 'object',
+          properties: {
+            messages: { type: 'array', items: { $ref: '#/components/schemas/DiscussionMessage' } }
+          }
+        }
+      ]
     },
     DiscussionThreadCreateRequest: {
       type: 'object',
@@ -76,7 +110,7 @@ export default {
       properties: {
         class_subject_id: genericId,
         title: { type: 'string' },
-        body: { type: 'string' }
+        body: { type: 'string', maxLength: 5000 }
       }
     },
     DiscussionMessageCreateRequest: {
@@ -102,10 +136,5 @@ export default {
     },
     DiscussionMessageCreateRequest: { message: 'Can you explain question 3 again?' },
     DiscussionLockRequest: { locked: true }
-  },
-  responseExamples: {
-    'POST /api/discussions': examples.DiscussionThread,
-    'POST /api/discussions/{id}/messages': examples.DiscussionMessage,
-    'PUT /api/discussions/{id}/lock': { ...examples.DiscussionThread, locked: true }
   }
 };
