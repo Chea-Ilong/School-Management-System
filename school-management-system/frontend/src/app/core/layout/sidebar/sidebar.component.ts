@@ -11,7 +11,7 @@ import { AppRole, SIDEBAR_GROUPS } from './sidebar.config';
   imports: [IconComponent, RouterLink, RouterLinkActive],
   template: `
     <aside class="layout-sidebar" [class.layout-sidebar-open]="open">
-      <h1 class="sidebar-brand">School Management System</h1>
+      <h1 class="sidebar-brand">RoomMate</h1>
       @for (group of groups(); track group.title) {
         <section class="sidebar-group">
           <h2 class="sidebar-heading">{{ group.title }}</h2>
