@@ -76,17 +76,15 @@ Table `audit_logs`:
 
 ---
 
-## `metadata.body` is sensitive
+## Secrets are redacted, other personal data is not
 
-The raw request body is persisted. That means:
+`auditLogService` walks `metadata` before saving and replaces the value of any `password`,
+`token`, `access_token`, `refresh_token` or `authorization` key with `[REDACTED]`. Passwords
+sent to `POST /api/auth/login` or `/api/users` are therefore not stored.
 
-- `POST /api/users` writes the **new user's password** into `audit_logs.metadata`
-- `PUT /api/users/:id` writes any **password change**
-- `POST /api/auth/login` is *not* affected — login is a POST to `/api/auth`, and it is
-  logged, so its body (including the password) is recorded too
-
-Treat this table as containing secrets: restrict database access, and consider redacting
-`password` before it is written if the trail is exported anywhere.
+Everything else in the body is kept as sent: names, emails, phone numbers, message texts and
+leave reasons. Treat the table as personal data, and add any new secret field name to the
+redaction list.
 
 ---
 
@@ -106,7 +104,7 @@ The middleware itself never returns an error to the client; logging failures are
 | --- | --- |
 | `src/modules/audit-logs/auditLog.routes.js` | Admin-only read route |
 | `src/shared/middlewares/audit.middleware.js` | Capture, timing, dispatch |
-| `src/modules/audit-logs/auditLog.service.js` | Persistence |
+| `src/modules/audit-logs/auditLog.service.js` | Redaction and persistence |
 | `src/modules/audit-logs/auditLog.controller.js` | List with filters |
 
 ---

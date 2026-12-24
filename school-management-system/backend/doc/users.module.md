@@ -17,7 +17,7 @@ whole module is admin-only.
 | POST | `/api/users` | `create` — provisions Supabase Auth **and** the app row |
 | GET | `/api/users/:id` | `getById` |
 | PUT | `/api/users/:id` | `update` — mirrors changes back to Supabase Auth |
-| DELETE | `/api/users/:id` | `remove` |
+| DELETE | `/api/users/:id` | `remove` — deletes the app row, then the Supabase Auth account |
 
 `/api/users` is on the response-cache allowlist, so repeated list calls may be served from
 cache for up to `RESPONSE_CACHE_TTL_MS`.
@@ -129,14 +129,14 @@ portal endpoint 403s. That is the single most common "the account is broken" rep
 
 ## Gotchas
 
-- **`DELETE` does not remove the Supabase Auth account.** Only the application row is
-  deleted; the credentials survive. The orphaned auth user can still authenticate but fails
-  `requireAuth` with 403 "Application user profile not found".
+- **`DELETE` writes to two systems.** The application row goes first, then the Supabase Auth
+  account. If the second step fails the response is still 200, but `message` reads "Auth
+  account cleanup is still required": remove the account in the Supabase dashboard, or its
+  email address cannot be used again.
 - **Deleting a user cascades widely.** `students`, `teachers` and `parents` all reference
   `users(id)` with `ON DELETE CASCADE`, so removing a user removes their profile and
   everything beneath it — enrollments, submissions, grades, attendance, invoices.
 - **Role changes are not immediate.** `requireAuth` caches the app user for 60 seconds and
   nothing invalidates it, so a demotion can lag by up to a minute.
-- **A password is never returned or logged by this module** — but note that
-  `auditMiddleware` records raw request bodies into `audit_logs.metadata`, so
-  account-creation payloads are persisted there. See [Audit Logs](audit-logs.module.md).
+- **A password is never returned or stored by this module.** The audit trail records request
+  bodies with passwords redacted. See [Audit Logs](audit-logs.module.md).

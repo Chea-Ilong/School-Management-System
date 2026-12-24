@@ -37,6 +37,14 @@ nine are gated by one relationship check.
 
 ---
 
+### What the portal leaves out
+
+- `/report-cards` returns **published** cards only. See [Report Cards](report-cards.module.md).
+- `/quizzes` returns questions **without** `correct_option` and `expected_answer`. See
+  [Quizzes](quizzes.module.md).
+
+---
+
 ## Linking is a path-parameter operation
 
 ```

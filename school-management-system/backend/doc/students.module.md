@@ -82,8 +82,8 @@ This endpoint does **not** create a login. The `users` row must already exist, w
 
 ### `GET /api/students/:id/attendance` and `/grades`
 
-Both are role-scoped exactly like `GET /api/students/:id`, and both accept the same
-query-string filters as their parent resource (applied in memory via `filterRows`).
+Both are role-scoped exactly like `GET /api/students/:id` and return every row as a bare
+array. Query-string filters and pagination are **not** applied here.
 
 They exist so a student can read their own record without being granted access to the
 collection endpoints, which are admin/teacher-only.
