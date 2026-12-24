@@ -17,5 +17,3 @@ export const STAFF = ['admin', 'teacher'];
 export const SCHOOL = ['admin', 'teacher', 'student'];
 export const PORTAL = ['admin', 'parent'];
 export const EVERYONE = roleEnum;
-
-export const targetRoleEnum = ['admin', 'teacher', 'student'];

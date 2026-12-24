@@ -1,527 +1,341 @@
 import listEndpoints from 'express-list-endpoints';
 import { mergeDocs } from './moduleDocs.js';
 
-const RESOURCE_SCHEMA_BY_SEGMENT = mergeDocs('resourceSchemas');
-const REQUEST_SCHEMA_OVERRIDES = mergeDocs('requestSchemas');
-const RESPONSE_SCHEMA_OVERRIDES = mergeDocs('responseSchemas');
-const MULTIPART_REQUEST_SCHEMA_OVERRIDES = mergeDocs('multipartRequestSchemas');
-const SCHEMA_EXAMPLES = mergeDocs('examples');
-const REQUEST_EXAMPLES_BY_SCHEMA = mergeDocs('requestExamples');
-const RESPONSE_EXAMPLES_BY_OPERATION = mergeDocs('responseExamples');
+// "<METHOD> <openapi path>" -> what that route accepts, returns and who may call it.
+// Everything below is derived from these entries; see doc/platform.module.md for the
+// fields an entry takes. test/openapi.test.js fails when a route has no entry.
+const OPERATIONS = mergeDocs('operations');
+const EXAMPLES = mergeDocs('examples');
+const REQUEST_EXAMPLES = mergeDocs('requestExamples');
 const TAG_DESCRIPTIONS = mergeDocs('tagDescriptions');
 const SCHEMAS = mergeDocs('schemas');
 
-// Exact method+path notes, consulted before ROLE_NOTES_BY_PREFIX. Prefix matching
-// alone cannot distinguish a role-scoped read from an admin-only write on the same
-// path, so any resource whose methods differ in role needs an entry there.
-const ROLE_NOTES_BY_OPERATION = mergeDocs('roleNotesByOperation');
+const API_DESCRIPTION = `REST API for the School Management System.
 
-// Longest prefix first, so the most specific note wins whatever order modules load in.
-const ROLE_NOTES_BY_PREFIX = Object.entries(mergeDocs('roleNotesByPrefix')).sort(
-  ([a], [b]) => b.length - a.length
-);
+**Getting started**
+1. Start the backend with \`npm run dev\` and open \`/api/docs\`.
+2. Run \`POST /api/auth/login\` with a seeded account, for example \`admin@school.local\` / \`Admin123!\`.
+3. Copy \`data.token\`, click **Authorize**, and paste the raw token. Swagger UI adds the \`Bearer \` prefix itself, so pasting it too gives a 401 on every route.
 
-const NO_AUTH_PATHS = new Set([
-  '/api/health',
-  '/api/auth/login',
-  '/api/openapi.json'
-]);
+**Responses**
+- Success: \`{ success: true, data, message? }\`.
+- Error: \`{ success: false, message, data? }\`. Validation failures list the fields in \`data\` as \`[{ field, message }]\`.
+- Rate limiting (429) answers with plain text, not JSON.
 
-const METHOD_WITH_BODY = new Set(['post', 'put', 'patch']);
-const METHODS_WITH_OPTIONAL_BODY = new Set(['post']);
+**Lists come in several shapes**, always inside \`data\`; each operation shows its own.
+- Most resources return a bare array, or \`{ rows, meta }\` when **both** \`page\` and \`limit\` are sent.
+- Invoices, payments, direct messages, notifications and assets always return a page object with the rows in a nested \`data\`.
+- Audit logs always return \`{ rows, meta }\`.
 
-const DEV_DOC_DESCRIPTION = `Development documentation for the School Management backend.
+**Access.** Each operation names the roles allowed through, then any row-level limit. A role outside the list gets a 403.`;
 
-Local workflow:
-1. Start the backend with \`npm run dev\`.
-2. Open \`/api/docs\`.
-3. Run \`POST /api/auth/login\` with a seeded user.
-4. Click **Authorize** and paste the raw token only — Swagger UI adds the \`Bearer \` prefix itself, so including it yields \`Bearer Bearer <token>\` and a 401 on every route.
-5. Use **Try it out** to exercise routes.
+const PATH_PARAMETER_DESCRIPTIONS = {
+  id: 'Record id.',
+  studentId: 'Student profile id (`students.id`, not the user id).',
+  parentId: 'Parent profile id (`parents.id`, not the user id).',
+  userId: 'User id of the other person in the conversation.'
+};
 
-Response envelope:
-- Successful responses return \`{ success: true, data, message? }\`.
-- Paginated list endpoints (those given both \`page\` and \`limit\`) nest the page inside \`data\` as \`{ rows, meta }\`; there is no top-level \`meta\`. Without both query params a list endpoint returns a bare array in \`data\`.
-- Errors return \`{ success: false, message, data? }\`. Validation failures list the offending fields under \`data\` as \`[{ field, message }]\`; there is no \`errors\` field.
+const ref = (name) => ({ $ref: `#/components/schemas/${name}` });
+const jsonContent = (schema, extra = {}) => ({ 'application/json': { schema, ...extra } });
 
-Development notes:
-- Routes are discovered from the mounted Express app, so new route files appear here after they are mounted in \`src/app.js\`.
-- Request bodies, examples, and schemas live beside each feature in \`src/modules/<feature>/*.openapi.js\`.
-- Protected routes require Supabase JWT bearer auth unless explicitly marked public.`;
+const toOpenApiPath = (expressPath) => expressPath.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
 
-function toOpenApiPath(expressPath) {
-  return expressPath.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
-}
-
-function getPathParameters(path) {
-  const matches = path.match(/\{([A-Za-z0-9_]+)\}/g) ?? [];
-  return matches.map((entry) => {
-    const name = entry.slice(1, -1);
-    return {
-      name,
-      in: 'path',
-      required: true,
-      schema: { type: 'string' },
-      description: `Path parameter: ${name}`
-    };
-  });
-}
-
-function getTagFromPath(path) {
-  const segments = path.split('/').filter(Boolean);
-  if (segments.length < 2) {
-    return 'system';
-  }
-  if (segments[0] === 'api') {
-    return segments[1].replace(/-/g, ' ');
-  }
-  return segments[0].replace(/-/g, ' ');
-}
-
-function toTitleCase(value) {
-  return value
-    .split(' ')
+const toTag = (path) =>
+  path
+    .split('/')[2]
+    .split('-')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
-}
 
-function toPascalCase(value) {
-  return value
-    .replace(/[{}]/g, '')
-    .split(/[^A-Za-z0-9]/)
+const buildOperationId = (method, path) =>
+  method +
+  path
+    .split(/[^A-Za-z0-9]+/)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join('');
-}
 
-function buildOperationId(method, openApiPath) {
-  return `${method.toLowerCase()}${toPascalCase(openApiPath)}`;
-}
+const describeRoles = (roles) => {
+  const names = roles.map((role, index) => (index === 0 ? role.charAt(0).toUpperCase() + role.slice(1) : role));
+  if (names.length === 1) return `${names[0]} only.`;
+  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}.`;
+};
 
-function buildSuccessSchema(dataSchema) {
-  return {
-    allOf: [
-      { $ref: '#/components/schemas/ApiSuccessBase' },
-      {
-        type: 'object',
-        properties: {
-          data: dataSchema
-        }
-      }
-    ]
-  };
-}
+const describeAccess = ({ isPublic, roles, scope }) => {
+  const who = isPublic ? 'Public, no token needed.' : describeRoles(roles);
+  return `**Access:** ${[who, scope].filter(Boolean).join(' ')}`;
+};
 
-function buildArraySchema(schemaName) {
-  return {
-    type: 'array',
-    items: { $ref: `#/components/schemas/${schemaName}` }
-  };
-}
+// --- query parameters ---------------------------------------------------------------
 
-function buildQueryParams(method, path) {
-  if (method !== 'get') {
-    return [];
+const queryParam = (name, schema, description) => ({ name, in: 'query', required: false, schema, description });
+
+const pageParam = queryParam('page', { type: 'integer', minimum: 1, default: 1 }, 'Page number.');
+const limitParam = queryParam(
+  'limit',
+  { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+  'Rows per page. Values above 100 are lowered to 100.'
+);
+const cursorParam = queryParam(
+  'cursor',
+  { type: 'string', format: 'date-time' },
+  'Return rows created before this time. Pass the previous `nextCursor` and leave `page` out.'
+);
+const sortOrderParam = queryParam('sortOrder', { type: 'string', enum: ['asc', 'desc'], default: 'desc' }, 'Sort direction.');
+
+// How each list kind pages, and the shape it answers with.
+const LISTS = {
+  array: {
+    params: () => [],
+    schema: (rows) => rows,
+    examples: (rows) => ({ rows })
+  },
+  // createCrudModel.getAll for every caller.
+  paged: {
+    params: () => optionalPagingParams(''),
+    schema: (rows) => ({ oneOf: [rows, rowsPage(rows)] }),
+    examples: (rows) => ({ 'without page and limit': rows, 'with page and limit': rowsPageExample(rows) })
+  },
+  // createCrudModel.getAll for admins; other roles get their scoped rows as an array.
+  adminPaged: {
+    params: () => optionalPagingParams(' Admin only: other roles always receive every row they may see.'),
+    schema: (rows) => ({ oneOf: [rows, rowsPage(rows)] }),
+    examples: (rows) => ({ 'without page and limit': rows, 'with page and limit (admin)': rowsPageExample(rows) })
+  },
+  rows: {
+    params: () => [pageParam, limitParam],
+    schema: (rows) => rowsPage(rows),
+    examples: (rows) => ({ page: rowsPageExample(rows) })
+  },
+  offset: {
+    params: () => [pageParam, limitParam],
+    schema: (rows) => dataPage(rows, ['page', 'limit']),
+    examples: (rows) => ({ page: { data: rows, count: 1, page: 1, limit: 20 } })
+  },
+  cursor: {
+    params: () => [pageParam, limitParam, cursorParam],
+    schema: (rows) => dataPage(rows, ['page', 'limit', 'nextCursor']),
+    examples: (rows) => ({ page: { data: rows, count: 1, page: 1, limit: 20, nextCursor: '2026-03-31T10:00:00.000Z' } })
+  },
+  cursorOnly: {
+    params: () => [pageParam, limitParam, cursorParam],
+    schema: (rows) => dataPage(rows, ['nextCursor']),
+    examples: (rows) => ({ page: { data: rows, count: 1, nextCursor: '2026-03-31T10:00:00.000Z' } })
   }
+};
 
-  if (path.includes('{')) {
-    return [];
-  }
-
-  if (path === '/api/health' || path === '/api/openapi.json') {
-    return [];
-  }
-
+function optionalPagingParams(suffix) {
   return [
-    {
-      name: 'page',
-      in: 'query',
-      required: false,
-      schema: { type: 'integer', minimum: 1, default: 1 },
-      description: 'Page number for paginated list endpoints'
-    },
-    {
-      name: 'limit',
-      in: 'query',
-      required: false,
-      schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
-      description: 'Maximum number of records returned'
-    },
-    {
-      name: 'sortBy',
-      in: 'query',
-      required: false,
-      schema: { type: 'string' },
-      description: 'Sort field'
-    },
-    {
-      name: 'sortOrder',
-      in: 'query',
-      required: false,
-      schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' },
-      description: 'Sort direction'
-    },
-    {
-      name: 'search',
-      in: 'query',
-      required: false,
-      schema: { type: 'string' },
-      description: 'Text search term when supported by the endpoint'
-    }
+    queryParam('page', { type: 'integer', minimum: 1 }, `Page number. Only applies together with \`limit\`.${suffix}`),
+    queryParam(
+      'limit',
+      { type: 'integer', minimum: 1, maximum: 100 },
+      `Rows per page. Only applies together with \`page\`.${suffix}`
+    ),
+    queryParam('sortBy', { type: 'string' }, `Column to sort by. Defaults to newest first.${suffix}`),
+    { ...sortOrderParam, description: `Sort direction.${suffix}` }
   ];
 }
 
-function inferResourceSchema(path) {
-  const segments = path.split('/').filter(Boolean);
-  const resourceSegment = segments[1];
-  return RESOURCE_SCHEMA_BY_SEGMENT[resourceSegment] ?? 'GenericRecord';
+function rowsPage(rows) {
+  return { type: 'object', required: ['rows', 'meta'], properties: { rows, meta: ref('PageMeta') } };
 }
 
-function getResponseDataSchema(method, path) {
-  const exactKey = `${method.toUpperCase()} ${path}`;
-  const override = RESPONSE_SCHEMA_OVERRIDES[exactKey];
+function rowsPageExample(rows) {
+  return { rows, meta: { page: 1, limit: 20, total: 1, totalPages: 1 } };
+}
 
-  if (path === '/api/openapi.json') {
-    return { $ref: '#/components/schemas/OpenApiDocument' };
-  }
+function dataPage(rows, extraFields) {
+  const fields = {
+    data: rows,
+    count: { type: 'integer', description: 'Total matching rows.', example: 1 },
+    page: { type: 'integer', example: 1 },
+    limit: { type: 'integer', example: 20 },
+    nextCursor: { type: 'string', format: 'date-time', nullable: true, description: '`created_at` of the last row, or null on an empty page.' }
+  };
+  const names = ['data', 'count', ...extraFields];
+  return { type: 'object', required: names, properties: Object.fromEntries(names.map((name) => [name, fields[name]])) };
+}
 
-  if (override) {
-    if (path.startsWith('/api/analytics/')) {
-      return buildArraySchema(override);
+const getProperties = (schemaName) => {
+  const schema = SCHEMAS[schemaName] ?? {};
+  const inherited = (schema.allOf ?? []).map((part) =>
+    part.$ref ? getProperties(part.$ref.split('/').at(-1)) : part.properties
+  );
+  return Object.assign({}, ...inherited, schema.properties);
+};
+
+// A filter is an exact match on a column of the returned row, so its type comes from there.
+const buildFilterParams = ({ returns, filters = [] }) => {
+  const properties = getProperties(returns);
+  return filters.map((name) => {
+    const { type, format, enum: values } = properties[name];
+    return queryParam(
+      name,
+      { type, ...(format ? { format } : {}), ...(values ? { enum: values } : {}) },
+      `Only rows whose \`${name}\` equals this value.`
+    );
+  });
+};
+
+const buildParameters = (path, operation) => {
+  const pathParams = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({
+    name,
+    in: 'path',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+    description: PATH_PARAMETER_DESCRIPTIONS[name] ?? name
+  }));
+
+  const sortParams = operation.sortBy
+    ? [queryParam('sortBy', { type: 'string', enum: operation.sortBy, default: operation.sortBy[0] }, 'Column to sort by.'), sortOrderParam]
+    : [];
+
+  return [
+    ...pathParams,
+    ...buildFilterParams(operation),
+    ...(operation.query ?? []),
+    ...(operation.list ? LISTS[operation.list].params() : []),
+    ...sortParams
+  ];
+};
+
+// --- bodies -------------------------------------------------------------------------
+
+const buildRequestBody = ({ body, multipart, bodyOptional }) => {
+  if (!body) return null;
+
+  const withExample = (name) => ({
+    schema: ref(name),
+    ...(REQUEST_EXAMPLES[name] ? { example: REQUEST_EXAMPLES[name] } : {})
+  });
+
+  return {
+    required: !bodyOptional,
+    content: {
+      'application/json': withExample(body),
+      ...(multipart ? { 'multipart/form-data': withExample(multipart) } : {})
     }
-    return { $ref: `#/components/schemas/${override}` };
+  };
+};
+
+const buildSuccessContent = ({ returns, list, example }) => {
+  const envelope = (data) => ({
+    allOf: [ref('ApiSuccess'), { type: 'object', properties: { data } }]
+  });
+  const wrap = (data) => ({ success: true, data });
+
+  if (returns === null) {
+    return jsonContent(envelope({ nullable: true, description: 'Always null.' }), { example: wrap(null) });
   }
 
-  const resourceSchema = inferResourceSchema(path);
+  const item = example ?? EXAMPLES[returns];
+  if (!list) return jsonContent(envelope(ref(returns)), { example: wrap(item) });
 
-  if (method === 'delete') {
-    return { $ref: '#/components/schemas/MessageResponse' };
-  }
+  const { schema, examples } = LISTS[list];
+  const named = Object.entries(examples([item])).map(([name, data]) => [name, { value: wrap(data) }]);
+  return jsonContent(envelope(schema({ type: 'array', items: ref(returns) })), { examples: Object.fromEntries(named) });
+};
 
-  if (method === 'get' && !path.includes('{')) {
-    return buildArraySchema(resourceSchema);
-  }
+const STATUS_DESCRIPTIONS = { 200: 'Success', 201: 'Created' };
 
-  if (path.includes('/attempts') && method === 'post') {
-    return { $ref: '#/components/schemas/QuizAttempt' };
-  }
+const buildResponses = (method, path, operation) => {
+  const { isPublic, body, status = method === 'post' ? { 201: 'Created' } : { 200: 'Success' } } = operation;
+  const statuses = typeof status === 'number' ? { [status]: STATUS_DESCRIPTIONS[status] } : status;
+  const takesInput = body || path.includes('{') || operation.list || operation.query;
 
-  if (path.endsWith('/publish') && method === 'put') {
-    return { $ref: '#/components/schemas/ReportCard' };
-  }
+  // Served as the bare document rather than in the usual envelope.
+  const content = operation.raw ? jsonContent({ type: 'object' }) : buildSuccessContent(operation);
+  const error = (name) => ({ $ref: `#/components/responses/${name}` });
 
-  if (path.endsWith('/lock') && method === 'put') {
-    return { $ref: '#/components/schemas/DiscussionThread' };
-  }
+  return {
+    ...Object.fromEntries(Object.entries(statuses).map(([code, description]) => [code, { description, content }])),
+    ...(takesInput ? { 400: error('BadRequest') } : {}),
+    ...(isPublic ? {} : { 401: error('Unauthorized'), 403: error('Forbidden') }),
+    ...(path.includes('{') ? { 404: error('NotFound') } : {}),
+    ...(operation.conflict ? { 409: { ...RESPONSES.Conflict, description: operation.conflict } } : {}),
+    ...(operation.errors ?? {}),
+    429: error('TooManyRequests'),
+    500: error('ServerError'),
+    ...(isPublic ? {} : { 503: error('ServiceUnavailable') })
+  };
+};
 
-  if (path.endsWith('/assign') && method === 'post') {
-    return { $ref: '#/components/schemas/Asset' };
-  }
+const errorResponse = (description, message, data) => ({
+  description,
+  content: jsonContent(ref('ApiError'), { example: { success: false, message, ...(data ? { data } : {}) } })
+});
 
-  return { $ref: `#/components/schemas/${resourceSchema}` };
-}
+const RESPONSES = {
+  BadRequest: errorResponse('Invalid input', 'Validation failed', [{ field: 'id', message: 'id must be a valid UUID' }]),
+  Unauthorized: errorResponse('Missing, malformed or expired token', 'Invalid token'),
+  Forbidden: errorResponse('The role is not allowed, or the record is outside what the caller may see', 'Insufficient role permissions'),
+  NotFound: errorResponse('No such record, or the caller has no matching profile', 'Resource not found'),
+  Conflict: errorResponse('Unique value already in use', 'A record with the same unique value already exists'),
+  TooManyRequests: {
+    description: 'Rate limit exceeded. Plain text, not JSON.',
+    content: {
+      'text/html': {
+        schema: { type: 'string', example: 'Too many requests from this IP, please try again after 15 minutes' }
+      }
+    }
+  },
+  ServerError: errorResponse('Unexpected error', 'Internal server error'),
+  ServiceUnavailable: errorResponse('The auth service or database is unavailable. Safe to retry.', 'Auth service timeout')
+};
 
-function getDefaultDataExample(method, path) {
-  const resourceSchema = inferResourceSchema(path);
-  const itemExample = SCHEMA_EXAMPLES[resourceSchema] ?? { id: 'sample-id' };
+// --- document -----------------------------------------------------------------------
 
-  if (method === 'get' && !path.includes('{')) {
-    return [itemExample];
-  }
-
-  if (method === 'delete') {
-    return { message: 'Deleted successfully' };
-  }
-
-  return itemExample;
-}
-
-function getResponseDataExample(method, path) {
+const buildOperation = (method, path) => {
   const key = `${method.toUpperCase()} ${path}`;
-  return RESPONSE_EXAMPLES_BY_OPERATION[key] ?? getDefaultDataExample(method, path);
-}
+  const operation = OPERATIONS[key];
+  // Keep the docs page working while a new route has no entry yet; the test reports it.
+  if (!operation) return { tags: [toTag(path)], summary: `${key} (undocumented)`, responses: { 200: { description: 'Success' } } };
 
-function getRequestBody(method, path) {
-  if (!METHOD_WITH_BODY.has(method)) {
-    return null;
-  }
-
-  const exactKey = `${method.toUpperCase()} ${path}`;
-  const requestSchemaName = REQUEST_SCHEMA_OVERRIDES[exactKey] ?? 'GenericRecord';
-  const required = !METHODS_WITH_OPTIONAL_BODY.has(method) || exactKey !== 'POST /api/auth/logout';
-  const multipartSchemaName = MULTIPART_REQUEST_SCHEMA_OVERRIDES[exactKey];
-  const jsonExample = REQUEST_EXAMPLES_BY_SCHEMA[requestSchemaName];
-  const multipartExample = REQUEST_EXAMPLES_BY_SCHEMA[multipartSchemaName];
-
-  const content = {
-    'application/json': {
-      schema: {
-        $ref: `#/components/schemas/${requestSchemaName}`
-      },
-      ...(jsonExample ? { example: jsonExample } : {})
-    }
-  };
-
-  if (multipartSchemaName) {
-    content['multipart/form-data'] = {
-      schema: {
-        $ref: `#/components/schemas/${multipartSchemaName}`
-      },
-      ...(multipartExample ? { example: multipartExample } : {})
-    };
-  }
-
+  const requestBody = buildRequestBody(operation);
   return {
-    required,
-    content
+    tags: [toTag(path)],
+    operationId: buildOperationId(method, path),
+    summary: operation.summary,
+    description: [operation.notes, describeAccess(operation)].filter(Boolean).join('\n\n'),
+    parameters: buildParameters(path, operation),
+    ...(requestBody ? { requestBody } : {}),
+    responses: buildResponses(method, path, operation),
+    ...(operation.isPublic ? {} : { security: [{ bearerAuth: [] }] })
   };
-}
-
-function buildSummary(method, path, tag) {
-  const domain = toTitleCase(tag);
-
-  if (path === '/api/health') {
-    return 'Health check';
-  }
-  if (path === '/api/openapi.json') {
-    return 'OpenAPI specification';
-  }
-
-  if (method === 'get' && !path.includes('{')) {
-    return `List ${domain}`;
-  }
-  if (method === 'get' && path.includes('{')) {
-    return `Get ${domain} by ID`;
-  }
-  if (method === 'post') {
-    return `Create ${domain}`;
-  }
-  if (method === 'put' || method === 'patch') {
-    return `Update ${domain}`;
-  }
-  if (method === 'delete') {
-    return `Delete ${domain}`;
-  }
-
-  return `${method.toUpperCase()} ${path}`;
-}
-
-function buildDescription(method, path) {
-  const docsKey = `${method.toUpperCase()} ${path}`;
-  const roleNote =
-    ROLE_NOTES_BY_OPERATION[docsKey] ?? ROLE_NOTES_BY_PREFIX.find(([prefix]) => path.startsWith(prefix))?.[1];
-  const notes = roleNote ? `\n\nDevelopment access: ${roleNote}` : '';
-
-  if (docsKey === 'POST /api/auth/login') {
-    return `Authenticate user credentials and return a session token with role context.${notes}`;
-  }
-  if (docsKey === 'GET /api/auth/me') {
-    return `Return current authenticated user profile and role metadata.${notes}`;
-  }
-  if (path.startsWith('/api/analytics/')) {
-    return `Return aggregated metrics for analytics dashboards.${notes}`;
-  }
-  if (path.endsWith('/attempts')) {
-    return `Submit a quiz attempt for scoring and persistence.${notes}`;
-  }
-  if (path.endsWith('/review')) {
-    return `Apply manual review updates to a quiz attempt.${notes}`;
-  }
-  if (path.endsWith('/publish')) {
-    return `Publish a generated report card.${notes}`;
-  }
-  if (path.endsWith('/assign')) {
-    return `Assign an asset to a user/student record.${notes}`;
-  }
-
-  return `Auto-generated documentation entry for ${method.toUpperCase()} ${path}.${notes}`;
-}
-
-function buildResponses(method, path) {
-  const dataSchema = getResponseDataSchema(method, path);
-  const responseDataExample = getResponseDataExample(method, path);
-
-  if (path === '/api/openapi.json') {
-    return {
-      200: {
-        description: 'OpenAPI JSON document',
-        content: {
-          'application/json': {
-            schema: dataSchema
-          }
-        }
-      }
-    };
-  }
-
-  const successStatus = method === 'post' ? 201 : 200;
-
-  return {
-    [successStatus]: {
-      description: successStatus === 201 ? 'Created' : 'Successful response',
-      content: {
-        'application/json': {
-          schema: buildSuccessSchema(dataSchema),
-          example: {
-            success: true,
-            data: responseDataExample
-          }
-        }
-      }
-    },
-    400: {
-      description: 'Bad request',
-      content: {
-        'application/json': {
-          schema: {
-            $ref: '#/components/schemas/ApiError'
-          }
-        }
-      }
-    },
-    401: {
-      description: 'Unauthorized',
-      content: {
-        'application/json': {
-          schema: {
-            $ref: '#/components/schemas/ApiError'
-          }
-        }
-      }
-    },
-    403: {
-      description: 'Forbidden',
-      content: {
-        'application/json': {
-          schema: {
-            $ref: '#/components/schemas/ApiError'
-          }
-        }
-      }
-    },
-    404: {
-      description: 'Not found',
-      content: {
-        'application/json': {
-          schema: {
-            $ref: '#/components/schemas/ApiError'
-          }
-        }
-      }
-    },
-    429: {
-      description: 'Rate limit exceeded',
-      content: {
-        'application/json': {
-          schema: {
-            $ref: '#/components/schemas/ApiError'
-          }
-        }
-      }
-    },
-    500: {
-      description: 'Server error',
-      content: {
-        'application/json': {
-          schema: {
-            $ref: '#/components/schemas/ApiError'
-          }
-        }
-      }
-    }
-  };
-}
-
-function buildOperation(method, openApiPath, tag) {
-  const operation = {
-    tags: [toTitleCase(tag)],
-    operationId: buildOperationId(method, openApiPath),
-    summary: buildSummary(method, openApiPath, tag),
-    description: buildDescription(method, openApiPath),
-    parameters: [...getPathParameters(openApiPath), ...buildQueryParams(method, openApiPath)],
-    responses: buildResponses(method, openApiPath)
-  };
-
-  if (!NO_AUTH_PATHS.has(openApiPath)) {
-    operation.security = [{ bearerAuth: [] }];
-  }
-
-  const requestBody = getRequestBody(method, openApiPath);
-  if (requestBody) {
-    operation.requestBody = requestBody;
-  }
-
-  return operation;
-}
+};
 
 export function generateOpenApiSpec(app) {
-  const endpoints = listEndpoints(app);
   const paths = {};
-  const tagSet = new Set();
 
-  for (const endpoint of endpoints) {
-    if (!endpoint.path.startsWith('/api')) {
-      continue;
-    }
-    if (endpoint.path.startsWith('/api/docs')) {
-      continue;
-    }
+  for (const endpoint of listEndpoints(app)) {
+    if (!endpoint.path.startsWith('/api') || endpoint.path.startsWith('/api/docs')) continue;
 
-    const openApiPath = toOpenApiPath(endpoint.path);
-    const tag = getTagFromPath(openApiPath);
-    tagSet.add(tag);
-
-    if (!paths[openApiPath]) {
-      paths[openApiPath] = {};
-    }
-
-    for (const method of endpoint.methods) {
-      const normalizedMethod = method.toLowerCase();
-      if (normalizedMethod === 'head' || normalizedMethod === 'options') {
-        continue;
-      }
-
-      paths[openApiPath][normalizedMethod] = buildOperation(normalizedMethod, openApiPath, tag);
+    const path = toOpenApiPath(endpoint.path);
+    paths[path] ??= {};
+    for (const verb of endpoint.methods) {
+      if (verb === 'HEAD' || verb === 'OPTIONS') continue;
+      paths[path][verb.toLowerCase()] = buildOperation(verb.toLowerCase(), path);
     }
   }
+
+  const tags = [...new Set(Object.keys(paths).map(toTag))].sort((a, b) => a.localeCompare(b));
 
   return {
     openapi: '3.0.3',
-    info: {
-      title: 'School Management System API',
-      version: '1.0.0',
-      description: DEV_DOC_DESCRIPTION,
-      contact: {
-        name: 'School Management Backend Team'
-      }
-    },
+    info: { title: 'School Management System API', version: '1.0.0', description: API_DESCRIPTION },
     // Relative first: it resolves to whichever host is serving these docs, so
     // "Try it out" works on staging/production and over LAN. The absolute
     // localhost entry stays available for tooling that needs a full URL.
     servers: [
-      {
-        url: '/',
-        description: 'Current host'
-      },
-      {
-        url: 'http://localhost:5000',
-        description: 'Local development server (only when the API runs on this machine at port 5000)'
-      }
+      { url: '/', description: 'Current host' },
+      { url: 'http://localhost:5000', description: 'Local development server' }
     ],
-    tags: [...tagSet]
-      .sort((a, b) => a.localeCompare(b))
-      .map((tagName) => ({
-        name: toTitleCase(tagName),
-        description: TAG_DESCRIPTIONS[toTitleCase(tagName)]
-      })),
+    tags: tags.map((name) => ({ name, description: TAG_DESCRIPTIONS[name] })),
     components: {
-      securitySchemes: {
-        bearerAuth: {
-          type: 'http',
-          scheme: 'bearer',
-          bearerFormat: 'JWT'
-        }
-      },
+      securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
+      responses: RESPONSES,
       schemas: SCHEMAS
     },
     paths
