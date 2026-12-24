@@ -12,5 +12,6 @@ export const roleGuard: CanActivateFn = (route) => {
   if (!allowedRoles.length) return true;
   if (session.role && allowedRoles.includes(session.role as UserRole)) return true;
 
-  return router.createUrlTree(['/auth/login']);
+  // Signed in with another role: '/' opens that role's own dashboard.
+  return router.createUrlTree(['/']);
 };

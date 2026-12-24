@@ -55,5 +55,5 @@ export const appRoutes: Routes = [
       { path: '', pathMatch: 'full', component: RoleHomeRedirectComponent }
     ]
   },
-  { path: '**', redirectTo: 'auth/login' }
+  { path: '**', redirectTo: '' }
 ];
