@@ -2,7 +2,7 @@ export interface AnnouncementRow {
   id: string;
   title: string;
   content: string;
-  target_role: 'admin' | 'teacher' | 'student' | null;
+  target_role: 'admin' | 'teacher' | 'student' | 'parent' | null;
 }
 
 export interface ChildAnnouncement {

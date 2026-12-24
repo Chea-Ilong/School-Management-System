@@ -17,7 +17,7 @@ export interface CalendarEventRow {
   ends_at: string;
   location: string | null;
   class_id: string | null;
-  target_role: 'admin' | 'teacher' | 'student' | null;
+  target_role: 'admin' | 'teacher' | 'student' | 'parent' | null;
   created_by: string | null;
 }
 

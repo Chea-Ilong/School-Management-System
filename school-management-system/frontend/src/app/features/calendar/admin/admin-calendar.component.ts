@@ -145,6 +145,7 @@ const EVENT_TYPES: CalendarEventRow['event_type'][] = ['class', 'exam', 'meeting
             <option value="admin">Admin only</option>
             <option value="teacher">Teacher only</option>
             <option value="student">Student only</option>
+            <option value="parent">Parent only</option>
           </select>
         </label>
         <button class="btn-primary justify-self-start" [disabled]="eventForm.invalid || loading">Publish event</button>

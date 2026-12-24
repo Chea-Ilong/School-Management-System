@@ -37,6 +37,7 @@ import { ToastService } from '../../../core/services/toast.service';
           <option value="admin">Admin</option>
           <option value="teacher">Teacher</option>
           <option value="student">Student</option>
+          <option value="parent">Parent</option>
         </select>
       </label>
       <label class="field md:col-span-2">
@@ -53,6 +54,7 @@ import { ToastService } from '../../../core/services/toast.service';
         <option value="admin">Admin</option>
         <option value="teacher">Teacher</option>
         <option value="student">Student</option>
+        <option value="parent">Parent</option>
         <option value="all">All</option>
       </select>
       <select class="app-input" aria-label="Rows per page" [(ngModel)]="limit" (change)="load(1)">
@@ -96,7 +98,7 @@ import { ToastService } from '../../../core/services/toast.service';
     @if (!loading && !error && !filteredAnnouncements.length) {
     <section class="app-card page-state">
       <p class="page-state-title">No announcements yet</p>
-      <p class="page-state-text">Publish the first announcement to communicate with staff or students</p>
+      <p class="page-state-text">Publish the first announcement to communicate with staff, students or parents</p>
     </section>
     }
   `
@@ -121,7 +123,7 @@ export class AdminAnnouncementsComponent implements OnInit {
   readonly form = this.fb.group({
     title: ['', [Validators.required]],
     content: ['', [Validators.required]],
-    target_role: [null as 'admin' | 'teacher' | 'student' | null]
+    target_role: [null as AnnouncementRow['target_role']]
   });
 
   async ngOnInit(): Promise<void> {
