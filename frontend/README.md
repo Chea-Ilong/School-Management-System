@@ -1,8 +1,9 @@
-# Frontend
+# Web app
 
 Angular 19 app for RoomMate, with a workspace per role.
 
-For first-time setup see the [main README](../README.md).
+For first-time setup see [getting started](../docs/getting-started.md). To start the whole
+project, use `npm run dev` in the top folder.
 
 ## Commands
 
@@ -12,7 +13,7 @@ For first-time setup see the [main README](../README.md).
 | `npm start` | Start on http://localhost:4200 and pass `/api` on to the backend on port 5000 |
 | `npm run build` | Production build in `dist/frontend/browser` |
 | `npm run lint` | Check code style |
-| `npm run test:e2e` | Browser tests, see below |
+| `npm run test:e2e` | Browser tests |
 
 There are no unit tests.
 
@@ -75,18 +76,10 @@ npx playwright install chromium    # once
 npm run test:e2e
 ```
 
-Both servers are started if they are not running. The tests sign in for real, so they need a
-reachable Supabase project with the demo data.
+They sign in for real, so they need a Supabase project with the demo data. More in the
+[testing guide](../docs/testing.md#browser-tests).
 
-| Variable | Default |
-| --- | --- |
-| `PLAYWRIGHT_BASE_URL` | `http://127.0.0.1:4200` |
-| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | the demo admin; the same exists for `TEACHER`, `STUDENT` and `PARENT` |
+## Problems
 
-## Troubleshooting
-
-| Problem | Fix |
-| --- | --- |
-| Pages load but show no data | Check that the backend runs: http://localhost:5000/api/health |
-| You are sent back to the login page | The token expired. Sign in again |
-| Data looks old | GET responses are reused for up to 15 seconds. Saving anything clears them |
+See [common problems](../docs/getting-started.md#common-problems). If data looks old: GET responses
+are reused for up to 15 seconds, and saving anything clears them.

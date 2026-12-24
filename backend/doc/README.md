@@ -107,7 +107,9 @@ messages, notifications and assets return `{ data, count, … }` instead, and au
 
 ## Related documents
 
-- [../README.md](../README.md) — commands, configuration, database, Swagger, tests
+- [../README.md](../README.md) — commands, configuration, Swagger
+- [Architecture](../../docs/architecture.md), [database](../../docs/database.md) and
+  [testing](../../docs/testing.md) guides
 - [../db/schema.sql](../db/schema.sql) — full schema
 - [../../CLAUDE.md](../../CLAUDE.md) — architecture orientation
 - Live API reference: `/api/docs` (Swagger UI), checked against the routes by the tests

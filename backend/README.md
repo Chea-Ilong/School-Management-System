@@ -1,8 +1,9 @@
-# Backend
+# API
 
 REST API for RoomMate. Node.js, Express and Supabase, with no build step.
 
-For first-time setup see the [main README](../README.md).
+For first-time setup see [getting started](../docs/getting-started.md). To start the whole
+project, use `npm run dev` in the top folder.
 
 ## Commands
 
@@ -80,15 +81,8 @@ Copy `.env.example` to `.env`. Only the first three have no default.
 
 ## Database
 
-- **New database:** run `db/schema.sql`, then
-  `db/migrations/2026-04-01_add_analytics_rollups.sql`, whose two views are not in the schema
-  file. The other migrations add nothing but indexes to a new database; run them too if you
-  expect a lot of data.
-- **Existing database:** run the migrations you have not applied yet, in filename order.
-- **Changing the schema:** add a dated migration and make the same change in `schema.sql`.
-
-To start over with clean demo data, reset the database in Supabase, apply the schema again and
-run `npm run seed`.
+`db/schema.sql` creates a new database and `db/migrations/` upgrades an existing one. The tables and
+the steps for changing them are in the [database guide](../docs/database.md).
 
 ## API documentation
 
@@ -108,42 +102,8 @@ roles, status or response shape, fails `npm test`. The format is described in th
 
 ## Tests
 
-```bash
-npm test                                          # everything
-node --test test/routes.smoke.test.js             # one file
-node --test --test-name-pattern="quiz"            # by name
-```
-
-| File | Checks |
-| --- | --- |
-| `routes.smoke.test.js` | Calls every route as every role and compares the answer with the API docs |
-| `app.integration.test.js` | Behavior and access rules of the features |
-| `openapi.test.js` | The API docs are complete and their examples are valid |
-| `regressions.test.js` | Bugs that were fixed stay fixed |
-| `dataFactory.test.js` | Generated data satisfies the database constraints |
-| `filterRows.test.js`, `httpError.test.js` | Shared helpers |
-
-Supabase is replaced by a stand-in, so the tests do not prove that the queries match the real
-database. The browser tests in `frontend/` do that.
-
-### Load test
-
-`npm run load:test` signs in with the demo accounts and sends read requests as a teacher and
-a student. It fails when any limit is exceeded. Raise the rate limits first, or most requests
-are refused.
-
-| Variable | Default |
-| --- | --- |
-| `LOAD_BASE_URL` | `http://127.0.0.1:5000/api` |
-| `LOAD_CONCURRENCY` | `100` |
-| `LOAD_DURATION_SEC` | `60` |
-| `LOAD_THINK_MIN_MS`, `LOAD_THINK_MAX_MS` | `15`, `120` |
-| `LOAD_REQUEST_TIMEOUT_MS` | `8000` |
-| `LOAD_MAX_FAIL_RATE` | `0.05` |
-| `LOAD_MAX_P95_MS` | `1200` |
-| `LOAD_MIN_REQUESTS` | `200` |
-| `LOAD_JSON` | `false`; `true` prints JSON |
-| `LOAD_ADMIN_EMAIL`, `LOAD_ADMIN_PASSWORD` | the demo admin; the same exists for `TEACHER` and `STUDENT` |
+`npm test` runs everything without a network. The files, the browser tests and the load test are
+described in the [testing guide](../docs/testing.md).
 
 ## Security
 
@@ -153,4 +113,5 @@ are refused.
 - Rate limits count per IP address, since they run before the token is verified.
 - Changes are recorded in `audit_logs`, with passwords and tokens redacted.
 
-More detail in the [platform document](doc/platform.module.md).
+More detail in the [architecture guide](../docs/architecture.md#access-control) and the
+[platform document](doc/platform.module.md).
