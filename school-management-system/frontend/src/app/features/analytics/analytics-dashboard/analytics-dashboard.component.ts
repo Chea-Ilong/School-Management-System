@@ -20,8 +20,7 @@ interface ChartData {
   standalone: true,
   imports: [FormsModule, BaseChartDirective],
   providers: [provideCharts(withDefaultRegisterables())],
-  templateUrl: './analytics-dashboard.component.html',
-  styleUrl: './analytics-dashboard.component.css'
+  templateUrl: './analytics-dashboard.component.html'
 })
 export class AnalyticsDashboardComponent implements OnInit {
   private analyticsService = inject(AnalyticsService);

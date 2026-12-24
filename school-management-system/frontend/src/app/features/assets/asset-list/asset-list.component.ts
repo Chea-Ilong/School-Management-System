@@ -13,8 +13,7 @@ import { UserRow } from '../../users/data/users.types';
   standalone: true,
   imports: [CommonModule, FormsModule, LoadingSkeletonComponent],
   host: { '(document:keydown.escape)': 'closeAssignModal()' },
-  templateUrl: './asset-list.component.html',
-  styleUrl: './asset-list.component.css'
+  templateUrl: './asset-list.component.html'
 })
 export class AssetListComponent implements OnInit {
   private assetService = inject(AssetService);

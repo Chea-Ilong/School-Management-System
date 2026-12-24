@@ -11,8 +11,7 @@ import { ParentLinkedStudentRow } from '../../../parents/data/parents.types';
   selector: 'app-leave-form',
   standalone: true,
   imports: [FormsModule, ReactiveFormsModule],
-  templateUrl: './leave-form.component.html',
-  styleUrls: ['./leave-form.component.css']
+  templateUrl: './leave-form.component.html'
 })
 export class LeaveFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);

@@ -12,8 +12,7 @@ import { StudentsApi } from '../../../students/data/students.api';
   standalone: true,
   imports: [CommonModule, FormsModule, LoadingSkeletonComponent],
   host: { '(document:keydown.escape)': 'closeRejectModal()' },
-  templateUrl: './leave-queue.component.html',
-  styleUrls: ['./leave-queue.component.css']
+  templateUrl: './leave-queue.component.html'
 })
 export class LeaveQueueComponent implements OnInit {
   private readonly leaveService = inject(LeaveService);
