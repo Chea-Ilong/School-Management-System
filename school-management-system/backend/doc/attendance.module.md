@@ -131,7 +131,7 @@ what actually constrains a teacher:
 | Caller | `GET /api/attendance` | `POST` / `PUT` |
 | --- | --- | --- |
 | admin | every record | any record |
-| teacher | records for classes they are assigned to teach | only their assigned classes, and the student must be enrolled in that class |
+| teacher | records **they marked themselves**, in classes they teach | only their assigned classes, and the student must be enrolled in that class |
 | student | *(no access to this route)* | — |
 | parent | *(no access to this route)* | — |
 
@@ -140,7 +140,7 @@ The teacher scope is resolved as:
 ```
 req.appUser → accessService.getTeacherProfile()  → teachers.id
             → getTeacherClassIds(teacherId)      → class_subjects → class_id[]
-            → attendance rows for those class IDs
+            → attendance rows for those class IDs where marked_by = teachers.id
 ```
 
 Creation additionally calls `accessService.ensureStudentBelongsToClass`, which returns
@@ -236,6 +236,9 @@ fire-and-forget: a notification failure is logged and never fails the attendance
   the value landing on the adjacent day once the timezone is applied.
 - **Re-marking returns 409, not an update.** The unique constraint rejects a second insert
   for the same (student, class, date). Clients that retry a failed request must use `PUT`.
+- **A teacher does not see the whole register.** Rows marked by a co-teacher, and `excused`
+  rows (which have no `marked_by`), are left out of their list, yet marking the same student
+  and day again still answers 409.
 - **`excused` rows are invisible to a register UI** that only offers the three
   teacher-settable statuses; the row exists and counts toward the attendance rate.
 - **Volume.** Attendance is the largest table in the system: `students × classes × days`.

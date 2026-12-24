@@ -38,11 +38,11 @@ Everything else is **derived**, not supplied:
 | Derived value | Source |
 | --- | --- |
 | `coursework_average` per class-subject | [Grades](grades.module.md) for assignments in that class-subject |
-| `quiz_average` per class-subject | graded [quiz attempts](quizzes.module.md) |
-| `overall_score` per class-subject | combination of the two |
+| `quiz_average` per class-subject | the latest graded [attempt](quizzes.module.md) of each quiz |
+| `overall_score` per class-subject | 60% coursework, 40% quizzes; if only one exists it counts fully |
 | `letter_grade` | banded from `overall_score` |
 | `overall_average` | across all entries |
-| `attendance_rate` | [Attendance](attendance.module.md) for that student and class |
+| `attendance_rate` | (present + half of late) ÷ all [attendance](attendance.module.md) rows for that student and class |
 
 One `report_card_entries` row is written per class-subject in the class, and the parent card
 carries the aggregate.
@@ -50,7 +50,9 @@ carries the aggregate.
 **Regeneration replaces rather than duplicates.** The unique natural key
 `(student_id, class_id, term_label, academic_year)` is looked up first
 (`reportCardModel.getByNaturalKey`); entries are replaced wholesale via
-`reportCardEntryModel.replaceForReportCard`.
+`reportCardEntryModel.replaceForReportCard`. It also sets the card **back to `draft`**, so a
+published card disappears from the student's view until it is published again. The response is
+201 for a new card and 200 for a regenerated one.
 
 ---
 
@@ -65,8 +67,8 @@ A generated card starts as `draft`:
 | student | **✗** | ✅ (own only) |
 | parent | **✗** | ✅ (linked children) |
 
-The student path calls `reportCardModel.getByStudentId(studentId, 'published')`, so drafts
-are filtered in the query, not in the response.
+The student and parent paths call `reportCardModel.getByStudentId(studentId, 'published')`, so
+drafts are filtered in the query, not in the response.
 
 `PUT /:id/publish` flips the status, stamps `published_at`, and stores the optional
 `admin_comment`:
@@ -156,11 +158,11 @@ expected behaviour, not a bug.
 
 ## Gotchas
 
-- **Publishing is one-way** through the API.
+- **Publishing is one-way**, except that regenerating a card turns it back into a draft.
 - **Generation needs data to average.** A term with no grades and no quiz attempts produces
   a card of zeroes rather than an error.
-- **`attendance_rate` counts `excused` days** as recorded attendance, so leave approval
-  affects the report.
+- **An excused day lowers `attendance_rate`.** It counts in the total but not as present, so
+  approving leave has the same effect on the rate as an absence.
 - **Admin generates, not the teacher.** `teacher_comment` is supplied in the generate
   payload rather than written by the teacher through their own endpoint.
 - The paginated admin list returns `{ rows, meta }`; the hydration step goes through

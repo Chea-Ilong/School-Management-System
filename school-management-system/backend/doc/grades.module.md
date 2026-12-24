@@ -36,8 +36,8 @@ There is no delete route — a grade is corrected by updating it.
 | --- | --- | --- |
 | `assignment_id` | yes | UUID; must belong to a class-subject the teacher is assigned to |
 | `student_id` | yes | UUID; the student must be enrolled in the relevant class |
-| `score` | yes | numeric |
-| `feedback` | no | string |
+| `score` | yes | number from 0 to 100 |
+| `feedback` | no | string, at most 1000 characters |
 | `graded_by` | no | accepted but **overwritten** with the authenticated teacher |
 
 ---
@@ -71,16 +71,11 @@ Table `grades`:
 
 **Unique:** `(assignment_id, student_id)`.
 
-### There is no maximum score
+### Scores are percentages
 
-`numeric(5,2)` permits up to **999.99**, and there is:
-
-- no CHECK constraint bounding `score`,
-- no `max_score` on the grade,
-- no `max_score` on the assignment.
-
-Scores are percentages **by convention only**. Nothing rejects `score: 5000` other than the
-column precision, and report-card averaging assumes the convention holds.
+The validator accepts 0 to 100. The database does not repeat that rule: `numeric(5,2)` has no
+CHECK and would hold up to 999.99, so a script writing to the table directly must keep to the
+range itself. Report-card averaging relies on it.
 
 This is unlike [quiz attempts](quizzes.module.md), which do carry an explicit `max_score`
 computed from the quiz.
@@ -132,6 +127,5 @@ the student sees a notification of type `academic`.
   constraint.
 - **Quiz results are not grades.** They live in `quiz_attempts` and never appear in this
   table; a report card averages the two separately.
-- **`score` is unbounded in practice** — validate at the UI if a percentage is intended.
 - **A grade survives its submission.** Grades key off the assignment and student, not off a
   submission row, so a student can be graded without ever submitting.

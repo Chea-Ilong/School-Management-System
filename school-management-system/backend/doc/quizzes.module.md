@@ -42,17 +42,17 @@ The bank is teacher-only in both directions — even an admin gets 403.
 
 ## Answer keys never reach students
 
-Two sanitisers enforce this, and every student-visible path must pass through one:
+`sanitizeQuizForStudent` enforces this, and every student-visible path must pass through it:
 
 | Function | Strips | Applied to |
 | --- | --- | --- |
-| `sanitizeQuizForStudent(quiz)` | `correct_option`, `expected_answer` from every question | quiz list and detail |
-| `sanitizeQuizBankQuestion(row)` | `correct_option`, `expected_answer` | bank rows |
+| `sanitizeQuizForStudent(quiz)` | `correct_option`, `expected_answer` from every question | quiz list and detail, and the parent portal |
+| `sanitizeQuizBankQuestion(row)` | `correct_option`, `expected_answer` | only the response to creating a bank question; the list returns them to their owner |
 
 A teacher or admin sees the full question objects. A student sees the same objects with the
 answer fields removed — not nulled, **removed**, so the key is absent from the JSON.
 
-Any new student-facing quiz endpoint that skips these leaks the answers.
+Any new quiz endpoint for students or parents that skips it leaks the answers.
 
 ---
 
@@ -91,6 +91,7 @@ Any new student-facing quiz endpoint that skips these leaks the answers.
 | --- | --- | --- |
 | `class_subject_id` | yes | UUID; must be one the teacher is assigned to |
 | `title` | yes | non-empty |
+| `description` | no | at most 1000 characters |
 | `questions` | yes | at least one; validated per question (below) |
 | `attempt_limit` | no | integer 1–20, default 1 |
 | `time_limit_minutes` | no | integer 1–600 |
@@ -198,7 +199,7 @@ and `response_text` are copied from the submitted answer. Without that, a studen
 | admin | all, unsanitised | all |
 | teacher | quizzes for their class-subjects, unsanitised | attempts on their quizzes; may review |
 | student | quizzes for classes they are enrolled in, **sanitised** | only their own attempts |
-| parent | *(no direct access)* | via `/api/parents/students/:studentId/quizzes` |
+| parent | via `/api/parents/students/:studentId/quizzes`, **sanitised** | *(no access)* |
 
 `getById` on an attempt explicitly rejects a student reading another student's attempt with
 **403**.
@@ -260,7 +261,6 @@ non-null `correct_option`. An `essay` row is unconstrained.
 | 400 | Question validation failed; student not enrolled; `manual_score` out of range |
 | 403 | Not a teacher/student as required; quiz closed; attempt limit reached; another student's attempt |
 | 404 | Quiz or attempt id does not exist |
-| 500 | A CHECK violation on the bank (code `23514` is unmapped) |
 
 ---
 
@@ -271,7 +271,7 @@ non-null `correct_option`. An `essay` row is unconstrained.
 | `src/modules/quizzes/quiz.service.js` | Normalisation, sanitising, `scoreQuizAttempt`, `applyManualReview` |
 | `src/modules/quizzes/quiz.controller.js` | Authoring, role-scoped reads, sanitising |
 | `src/modules/quizzes/quizAttempt.controller.js` | Submission gating, review |
-| `src/modules/quizzes/quizBankQuestion.controller.js` | Bank CRUD |
+| `src/modules/quizzes/quizBankQuestion.controller.js` | Bank list and create |
 | `src/modules/quizzes/quiz.validators.js` | `quizCreateRules`, `quizSubmitRules`, `quizAttemptReviewRules`, `quizBankQuestionCreateRules` |
 
 ---

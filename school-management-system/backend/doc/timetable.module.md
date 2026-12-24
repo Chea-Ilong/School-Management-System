@@ -39,10 +39,10 @@ Parents read a child's timetable through
 | --- | --- | --- |
 | `class_subject_id` | yes | UUID |
 | `day_of_week` | yes | integer **1–7** |
-| `start_time` | yes | `HH:MM:SS` |
-| `end_time` | yes | `HH:MM:SS`, must be after `start_time` |
-| `room` | no | string |
-| `period_label` | no | string |
+| `start_time` | yes | `HH:MM` or `HH:MM:SS` |
+| `end_time` | yes | `HH:MM` or `HH:MM:SS`, must be after `start_time` |
+| `room` | no | string, at most 120 characters |
+| `period_label` | no | string, at most 120 characters |
 
 ---
 
@@ -112,11 +112,10 @@ class-subjects. Timetable conflict detection is not implemented at any layer.
 
 | Status | Cause |
 | --- | --- |
-| 400 | `day_of_week` outside 1–7; malformed time; validation failure |
+| 400 | `day_of_week` outside 1–7; malformed time; `end_time` not after `start_time`, also when an update sends only one of them |
 | 403 | Non-admin attempting a write |
 | 404 | Entry id does not exist |
 | 409 | An identical slot already exists |
-| 500 | `end_time <= start_time` — the CHECK fires and `23514` is unmapped |
 
 ---
 
