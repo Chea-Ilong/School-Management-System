@@ -9,9 +9,8 @@ export const errorHandler = (err, req, res, _next) => {
   const statusCode = normalized.statusCode || 500;
   const message = normalized.message || 'Internal server error';
 
-  // Opt-in rather than opt-out: NODE_ENV is absent from .env.example and the deploy
-  // docs, so `!== 'production'` leaked stack traces from any deployment that simply
-  // never set it.
+  // Opt-in rather than opt-out: `!== 'production'` would leak stack traces from any
+  // deployment that simply never set NODE_ENV.
   const exposeInternals = process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
 
   if (exposeInternals) {
