@@ -1,6 +1,6 @@
 <div align="center">
 
-# RoomMate
+# school management system
 
 **The full-stack school management system.**<br>
 One app for admins, teachers, students and parents, from the timetable to the report card.
@@ -27,7 +27,7 @@ A teacher marks a student absent. The parent is notified, the student sees it in
 workspace, the attendance rate in analytics moves, and the next report card counts it. Nobody enters
 anything twice.
 
-That is the idea behind RoomMate: one system in which everyone in a school works with the same
+That is the idea behind school management system: one system in which everyone in a school works with the same
 records, and each person sees only what concerns them.
 
 ## Features
@@ -61,7 +61,7 @@ The [user guide](docs/user-guide.md) explains every role. All names and figures 
 ```mermaid
 flowchart LR
   people([Admin, teacher,<br>student, parent]) --> app
-  subgraph roommate [RoomMate]
+  subgraph roommate [school management system]
     app[Web app<br>Angular] -->|/api| api[API<br>Express]
   end
   subgraph supabase [Supabase]
